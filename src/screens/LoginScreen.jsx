@@ -1,0 +1,181 @@
+/**
+ * LoginScreen — Pantalla de inicio de sesión.
+ *
+ * Props:
+ * - onLogin: función que se llama cuando las credenciales son correctas.
+ *   App.js la usa para cambiar usuarioAutenticado a true.
+ */
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import Boton from '../components/ui/Boton';
+import CampoTexto from '../components/ui/CampoTexto';
+import { COLORES, ESPACIO, TIPO } from '../theme';
+
+// Credenciales simuladas (sin base de datos)
+const CORREO = 'admin@mitienda.com';
+const CLAVE = '123456';
+
+export default function LoginScreen({ onLogin }) {
+  // Estado local: solo esta pantalla necesita estos valores
+  const [correo, setCorreo] = useState('');
+  const [clave, setClave] = useState('');
+  const [verClave, setVerClave] = useState(false); // ¿Mostrar la contraseña?
+  const [error, setError] = useState(''); // Texto del error a mostrar ('' = sin error)
+  // useRef guarda una referencia al input de contraseña para pasarle el foco
+  const campoClave = useRef(null);
+
+  const iniciarSesion = () => {
+    // 1. Validar que no haya campos vacíos (trim quita los espacios)
+    if (!correo.trim() || !clave.trim()) {
+      setError('Ingrese correo y contraseña');
+      return;
+    }
+    // 2. Comparar con las credenciales simuladas (el correo no distingue mayúsculas)
+    if (correo.trim().toLowerCase() === CORREO && clave === CLAVE) {
+      onLogin();
+    } else {
+      setError('Correo o contraseña incorrectos');
+    }
+  };
+
+  // Al escribir se borra el error: el usuario ya lo está corrigiendo
+  const escribir = (setter) => (valor) => {
+    setter(valor);
+    if (error) setError('');
+  };
+
+  return (
+    // KeyboardAvoidingView sube el formulario cuando aparece el teclado (iOS)
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      {/* ---------- Marca de la app ---------- */}
+      <View style={styles.marca}>
+        <View style={styles.logo}>
+          <Text style={styles.letraLogo}>MD</Text>
+        </View>
+        <Text style={styles.titulo} accessibilityRole="header">
+          Mano Dura
+        </Text>
+        <Text style={styles.subtitulo}>Gestión simple para tu tienda</Text>
+      </View>
+
+      {/* ---------- Formulario ---------- */}
+      <View style={styles.formulario}>
+        <CampoTexto
+          etiqueta="Correo"
+          placeholder="nombre@correo.com"
+          value={correo}
+          onChangeText={escribir(setCorreo)}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="emailAddress"
+          returnKeyType="next"
+          // "Siguiente" en el teclado pasa al campo de contraseña
+          onSubmitEditing={() => campoClave.current?.focus()}
+          submitBehavior="submit"
+        />
+
+        <CampoTexto
+          ref={campoClave}
+          etiqueta="Contraseña"
+          placeholder="Tu contraseña"
+          value={clave}
+          onChangeText={escribir(setClave)}
+          secureTextEntry={!verClave} // Oculta la contraseña con puntos
+          autoCapitalize="none"
+          autoComplete="password"
+          textContentType="password"
+          returnKeyType="done"
+          onSubmitEditing={iniciarSesion} // "Enter" en el teclado también inicia sesión
+          derecha={
+            <Pressable
+              style={({ pressed }) => [styles.mostrar, pressed && styles.presionado]}
+              onPress={() => setVerClave(!verClave)}
+              accessibilityRole="button"
+              accessibilityLabel={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              <Text style={styles.textoMostrar}>{verClave ? 'Ocultar' : 'Mostrar'}</Text>
+            </Pressable>
+          }
+        />
+
+        {/* Renderizado condicional: el error solo se muestra si hay texto.
+            Se usa texto en pantalla en vez de Alert porque Alert no funciona en web. */}
+        {error ? (
+          <Text style={styles.error} accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
+
+        <Boton texto="Ingresar" onPress={iniciarSesion} style={styles.boton} />
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'center', // Centra el contenido verticalmente
+    padding: ESPACIO.xl,
+    backgroundColor: COLORES.fondo,
+  },
+  marca: {
+    alignItems: 'center',
+    marginBottom: 40,
+  },
+  logo: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: COLORES.primario,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: ESPACIO.xl,
+  },
+  letraLogo: {
+    color: COLORES.sobrePrimario,
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  titulo: {
+    ...TIPO.display,
+    textAlign: 'center',
+  },
+  subtitulo: {
+    ...TIPO.subtitulo,
+    textAlign: 'center',
+    marginTop: ESPACIO.xs,
+  },
+  formulario: {
+    width: '100%',
+    maxWidth: 420, // En tablets y web el formulario no se estira de más
+    alignSelf: 'center',
+  },
+  mostrar: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: ESPACIO.lg,
+  },
+  presionado: {
+    opacity: 0.6,
+  },
+  textoMostrar: {
+    color: COLORES.textoSuave,
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  error: {
+    color: COLORES.peligro,
+    marginBottom: ESPACIO.lg,
+  },
+  boton: {
+    marginTop: ESPACIO.sm,
+  },
+});

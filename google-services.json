@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "534010005733",
+    "project_id": "mano-dura",
+    "storage_bucket": "mano-dura.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:534010005733:android:2362f5c106ed4e5a9bac0c",
+        "android_client_info": {
+          "package_name": "com.manodura.tienda"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAl4ZyVGLScBssTWIbyrQ3KUl_VmWxfT84"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

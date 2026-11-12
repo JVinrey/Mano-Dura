@@ -1,5 +1,7 @@
 # Mano Dura — Documentación del proyecto
 
+> Lógica de negocio, visión de la versión 2 (roles administrador y cliente, crédito) y decisiones pendientes: [docs/LOGICA_DE_NEGOCIO.md](docs/LOGICA_DE_NEGOCIO.md).
+
 **Mano Dura** es una aplicación móvil híbrida (Android, iOS y Web con el mismo código) para gestionar una tienda pequeña. Un empleado o dueño puede reservar productos del catálogo, entregar o cancelar reservas y administrar el inventario, fotografiando cada producto nuevo con la **cámara del dispositivo**. Está construida con **React Native + Expo** y todo el estado vive en memoria con `useState`.
 
 ---

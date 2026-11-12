@@ -1,3 +1,5 @@
+**Read `docs/LOGICA_DE_NEGOCIO.md` first**: it describes the app (Mano Dura), its current business rules, conventions, and the planned v2 (admin and client roles, store credit). It overrides the generic guidance below where they differ (for example, this project uses manual state navigation, not Expo Router yet).
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data

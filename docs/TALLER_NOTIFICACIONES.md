@@ -122,3 +122,34 @@ No entregar: claves privadas, token completo, `google-services.json` ni el JSON 
 - **Síntoma:**
 - **Causa:**
 - **Solución:**
+
+## 6. Uso diario después de la configuración
+
+### Cambiar el nombre o la ubicación de la carpeta
+
+Renombrar la carpeta del proyecto (por ejemplo, de `UBICACION` a `Mano-Dura`) **no afecta** las notificaciones. Estas dependen de:
+
+1. La **development build** instalada en el celular, que ya incluye `expo-notifications` y la configuración de Firebase.
+2. El **`projectId`** guardado en `app.json` (`extra.eas.projectId`), que se mueve junto con el proyecto.
+3. La **clave FCM V1**, almacenada en los servidores de EAS, no en la computadora.
+
+Antes de renombrar hay que cerrar todo lo que use la carpeta (`npx expo start`, VS Code, terminales); si no, Windows responde "Device or resource busy". Si sigue bloqueada, pausar OneDrive un momento.
+
+### Iniciar el proyecto
+
+```bash
+npx expo start --dev-client
+```
+
+- Abrir la app **Mano Dura** instalada (no Expo Go: en Expo Go para Android la push remota no funciona).
+- La primera vez después de mover la carpeta, Metro puede tardar más porque reconstruye su caché.
+
+### Cuándo hay que volver a compilar
+
+Solo cuando cambia algo **nativo**: agregar una librería con código nativo, o modificar `plugins`, `android` o `googleServicesFile` en `app.json`. En ese caso:
+
+```bash
+npx eas-cli@latest build --platform android --profile development
+```
+
+Los cambios de JavaScript (pantallas, estilos, lógica) se ven con solo recargar la app.

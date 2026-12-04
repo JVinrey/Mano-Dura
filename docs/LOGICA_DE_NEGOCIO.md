@@ -57,6 +57,7 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 | Solicitudes | `src/screens/SolicitudesAdminScreen.jsx` | Solicitudes de **todos** los clientes, filtro por estado, avanzar estado, validar código y Entregar, Cancelar con confirmación. El menú muestra el número de Pendientes. |
 | Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar**. Lista: alta de producto (foto, ubicación GPS, "Ver en mapa") y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`) y "Aplicar conteo al inventario". |
 | Avisos | `src/screens/NotificacionesPush.jsx` | Permisos, ExpoPushToken (oculto por defecto), notificación local de prueba, último aviso recibido/tocado. |
+| API | `src/screens/PublicacionesAPI.jsx` | Consulta una API pública de práctica con estados de carga, éxito y error (Práctica 3.3). |
 
 **Cliente**
 

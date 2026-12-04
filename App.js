@@ -31,6 +31,7 @@ import InicioScreen from './src/screens/InicioScreen';
 import InventarioScreen from './src/screens/InventarioScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import NotificacionesPush from './src/screens/NotificacionesPush';
+import PublicacionesAPI from './src/screens/PublicacionesAPI';
 import SolicitudesAdminScreen from './src/screens/SolicitudesAdminScreen';
 import SolicitudesLocales from './src/screens/SolicitudesLocales';
 import * as baseDatos from './src/services/baseDatos';
@@ -60,7 +61,7 @@ export default function App() {
   // Cada vez que se llama a la función "set...", React vuelve a dibujar la pantalla.
   const [usuario, setUsuario] = useState(null); // null = sin sesión | { id, nombre, rol }
   // cliente: 'catalogo' | 'carrito' | 'misSolicitudes'
-  // admin: 'inicio' | 'solicitudes' | 'inventario' | 'avisos'
+  // admin: 'inicio' | 'solicitudes' | 'inventario' | 'avisos' | 'publicaciones'
   const [pantallaActual, setPantallaActual] = useState('catalogo');
   const [productos, setProductos] = useState([]); // Productos guardados en SQLite
   const [solicitudes, setSolicitudes] = useState([]); // Todas las solicitudes (con sus productos)
@@ -448,6 +449,7 @@ export default function App() {
           { clave: 'solicitudes', texto: 'Solicitudes', icono: 'clipboard', contador: pendientes },
           { clave: 'inventario', texto: 'Inventario', icono: 'cube' },
           { clave: 'avisos', texto: 'Avisos', icono: 'notifications' },
+          { clave: 'publicaciones', texto: 'API', icono: 'cloud-download' },
         ]
       : [
           { clave: 'catalogo', texto: 'Catálogo', icono: 'storefront' },
@@ -484,6 +486,8 @@ export default function App() {
       );
     } else if (pantallaActual === 'avisos') {
       pantalla = <NotificacionesPush />;
+    } else if (pantallaActual === 'publicaciones') {
+      pantalla = <PublicacionesAPI />;
     } else {
       pantalla = <InicioScreen solicitudes={solicitudes} productos={productos} />;
     }

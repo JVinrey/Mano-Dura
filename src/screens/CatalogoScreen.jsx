@@ -1,16 +1,19 @@
 /**
- * CatalogoScreen — Lista de productos disponibles para reservar.
+ * CatalogoScreen — Lista de productos que el cliente puede pedir.
  *
  * Props:
- * - productos: lista de productos (viene del estado de App.js)
- * - reservas: lista de reservas (para mostrar cuántas hay pendientes por producto)
- * - onReservar: función que se llama con el producto a reservar
- * - mensaje: texto de confirmación de la última reserva
+ * - productos: lista de productos con su stock guardado (viene del estado de App.js)
+ * - carrito: { productoId: cantidad } con lo que ya está en la solicitud en curso
+ * - disponibleDe: función (producto) que dice cuántas unidades se pueden pedir
+ *   (por defecto, el stock). Al editar una solicitud incluye lo que ella ya apartó.
+ * - onAgregar: función que se llama con el producto a agregar al carrito
+ * - mensaje: texto de confirmación de la última acción
  * - onCerrarMensaje: función que oculta el aviso de confirmación
  */
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
+import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
 import Chips from '../components/ui/Chips';
@@ -19,10 +22,17 @@ import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import Miniatura from '../components/ui/Miniatura';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, RADIO, TIPO, formatearPrecio } from '../theme';
+import { ESPACIO, TIPO, formatearPrecio } from '../theme';
 import { describirStock, esStockBajo } from '../utils/stock';
 
-export default function CatalogoScreen({ productos, reservas = [], onReservar, mensaje, onCerrarMensaje }) {
+export default function CatalogoScreen({
+  productos,
+  carrito = {},
+  disponibleDe = (producto) => producto.stock,
+  onAgregar,
+  mensaje,
+  onCerrarMensaje,
+}) {
   // Estado local: lo que se escribe en el buscador y el filtro elegido
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('todos'); // 'todos' | 'disponibles' | 'bajo'
@@ -44,12 +54,6 @@ export default function CatalogoScreen({ productos, reservas = [], onReservar, m
     return true;
   });
 
-  // Unidades reservadas y aún no entregadas, por producto: { productoId: cantidad }
-  const reservadas = {};
-  reservas.forEach((r) => {
-    if (r.estado === 'Pendiente') reservadas[r.productoId] = (reservadas[r.productoId] || 0) + r.cantidad;
-  });
-
   const limpiarFiltros = () => {
     setBusqueda('');
     setFiltro('todos');
@@ -58,7 +62,7 @@ export default function CatalogoScreen({ productos, reservas = [], onReservar, m
   // Encabezado de la lista: se desplaza junto con los productos
   const cabecera = (
     <View>
-      <Encabezado titulo="Catálogo" subtitulo="Reserva productos para retirar en tienda" />
+      <Encabezado titulo="Catálogo" subtitulo="Arma tu solicitud y retírala en tienda" />
 
       {/* El rótulo queda oculto: el placeholder y el contexto ya lo explican,
           pero los lectores de pantalla siguen anunciando "Buscar producto" */}
@@ -91,22 +95,7 @@ export default function CatalogoScreen({ productos, reservas = [], onReservar, m
   return (
     <View style={styles.container}>
       {/* Aviso negro tipo "toast": solo aparece si hay un mensaje (se oculta solo a los 3 segundos) */}
-      {mensaje ? (
-        <View style={styles.mensaje} accessibilityLiveRegion="polite">
-          <Text style={styles.textoMensaje} numberOfLines={2}>
-            {mensaje}
-          </Text>
-          <Pressable
-            style={({ pressed }) => [styles.cerrarMensaje, pressed && styles.presionado]}
-            onPress={onCerrarMensaje}
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar mensaje"
-            hitSlop={8}
-          >
-            <Text style={styles.textoCerrar}>Cerrar</Text>
-          </Pressable>
-        </View>
-      ) : null}
+      <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
 
       {/* FlatList dibuja listas de forma eficiente (solo renderiza lo visible).
           - data: el array a mostrar
@@ -124,7 +113,7 @@ export default function CatalogoScreen({ productos, reservas = [], onReservar, m
           productos.length === 0 ? (
             <EstadoVacio
               titulo="No hay productos"
-              detalle="Agrega productos desde la pestaña Inventario."
+              detalle="Vuelve más tarde: aún no hay productos para pedir."
             />
           ) : (
             <EstadoVacio titulo="Sin resultados" detalle="Ningún producto coincide con la búsqueda.">
@@ -135,7 +124,9 @@ export default function CatalogoScreen({ productos, reservas = [], onReservar, m
         renderItem={({ item }) => {
           const hayStock = item.stock > 0;
           const estadoStock = describirStock(item.stock);
-          const enReserva = reservadas[item.id] || 0;
+          const enCarrito = carrito[item.id] || 0;
+          // Ya hay en el carrito todo lo que se puede pedir: no se puede agregar más
+          const tope = enCarrito >= disponibleDe(item);
           return (
             <Tarjeta style={styles.tarjeta}>
               <Miniatura imagen={item.imagen} nombre={item.nombre} />
@@ -153,17 +144,23 @@ export default function CatalogoScreen({ productos, reservas = [], onReservar, m
                     <Text style={styles.detalle}>{estadoStock.texto}</Text>
                   )}
                 </View>
-                {enReserva > 0 ? <Text style={styles.detalle}>{enReserva} en reservas pendientes</Text> : null}
+                {enCarrito > 0 ? <Text style={styles.detalle}>{enCarrito} en tu solicitud</Text> : null}
               </View>
 
-              {/* Sin stock el botón queda gris y deshabilitado (disabled) */}
+              {/* Sin stock, o con todo el stock ya en el carrito, el botón queda deshabilitado */}
               <Boton
-                texto={hayStock ? 'Reservar' : 'Agotado'}
-                variante={hayStock ? 'primario' : 'secundario'}
-                onPress={() => onReservar(item)}
-                disabled={!hayStock}
+                texto={hayStock ? 'Agregar' : 'Agotado'}
+                variante={hayStock && !tope ? 'primario' : 'secundario'}
+                onPress={() => onAgregar(item)}
+                disabled={!hayStock || tope}
                 compacto
-                accessibilityLabel={hayStock ? `Reservar ${item.nombre}` : `${item.nombre} agotado`}
+                accessibilityLabel={
+                  !hayStock
+                    ? `${item.nombre} agotado`
+                    : tope
+                      ? `${item.nombre}: ya agregaste todas las unidades`
+                      : `Agregar ${item.nombre} a la solicitud`
+                }
               />
             </Tarjeta>
           );
@@ -184,36 +181,6 @@ const styles = StyleSheet.create({
   resultados: {
     ...TIPO.caption,
     marginBottom: ESPACIO.md,
-  },
-  mensaje: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: ESPACIO.md,
-    backgroundColor: COLORES.primario,
-    paddingVertical: ESPACIO.md,
-    paddingLeft: ESPACIO.xl,
-    paddingRight: ESPACIO.lg,
-    borderRadius: RADIO.pill,
-    marginHorizontal: ESPACIO.xl,
-    marginTop: ESPACIO.md,
-  },
-  textoMensaje: {
-    flex: 1,
-    color: COLORES.sobrePrimario,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  cerrarMensaje: {
-    minHeight: 32,
-    justifyContent: 'center',
-  },
-  textoCerrar: {
-    color: COLORES.sobrePrimarioSuave,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  presionado: {
-    opacity: 0.6,
   },
   tarjeta: {
     flexDirection: 'row', // Foto, info y botón en una misma fila

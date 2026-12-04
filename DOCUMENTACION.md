@@ -2,7 +2,7 @@
 
 > Lógica de negocio, visión de la versión 2 (roles administrador y cliente, crédito) y decisiones pendientes: [docs/LOGICA_DE_NEGOCIO.md](docs/LOGICA_DE_NEGOCIO.md).
 
-**Mano Dura** es una aplicación móvil híbrida (Android, iOS y Web con el mismo código) para gestionar una tienda pequeña. Un empleado o dueño puede reservar productos del catálogo, entregar o cancelar reservas y administrar el inventario, fotografiando cada producto nuevo con la **cámara del dispositivo**. Está construida con **React Native + Expo** y todo el estado vive en memoria con `useState`.
+**Mano Dura** es una aplicación móvil híbrida (Android, iOS y Web con el mismo código) para gestionar una tienda pequeña. Tiene dos roles: el **cliente** arma un carrito y envía **solicitudes** de pedido para retirar en la tienda, y el **administrador** las avanza, las entrega con un código de retiro y administra el inventario (fotografiando cada producto con la **cámara del dispositivo**). Está construida con **React Native + Expo**; los datos se guardan en **SQLite local** y `App.js` los mantiene con `useState`.
 
 ---
 
@@ -17,7 +17,7 @@ npm run web        # abrir en el navegador
 
 **Gestor de paquetes:** el proyecto usa solo **npm** (`package-lock.json`). Para agregar librerías usa `npx expo install <paquete>`; no uses pnpm ni yarn, porque un segundo archivo de bloqueo hace que EAS Build pueda instalar dependencias distintas.
 
-**Credenciales de prueba:** `admin@mitienda.com` / `123456`
+**Cuentas de prueba** (clave `123456`): `admin@mitienda.com` (administrador), `ana@mitienda.com` y `luis@mitienda.com` (clientes). El login tiene un "Acceso rápido (solo pruebas)" que rellena los campos; es temporal y se debe borrar antes de entregar.
 
 **Para probar la cámara** se necesita un celular real con Expo Go (el simulador de iOS no tiene cámara).
 
@@ -27,13 +27,15 @@ npm run web        # abrir en el navegador
 
 | Módulo | Qué permite hacer |
 |---|---|
-| **Login** | Ingresar con correo y contraseña (con botón Mostrar/Ocultar). Muestra error si los campos están vacíos o las credenciales no coinciden. |
-| **Barra superior** | Nombre de la tienda y botón **Salir** para cerrar sesión. |
-| **Catálogo** | Buscar por nombre, filtrar (Todos / Disponibles / Stock bajo) y reservar. Etiquetas "Quedan N" (stock bajo) y "Agotado". Banner de confirmación que se cierra solo. |
-| **Reservas** | Resumen de montos (por entregar / entregado), filtro por estado, orden por prioridad y hora. Las pendientes se **entregan** o **cancelan** con confirmación (cancelar devuelve el stock). El menú muestra el número de pendientes. |
-| **Inventario** | Formulario plegable para agregar productos con **foto** (cámara o galería) y **ubicación del depósito** (con botón "Ver en mapa"). Errores por campo. Ajuste de stock con **− / +**. |
-| **Sensores** | Contar unidades **sacudiendo el celular** (acelerómetro), corregir con −1 y **aplicar el conteo** al stock de un producto. |
-| **Avisos** | Pedir permiso de notificaciones, obtener el **ExpoPushToken**, probar una notificación local y ver el último aviso recibido. Cada reserva confirmada dispara una notificación local. |
+| **Login** | Ingresar con correo y contraseña (Mostrar/Ocultar). Cuentas fijas en `src/data/usuarios.js`; el rol decide el menú. Muestra error si los campos están vacíos o no coinciden. |
+| **Barra superior** | Nombre de la tienda, aviso "Web: no se guarda" en web y botón **Salir**. |
+| **Catálogo** (cliente) | Buscar, filtrar (Todos / Disponibles / Stock bajo) y **Agregar** al carrito. "Agregar" se deshabilita al llegar al stock. |
+| **Solicitud** (cliente) | Carrito con cantidades, nota opcional y **Enviar solicitud**; también edita una solicitud Pendiente. |
+| **Mis solicitudes** (cliente) | Estado, código de retiro, ítems y total; Editar / Eliminar solo si está Pendiente; "Sincronización pendiente: N". |
+| **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy) y productos con stock bajo. |
+| **Solicitudes** (admin) | Todas las solicitudes, filtro por estado, avanzar estado, validar código y Entregar, Cancelar con confirmación. El menú muestra el número de Pendientes. |
+| **Inventario** (admin) | Chips **Lista / Contar**. Lista: alta con **foto** y **ubicación**, stock con **− / +**. Contar: **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. |
+| **Avisos** (admin) | Permisos de notificaciones, **ExpoPushToken**, notificación local de prueba y último aviso recibido. Cada solicitud registrada dispara una notificación local. |
 
 ---
 
@@ -51,7 +53,7 @@ npm run web        # abrir en el navegador
 | expo-device / expo-constants | ~57.0.2 / ~57.0.22 | Detectar celular físico y leer el `projectId` de EAS |
 | expo-dev-client | ~57.0.20 | Development build (necesaria para push en Android) |
 
-No hay base de datos ni API: los datos se reinician al cerrar la app.
+Datos: SQLite local (`expo-sqlite`, `mano_dura.db`) en Android e iOS; en web una copia en memoria (`baseDatos.web.js`). No hay API ni servidor. Íconos del menú: `@expo/vector-icons`.
 
 ---
 
@@ -67,26 +69,39 @@ camara/
 └── src/
     ├── theme.js                 # Colores, espacios, radios y STOCK_BAJO (design tokens)
     ├── utils/
-    │   └── stock.js             # Reglas de "stock bajo" / "agotado"
+    │   ├── stock.js             # Reglas de "stock bajo" / "agotado"
+    │   └── solicitudes.js       # Estados, siguiente estado, totales y código de retiro
+    ├── services/
+    │   ├── baseDatos.js         # SQLite: tablas, productos y solicitudes (transacciones)
+    │   ├── baseDatos.web.js     # Misma API en memoria para web
+    │   ├── errores.js           # ErrorNegocio con códigos (STOCK_INSUFICIENTE, etc.)
+    │   └── notificaciones.js    # Permisos, token y notificaciones
     ├── data/
-    │   └── productos.js         # 5 productos iniciales de prueba
+    │   ├── productos.js         # 5 productos iniciales de prueba
+    │   └── usuarios.js          # Cuentas de prueba (admin, ana, luis)
     ├── components/
-    │   ├── MenuInferior.jsx     # Barra de navegación inferior (con contador de pendientes)
+    │   ├── MenuInferior.jsx     # Barra inferior genérica (opciones por rol, íconos, contador)
+    │   ├── ConteoSacudidas.jsx  # Conteo con acelerómetro (usado por Inventario > Contar)
     │   └── ui/                  # Piezas reutilizables usadas por todas las pantallas
     │       ├── Boton.jsx        # Botón primario / secundario / peligro
     │       ├── CampoTexto.jsx   # Etiqueta + input + error
     │       ├── Chips.jsx        # Filtros de una sola opción
     │       ├── Encabezado.jsx   # Título y subtítulo de pantalla
+    │       ├── Aviso.jsx        # Mensaje temporal con botón Cerrar
     │       ├── EstadoVacio.jsx  # Mensaje de lista vacía
     │       ├── Etiqueta.jsx     # Pastilla de estado
     │       ├── Miniatura.jsx    # Foto o inicial del producto
+    │       ├── SelectorCantidad.jsx # Control − valor +
     │       └── Tarjeta.jsx      # Contenedor con borde
     └── screens/
-        ├── LoginScreen.jsx      # Inicio de sesión
-        ├── CatalogoScreen.jsx   # Búsqueda, filtros y botón Reservar
-        ├── ReservasScreen.jsx   # Resumen, filtros, Entregar / Cancelar con confirmación
-        ├── InventarioScreen.jsx # Formulario (foto + ubicación) y ajuste − / + de stock
-        └── SensoresScreen.jsx   # Conteo con acelerómetro y aplicación al stock
+        ├── LoginScreen.jsx      # Inicio de sesión (cuentas de prueba + acceso rápido)
+        ├── CatalogoScreen.jsx   # Cliente: búsqueda, filtros y Agregar al carrito
+        ├── CarritoScreen.jsx    # Cliente: carrito, nota y envío / edición de solicitud
+        ├── SolicitudesLocales.jsx # Cliente: Mis solicitudes (editar / eliminar)
+        ├── InicioScreen.jsx     # Admin: contadores y stock bajo
+        ├── SolicitudesAdminScreen.jsx # Admin: avanzar, entregar con código, cancelar
+        ├── InventarioScreen.jsx # Admin: Lista (alta, stock) y Contar (sacudidas)
+        └── NotificacionesPush.jsx # Admin: pestaña Avisos
 ```
 
 ---
@@ -99,15 +114,13 @@ Inicio
   ▼
 LoginScreen ── credenciales incorrectas ──► muestra error en rojo
   │
-  │ credenciales correctas
-  ▼
-App principal (pantalla inicial: Catálogo)
+  ├── rol cliente ──► [Catálogo] [Solicitud] [Mis solicitudes]
+  │                    CatalogoScreen · CarritoScreen · SolicitudesLocales
   │
-  ├── [Catálogo]    CatalogoScreen
-  ├── [Reservas]    ReservasScreen
-  └── [Inventario]  InventarioScreen
+  └── rol admin ────► [Inicio] [Solicitudes] [Inventario] [Avisos]
+                       InicioScreen · SolicitudesAdminScreen · InventarioScreen · NotificacionesPush
         ▲
-        └── MenuInferior (siempre visible abajo)
+        └── MenuInferior (siempre visible abajo, opciones según el rol)
 ```
 
 La navegación es manual: `App.js` guarda en `pantallaActual` qué pantalla mostrar y la cambia cuando se presiona un botón del `MenuInferior`. No se usa ninguna librería de navegación.
@@ -116,83 +129,75 @@ La navegación es manual: `App.js` guarda en `pantallaActual` qué pantalla most
 
 ## Arquitectura: estado en App.js y props hacia abajo
 
-Todo el estado vive en `App.js` y se pasa a las pantallas por **props**. Las pantallas no modifican datos directamente: reciben funciones (`onReservar`, `onCancelar`, etc.) y las llaman cuando el usuario presiona un botón. No se usa Context ni Redux.
+El estado vive en `App.js` y se pasa a las pantallas por **props**. Las pantallas no modifican datos directamente: reciben funciones (`onEnviar`, `onEliminar`, `onAvanzar`, etc.) y las llaman cuando el usuario presiona un botón. No se usa Context ni Redux. La **fuente de verdad es SQLite**: cada operación llama a `src/services/baseDatos.js` y luego `recargar()` vuelve a leer productos y solicitudes.
 
 ```
-App.js  (estado + funciones)
+App.js  (estado + funciones)  ◄──►  baseDatos.js (SQLite)
   │ props: datos + funciones
   ▼
 Screens (solo muestran datos y llaman funciones)
 ```
 
-### Variables de estado
+### Variables de estado principales
 
-| Estado | Tipo | Qué guarda |
-|---|---|---|
-| `usuarioAutenticado` | boolean | Si el login fue exitoso |
-| `pantallaActual` | string | `'catalogo'`, `'reservas'`, `'inventario'` o `'sensores'` |
-| `productos` | array | Productos: `id`, `nombre`, `precio`, `stock`, `imagen` |
-| `reservas` | array | Reservas: `id`, `productoId`, `nombre`, `cantidad`, `total`, `estado` |
-| `mensaje` | string | Confirmación de la última reserva (aviso negro en el catálogo; se borra solo a los 3 s) |
+| Estado | Qué guarda |
+|---|---|
+| `usuario` | Cuenta en sesión (`id`, `nombre`, `rol`) o `null` |
+| `pantallaActual` | Pestaña activa (cliente: `catalogo`, `carrito`, `misSolicitudes`; admin: `inicio`, `solicitudes`, `inventario`, `avisos`) |
+| `productos` / `solicitudes` | Lo leído de SQLite; `misSolicitudes` se deriva filtrando por `usuario.id` |
+| `carrito` | Productos y cantidades que el cliente está armando (en memoria) |
+| `editandoId` | Solicitud Pendiente que se está editando (o `null`) |
+| `mensaje` / `errorSolicitud` / `errorAdmin` | Avisos y errores de negocio mostrados como texto en pantalla |
 
-### Funciones de negocio
+### Operaciones de negocio (`baseDatos.js`)
 
 | Función | Qué hace |
 |---|---|
-| `reservar(producto)` | Si hay stock: suma 1 a la reserva **Pendiente** del mismo producto (o crea una nueva), descuenta 1 del stock y actualiza `mensaje`. |
-| `entregar(reserva)` | Cambia el estado a `'Entregada'`. El stock **no** vuelve porque el producto salió del local. |
-| `cancelar(reserva)` | Cambia el estado a `'Cancelada'` y devuelve `reserva.cantidad` al stock del producto. |
-| `agregarProducto(nombre, precio, stock, imagen)` | Agrega un producto nuevo con `id: Date.now().toString()`. `imagen` es la URI de la foto (o `null`). |
-| `sumarStock(producto)` | Suma 1 al stock del producto (reposición). |
-| `restarStock(producto)` | Resta 1 al stock (mermas, roturas). Nunca baja de 0. |
-| `ajustarStock(productoId, nuevoStock)` | Reemplaza el stock por el valor contado en Sensores. |
-| `cerrarSesion()` | Vuelve al login y a la pantalla Catálogo. |
+| `crearSolicitud` | Transacción: valida y descuenta stock, genera código único, guarda solicitud e ítems. |
+| `editarSolicitud` | Solo si sigue Pendiente; ajusta stock por la diferencia. |
+| `eliminarSolicitud` | Solo Pendiente; borra y devuelve stock. |
+| `avanzarEstado` | Pendiente → En preparación → Lista para retirar. |
+| `entregarSolicitud` | Exige el código correcto y estado Lista para retirar; el stock no vuelve. |
+| `cancelarSolicitud` | Pasa a Cancelada y devuelve stock. |
+| `listarProductos`, `agregarProducto`, `cambiarStock`, `fijarStock` | Inventario persistente. |
 
-Todas las actualizaciones son **inmutables**: se crea un array nuevo con `map` o con el operador spread (`...`) en lugar de modificar el existente. Así React detecta el cambio y vuelve a dibujar la pantalla.
+Los fallos de negocio lanzan `ErrorNegocio` con un código (`STOCK_INSUFICIENTE`, `ESTADO_INVALIDO`, `CODIGO_INCORRECTO`, `NO_ENCONTRADA`, `DATOS_INVALIDOS`) que `App.js` traduce a un mensaje en pantalla.
 
-```js
-// Ejemplo: sumar 1 al stock sin mutar el array original
-setProductos(
-  productos.map((p) => (p.id === producto.id ? { ...p, stock: p.stock + 1 } : p))
-);
-```
-
-### Ciclo de vida de una reserva
+### Ciclo de vida de una solicitud
 
 ```
-Pendiente ──► Entregada   (stock no vuelve)
-    │
-    └──────► Cancelada    (stock vuelve)
+Pendiente ──► En preparación ──► Lista para retirar ──► Entregada   (stock no vuelve)
+    └────────────────┴────────────────────┴──► Cancelada            (stock vuelve)
 ```
 
-Solo las reservas **Pendiente** muestran los botones de acción.
+El cliente puede editar o eliminar solo mientras está **Pendiente**. Reglas completas, tablas y limitaciones: [docs/LOGICA_DE_NEGOCIO.md](docs/LOGICA_DE_NEGOCIO.md).
 
 ---
 
 ## Pantallas y componentes
 
 ### LoginScreen
-- **Props:** `onLogin`
-- Campos de correo y contraseña. Credenciales fijas en el código:
-  ```js
-  const CORREO = 'admin@mitienda.com';
-  const CLAVE = '123456';
-  ```
+- **Props:** `onLogin(cuenta)`
+- Campos de correo y contraseña. Compara contra `USUARIOS` (`src/data/usuarios.js`).
+- Bloque "Acceso rápido (solo pruebas)": botones Admin / Ana / Luis que solo rellenan los campos (`TODO(remove)`).
 - Los errores se muestran como texto rojo debajo de los campos (funciona igual en móvil y web).
 
 ### CatalogoScreen
-- **Props:** `productos`, `onReservar`, `mensaje`
-- Usa `FlatList` para listar los productos en tarjetas. Si el producto tiene foto, se muestra una miniatura.
-- `stock > 0` → botón **Reservar**. `stock === 0` → texto rojo **Sin stock**.
-- Si hay `mensaje`, se muestra un aviso negro con forma de píldora arriba de la lista (con botón "Cerrar").
+- **Props:** `productos`, `carrito`, `disponibleDe`, `onAgregar`, `mensaje`, `onCerrarMensaje`
+- `FlatList` de productos. Con stock → botón **Agregar** (deshabilitado si el carrito ya iguala el stock); sin stock → texto rojo.
 
-### ReservasScreen
-- **Props:** `reservas`, `onEntregar`, `onCancelar`
-- Muestra nombre, cantidad, total y estado de cada reserva.
-- Si no hay reservas, muestra "No hay reservas todavía."
+### CarritoScreen
+- Filas con `SelectorCantidad`, nota opcional, total y botón **Enviar solicitud** (o Guardar cambios / Cancelar edición al editar). Los errores de stock se muestran en línea.
+
+### SolicitudesLocales (Mis solicitudes)
+- Solicitudes del cliente con estado, código, ítems y total. Editar / Eliminar (con confirmación en línea) solo si está Pendiente. Subtítulo "Sincronización pendiente: N".
+
+### InicioScreen y SolicitudesAdminScreen
+- Inicio: contadores por estado y stock bajo. Solicitudes: filtro por estado, avanzar, ingresar código (4 dígitos) y Entregar, Cancelar con confirmación.
 
 ### InventarioScreen
-- **Props:** `productos`, `onAgregar`, `onSumarStock`
+- **Props:** `productos`, `onAgregar`, `onSumarStock`, `onAjustarStock`
+- Chips **Lista / Contar**: Contar muestra `ConteoSacudidas`.
 - Formulario con nombre, precio, stock y botón **Tomar foto**.
 - Validaciones: ningún campo vacío; precio mayor a 0; stock entero mayor o igual a 0. Acepta coma o punto en el precio. La foto es opcional.
 - Cada producto de la lista tiene un botón **+1** para reponer stock.
@@ -226,7 +231,7 @@ if (!resultado.canceled) {
 
 Al presionar **Agregar producto**, la URI se envía a `agregarProducto` y la foto aparece en el Catálogo y en el Inventario. El mensaje que ve el usuario al pedir el permiso está configurado en `app.json` con el plugin `expo-image-picker`.
 
-### SensoresScreen (práctica de acelerómetro)
+### Conteo con acelerómetro (`ConteoSacudidas`, práctica de sensores)
 
 Usa `expo-sensors` para leer el **acelerómetro**, que mide la aceleración del celular en 3 ejes (X, Y, Z) en unidades **g** (1 g = 9,81 m/s²). En reposo la fuerza total vale ~1 g por la gravedad.
 
@@ -239,9 +244,8 @@ Usa `expo-sensors` para leer el **acelerómetro**, que mide la aceleración del 
 **Para probarlo** se necesita un celular real con Expo Go (los emuladores y la web no tienen acelerómetro real).
 
 ### MenuInferior
-- **Props:** `pantallaActual`, `cambiarPantalla` (es `setPantallaActual`)
-- Las 5 opciones (Catálogo, Reservas, Inventario, Sensores, Avisos) se generan con `map` sobre un array `OPCIONES`.
-- La opción activa se marca con texto negro en negrita y un punto negro debajo. Reservas muestra un globo negro con la cantidad de pendientes.
+- **Props:** `opciones` (`{ clave, texto, icono, contador }`), `actual`, `onCambiar`
+- No conoce roles: `App.js` le pasa las opciones de cada rol. Íconos Ionicons (`-outline` inactivo, relleno activo); el contador aparece como globo sobre el ícono y se oculta en 0.
 
 ---
 
@@ -261,7 +265,7 @@ Usa `expo-sensors` para leer el **acelerómetro**, que mide la aceleración del 
 | 4 | Galletas de chocolate | $1.10 | 8 |
 | 5 | Arroz 1kg | $1.60 | 5 |
 
-Al reiniciar la app el estado vuelve a estos valores.
+Se cargan **una sola vez** en SQLite la primera vez que se abre la app; después el stock y los productos persisten.
 
 ---
 
@@ -291,13 +295,13 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 
 ## Limitaciones actuales (MVP)
 
-- **Sin persistencia:** al cerrar la app se pierden los datos. Próximo paso: AsyncStorage o una API.
-- **Credenciales en el código:** no hay base de datos de usuarios.
-- **Fotos temporales:** la foto se guarda como una URI en memoria. Se pierde al cerrar la app y los 5 productos iniciales no tienen foto.
-- **Sin roles:** un solo usuario administrador, sin perfil de cliente.
+- **Persistencia solo local:** SQLite en Android/iOS; en web los datos viven en memoria y se pierden al recargar.
+- **Sin backend:** un solo dispositivo; "Sincronización pendiente" es solo un contador local.
+- **Cuentas en el código:** `src/data/usuarios.js`; el "Acceso rápido" debe eliminarse antes de entregar.
+- **Fotos:** se guarda la URI local; si el sistema borra el archivo, el producto queda sin foto.
 
 ---
 
 ## Resumen para exponer (2 minutos)
 
-> Mano Dura es una app móvil híbrida construida con React Native y Expo para gestionar una tienda pequeña. Tiene tres módulos: el catálogo, donde se reservan productos; las reservas, donde el empleado las entrega o cancela; y el inventario, donde se agregan productos con una foto tomada con la cámara del celular y se repone stock. Todo el estado se maneja con el hook `useState` en el componente raíz `App.js` y se distribuye a las pantallas por props. La misma base de código corre en Android, iOS y Web.
+> Mano Dura es una app móvil híbrida construida con React Native y Expo para gestionar una tienda pequeña. Tiene dos roles: el cliente arma un carrito y envía solicitudes de pedido; el administrador las avanza, las entrega validando un código de retiro y administra el inventario (con foto de la cámara y conteo por sacudidas). Los datos persisten en SQLite local, se manejan desde `App.js` con `useState` y se distribuyen a las pantallas por props. La misma base de código corre en Android, iOS y Web.

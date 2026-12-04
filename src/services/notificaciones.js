@@ -2,7 +2,7 @@
  * notificaciones.js — Todo lo relacionado con notificaciones (locales y push).
  *
  * Se separa de las pantallas para que cualquier parte de la app pueda avisar
- * algo (por ejemplo, App.js al confirmar una reserva) sin repetir código.
+ * algo (por ejemplo, App.js al confirmar una solicitud) sin repetir código.
  *
  * Dos conceptos distintos:
  * - Notificación LOCAL: la propia app la programa en el celular. No necesita servidor.
@@ -111,11 +111,11 @@ export async function notificarLocal({ title, body, data = {} }) {
 }
 
 /**
- * Avisa que una reserva se registró con éxito.
- * Solo se llama DESPUÉS de confirmar la reserva. No pide permiso en medio del
+ * Avisa que una solicitud se registró con éxito.
+ * Solo se llama DESPUÉS de guardar la solicitud. No pide permiso en medio del
  * flujo: si el usuario todavía no lo concedió (pantalla Avisos), no hace nada.
  */
-export async function notificarReservaExitosa(producto) {
+export async function notificarSolicitudRegistrada(codigo) {
   if (ES_WEB) return;
 
   try {
@@ -123,13 +123,13 @@ export async function notificarReservaExitosa(producto) {
     if (!permiso.granted) return;
 
     await notificarLocal({
-      title: 'Reserva registrada',
-      body: `Reservaste ${producto.nombre}. Retíralo en la tienda.`,
-      data: { pantalla: 'reservas', tipo: 'reserva_creada', productoId: producto.id },
+      title: 'Solicitud registrada',
+      body: `Tu código de retiro es ${codigo}. Retira tu pedido en la tienda.`,
+      data: { pantalla: 'misSolicitudes', tipo: 'solicitud_registrada' },
     });
   } catch (e) {
-    // Un fallo del aviso nunca debe romper la reserva, solo lo registramos
-    console.log('No se pudo notificar la reserva:', e);
+    // Un fallo del aviso nunca debe romper la solicitud, solo lo registramos
+    console.log('No se pudo notificar la solicitud:', e);
   }
 }
 

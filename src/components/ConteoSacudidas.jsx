@@ -1,9 +1,11 @@
 /**
- * SensoresScreen — Conteo de inventario con el acelerómetro.
+ * ConteoSacudidas — Conteo de inventario con el acelerómetro.
  *
  * Uso en Mano Dura: al hacer el conteo de inventario, el empleado sacude
  * el celular por cada unidad que cuenta, sin tener que tocar la pantalla.
  * Al terminar, aplica el conteo al stock del producto elegido.
+ * Se muestra dentro de Inventario, en el modo "Contar" (ya no es una pestaña).
+ * No trae su propio scroll ni encabezado: los pone la pantalla que lo usa.
  *
  * Props:
  * - productos: lista de productos (para elegir a cuál aplicar el conteo)
@@ -13,12 +15,11 @@
  */
 import { Accelerometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import Boton from '../components/ui/Boton';
-import Chips from '../components/ui/Chips';
-import Encabezado from '../components/ui/Encabezado';
-import Tarjeta from '../components/ui/Tarjeta';
+import Boton from './ui/Boton';
+import Chips from './ui/Chips';
+import Tarjeta from './ui/Tarjeta';
 import { COLORES, ESPACIO, LINEA, TIPO } from '../theme';
 
 // Si la fuerza total supera 1.8g lo tomamos como sacudida (en reposo vale ~1g por la gravedad)
@@ -27,7 +28,7 @@ const UMBRAL_SACUDIDA = 1.8;
 const NIVEL = 132;
 const BOLITA = 20;
 
-export default function SensoresScreen({ productos = [], onAjustarStock }) {
+export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   const [permiso, setPermiso] = useState(null); // null = todavía no se pidió
   const [datos, setDatos] = useState({ x: 0, y: 0, z: 0 });
   const [unidades, setUnidades] = useState(0);
@@ -82,9 +83,7 @@ export default function SensoresScreen({ productos = [], onAjustarStock }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Encabezado titulo="Sensores" subtitulo="Conteo de inventario con el acelerómetro" />
-
+    <View>
       {!permiso ? (
         // ---------- Sin permiso todavía ----------
         <Tarjeta style={styles.tarjeta}>
@@ -209,12 +208,11 @@ export default function SensoresScreen({ productos = [], onAjustarStock }) {
           </Tarjeta>
         </>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: ESPACIO.xl, paddingTop: ESPACIO.xxl },
   tarjeta: { padding: ESPACIO.xl },
   tarjetaExito: { backgroundColor: COLORES.exitoFondo, borderColor: COLORES.exitoFondo },
   centrado: { alignItems: 'center' },

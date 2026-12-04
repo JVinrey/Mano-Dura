@@ -1,62 +1,59 @@
 /**
  * MenuInferior — Barra de navegación fija en la parte inferior.
  *
+ * Es genérica: no sabe nada de roles. App.js decide qué opciones mostrar.
+ *
  * Props:
- * - pantallaActual: pantalla que se está mostrando (para resaltar su botón)
- * - cambiarPantalla: función que cambia de pantalla (es setPantallaActual de App.js)
- * - pendientes: cantidad de reservas pendientes (se muestra como número en "Reservas")
+ * - opciones: lista de { clave, texto, icono, contador? }
+ *     · clave: valor que se guarda en pantallaActual
+ *     · texto: lo que ve el usuario
+ *     · icono: nombre base de Ionicons (se usa "icono-outline" cuando no está activa)
+ *     · contador: número en un globo sobre el icono (no se dibuja si es 0 o no existe)
+ * - actual: clave de la opción activa (para resaltarla)
+ * - onCambiar: función que recibe la clave de la opción tocada
  */
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORES, LINEA, RADIO } from '../theme';
 
-// Opciones del menú: "clave" es el valor que se guarda en pantallaActual
-// y "texto" es lo que ve el usuario.
-const OPCIONES = [
-  { clave: 'catalogo', texto: 'Catálogo' },
-  { clave: 'reservas', texto: 'Reservas' },
-  { clave: 'inventario', texto: 'Inventario' },
-  { clave: 'sensores', texto: 'Sensores' },
-  { clave: 'notificaciones', texto: 'Avisos' },
-];
-
-export default function MenuInferior({ pantallaActual, cambiarPantalla, pendientes = 0 }) {
+export default function MenuInferior({ opciones, actual, onCambiar }) {
   return (
     <View style={styles.barraMenu} accessibilityRole="tablist">
       {/* map recorre las opciones y crea un botón por cada una */}
-      {OPCIONES.map((opcion) => {
-        const activo = pantallaActual === opcion.clave;
-        // Solo la pestaña Reservas lleva el contador de pendientes
-        const contador = opcion.clave === 'reservas' && pendientes > 0 ? pendientes : 0;
+      {opciones.map((opcion) => {
+        const activo = actual === opcion.clave;
+        const contador = opcion.contador > 0 ? opcion.contador : 0;
         return (
           <Pressable
             key={opcion.clave} // React necesita una key única en cada elemento de una lista
             // flex: 1 reparte el ancho en partes iguales, así entran todas las opciones
             style={({ pressed }) => [styles.opcion, pressed && styles.opcionPresionada]}
-            onPress={() => cambiarPantalla(opcion.clave)}
+            onPress={() => onCambiar(opcion.clave)}
             // Información para lectores de pantalla
             accessibilityRole="tab"
             accessibilityState={{ selected: activo }}
-            accessibilityLabel={
-              contador ? `${opcion.texto}, ${contador} pendientes` : opcion.texto
-            }
+            accessibilityLabel={contador ? `${opcion.texto}, ${contador}` : opcion.texto}
           >
-            <View style={styles.filaTexto}>
-              <Text
-                style={[styles.texto, activo && styles.textoActivo]}
-                numberOfLines={1} // Nunca ocupa dos líneas en celulares angostos
-              >
-                {opcion.texto}
-              </Text>
-              {/* Globo negro con el número de pendientes (99+ si son muchas) */}
+            <View style={styles.zonaIcono}>
+              <Ionicons
+                name={activo ? opcion.icono : `${opcion.icono}-outline`}
+                size={22}
+                color={activo ? COLORES.texto : COLORES.textoSuave}
+              />
+              {/* Globo negro en la esquina del icono (99+ si son muchas) */}
               {contador ? (
                 <View style={styles.globo}>
                   <Text style={styles.textoGlobo}>{contador > 99 ? '99+' : contador}</Text>
                 </View>
               ) : null}
             </View>
-            {/* Punto negro debajo de la opción activa */}
-            <View style={[styles.punto, activo && styles.puntoActivo]} />
+            <Text
+              style={[styles.texto, activo && styles.textoActivo]}
+              numberOfLines={1} // Nunca ocupa dos líneas en celulares angostos
+            >
+              {opcion.texto}
+            </Text>
           </Pressable>
         );
       })}
@@ -78,20 +75,19 @@ const styles = StyleSheet.create({
     flex: 1, // Todas las opciones miden lo mismo
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
     minHeight: 48, // Área táctil cómoda para el dedo
   },
   opcionPresionada: {
     opacity: 0.6, // Respuesta visual al tocar
   },
-  filaTexto: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    maxWidth: '100%',
+  zonaIcono: {
+    // El globo se posiciona respecto de esta zona
+    paddingHorizontal: 6,
   },
   texto: {
-    flexShrink: 1, // Si el texto no entra, se recorta con "..."
-    fontSize: 12, // 5 opciones: 12 px entra completo en celulares de 360 px
+    maxWidth: '100%',
+    fontSize: 11,
     fontWeight: '500',
     color: COLORES.textoSuave,
   },
@@ -99,16 +95,10 @@ const styles = StyleSheet.create({
     color: COLORES.texto,
     fontWeight: '700',
   },
-  punto: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    marginTop: 6,
-  },
-  puntoActivo: {
-    backgroundColor: COLORES.primario,
-  },
   globo: {
+    position: 'absolute',
+    top: -6,
+    right: -8,
     minWidth: 18,
     height: 18,
     paddingHorizontal: 5,

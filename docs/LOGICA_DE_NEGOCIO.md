@@ -2,21 +2,20 @@
 
 > **Para cualquier persona o IA que abra este proyecto:** este documento es la fuente de verdad sobre **qué es la app, qué hace hoy, qué reglas de negocio sigue y hacia dónde queremos llevarla**. Léelo completo antes de proponer o escribir código. Las decisiones marcadas como **pendientes** NO están tomadas: pregunta al dueño del proyecto antes de asumirlas.
 >
-> Última actualización: 9 de noviembre de 2026.
+> Última actualización: 14 de noviembre de 2026 (roles administrador/cliente y solicitudes con SQLite local).
 
 ---
 
 ## 1. Qué es Mano Dura
 
-**Mano Dura** es una aplicación móvil híbrida (Android, iOS y web con el mismo código) para gestionar una **tienda pequeña de barrio**. Hoy la usa una sola persona (el dueño o un empleado) para:
+**Mano Dura** es una aplicación móvil híbrida (Android, iOS y web con el mismo código) para gestionar una **tienda pequeña de barrio**. Hoy tiene **dos roles** (administrador y cliente) que se usan en el mismo celular, con datos guardados en una base **SQLite local**:
 
-- mostrar el catálogo y **reservar** productos para retirar en la tienda,
-- **entregar o cancelar** esas reservas,
-- administrar el **inventario** (alta de productos con foto y ubicación del depósito, reposición de stock),
-- **contar unidades** sacudiendo el celular (acelerómetro),
-- recibir **notificaciones** locales y push.
+- el **cliente** arma un carrito, envía una **solicitud** de pedido, la edita mientras está Pendiente y ve su estado y su código de retiro,
+- el **administrador** ve las solicitudes de todos, las avanza por su ciclo de vida y entrega validando el código,
+- el administrador gestiona el **inventario** (alta de productos con foto y ubicación del depósito, reposición de stock, conteo por sacudidas),
+- ambos reciben **notificaciones** locales (y push de prueba).
 
-**Modelo de negocio: reservar y retirar en el local ("pick-up").** Mano Dura **no es una app de delivery** y no lo será por ahora. El cliente reserva para que la tienda **le tenga el pedido listo**; luego va al local, se identifica con su **código o QR** de retiro, recibe el pedido y paga ahí (efectivo o transferencia) o queda debiendo (crédito). No hay envíos, direcciones de entrega ni repartidores.
+**Modelo de negocio: solicitar y retirar en el local ("pick-up").** Mano Dura **no es una app de delivery** y no lo será por ahora. El cliente envía una solicitud para que la tienda **le tenga el pedido listo**; luego va al local, dice su **código** de retiro, recibe el pedido y paga ahí (efectivo o transferencia) o queda debiendo (crédito, solo en la visión v2). No hay envíos, direcciones de entrega ni repartidores.
 
 Nació como proyecto académico (materia de aplicaciones híbridas: prácticas de cámara, GPS, sensores y notificaciones push), pero la intención es convertirla en una herramienta **útil de verdad** para el negocio.
 
@@ -30,22 +29,44 @@ Nació como proyecto académico (materia de aplicaciones híbridas: prácticas d
 |---|---|
 | Framework | React Native + **Expo SDK 57** (JavaScript, sin TypeScript) |
 | Navegación | Manual por estado (`pantallaActual` en `App.js`) + `MenuInferior`. No usa Expo Router todavía. |
-| Estado | Todo en memoria con `useState` en `App.js` ("levantar el estado"). **Sin persistencia**: al cerrar la app se pierde todo. |
-| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client` |
+| Estado | `App.js` ("levantar el estado") mantiene en memoria lo que se muestra, pero **la fuente de verdad es SQLite local** (`mano_dura.db`): productos, solicitudes e ítems persisten al cerrar la app. Tras cada operación `App.js` recarga desde la base (`recargar`). |
+| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (base local; el indicador de sincronización es solo una bandera, no hay servidor), `@expo/vector-icons` (íconos del menú) |
 | Build | EAS Build, perfil `development` (APK de distribución interna). Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
 | Gestor de paquetes | **Solo npm** (`package-lock.json`). Instalar siempre con `npx expo install <paquete>`. |
 | Paquete Android | `com.manodura.tienda` |
 
-### 2.2 Pantallas actuales (menú inferior)
+### 2.2 Roles, cuentas de prueba y pantallas
+
+No hay servidor ni autenticación real: el login compara contra `src/data/usuarios.js`. Todas las cuentas usan la clave `123456`.
+
+| Cuenta | Correo | Rol |
+|---|---|---|
+| Administrador | `admin@mitienda.com` | admin |
+| Ana | `ana@mitienda.com` | cliente |
+| Luis | `luis@mitienda.com` | cliente |
+
+La pantalla de login incluye un bloque **"Acceso rápido (solo pruebas)"** con tres botones (Admin, Ana, Luis) que **solo rellenan** los campos; hay que presionar Ingresar. Es temporal: está marcado con `// TODO(remove): acceso rápido solo pruebas` en `LoginScreen.jsx` y **debe borrarse antes de entregar o publicar**.
+
+El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones`, `actual`, `onCambiar`; los íconos son Ionicons de `@expo/vector-icons`).
+
+**Administrador**
 
 | Pestaña | Archivo | Qué permite |
 |---|---|---|
-| Login | `src/screens/LoginScreen.jsx` | Credenciales fijas de prueba (sin base de datos de usuarios). |
-| Catálogo | `src/screens/CatalogoScreen.jsx` | Buscar, filtrar (Todos / Disponibles / Stock bajo), reservar 1 unidad por toque. |
-| Reservas | `src/screens/ReservasScreen.jsx` | Resumen (por entregar / entregado), filtros por estado, entregar, cancelar con confirmación. |
-| Inventario | `src/screens/InventarioScreen.jsx` | Alta de producto (foto con cámara o galería, ubicación GPS, "Ver en mapa"), stock con − / +. |
-| Sensores | `src/screens/SensoresScreen.jsx` | Conteo por sacudidas y "Aplicar conteo al inventario". |
+| Inicio | `src/screens/InicioScreen.jsx` | Contadores: En preparación, Lista para retirar y Entregadas hoy; lista de productos con stock bajo. |
+| Solicitudes | `src/screens/SolicitudesAdminScreen.jsx` | Solicitudes de **todos** los clientes, filtro por estado, avanzar estado, validar código y Entregar, Cancelar con confirmación. El menú muestra el número de Pendientes. |
+| Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar**. Lista: alta de producto (foto, ubicación GPS, "Ver en mapa") y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`) y "Aplicar conteo al inventario". |
 | Avisos | `src/screens/NotificacionesPush.jsx` | Permisos, ExpoPushToken (oculto por defecto), notificación local de prueba, último aviso recibido/tocado. |
+
+**Cliente**
+
+| Pestaña | Archivo | Qué permite |
+|---|---|---|
+| Catálogo | `src/screens/CatalogoScreen.jsx` | Buscar, filtrar (Todos / Disponibles / Stock bajo) y **Agregar** al carrito. Agregar se deshabilita cuando lo que hay en el carrito iguala al stock. |
+| Solicitud | `src/screens/CarritoScreen.jsx` | Productos del carrito con cantidad (− / +) y quitar, nota opcional, total y **Enviar solicitud**. Al editar muestra Guardar cambios / Cancelar edición. El menú muestra el total de unidades en el carrito. |
+| Mis solicitudes | `src/screens/SolicitudesLocales.jsx` | Solicitudes propias con estado, código de retiro, ítems y total; **Editar** y **Eliminar** solo mientras estén Pendientes. Subtítulo "Sincronización pendiente: N". |
+
+Un cliente solo ve sus propias solicitudes (se filtra por `cliente = id del usuario`). En **web** los datos viven en memoria (`baseDatos.web.js`) y la barra superior muestra la etiqueta "Web: no se guarda".
 
 ### 2.3 Arquitectura y convenciones
 
@@ -61,37 +82,58 @@ Detalle técnico completo: `DOCUMENTACION.md`. Guía de notificaciones push: `do
 
 ### 2.4 Reglas de negocio vigentes
 
-**Reservas**
+**Solicitudes (ciclo de vida)**
 
 ```
-Pendiente ──► Entregada   (el stock NO vuelve: el producto salió de la tienda)
-    │
-    └──────► Cancelada    (el stock SÍ vuelve: se devuelve la cantidad reservada)
+Pendiente ──► En preparación ──► Lista para retirar ──► Entregada   (el stock NO vuelve)
+    │                │                    │
+    └────────────────┴────────────────────┴──► Cancelada            (el stock SÍ vuelve)
 ```
 
-- Reservar descuenta 1 unidad del stock. Sin stock no se puede reservar.
-- Si ya hay una reserva **Pendiente** del mismo producto, se suma 1 a esa reserva en vez de crear otra.
-- Cancelar pide confirmación porque devuelve stock.
-- Al confirmar una reserva con éxito se dispara una **notificación local** "Reserva registrada" (solo si el permiso ya fue concedido; nunca si la operación falla). Tocarla abre la pestaña Reservas.
+- Las solicitudes las crea **solo el cliente**, con uno o varios productos (carrito) y una nota opcional. Al enviar se **descuenta el stock** de cada producto (apartado), todo en una sola transacción: si algún producto no alcanza, no se guarda nada y se muestra el error.
+- No se puede pedir más que el stock disponible.
+- Cada solicitud genera un **código de retiro de 4 dígitos**, único entre las solicitudes activas (índice único parcial). El cliente lo ve en Mis solicitudes.
+- **Entregar** exige escribir el código correcto; con un código incorrecto no se entrega y se muestra el error. Solo se puede entregar desde "Lista para retirar".
+- El administrador **avanza** Pendiente → En preparación → Lista para retirar, un paso por vez (no se puede saltar ni retroceder).
+- **Cancelar** (administrador, con confirmación en pantalla) devuelve el stock. Entregada y Cancelada son estados finales: no admiten más cambios.
+- **Editar** (cliente) solo mientras la solicitud está Pendiente. Se ajusta el stock por la diferencia entre lo anterior y lo nuevo; la actualización se condiciona a que siga Pendiente, así una edición no pisa un cambio del administrador.
+- **Eliminar vs. cancelar:** **Eliminar** es del cliente, solo sobre una solicitud Pendiente, borra el registro y devuelve el stock (equivale a "nunca existió"). **Cancelar** es del administrador, deja la solicitud visible como Cancelada y devuelve el stock.
+- Al registrar una solicitud se dispara una **notificación local** "Solicitud registrada" (solo si el permiso ya fue concedido; nunca si la operación falla). Tocarla abre Mis solicitudes únicamente si quien está en sesión es cliente.
+
+**Bandera de sincronización:** cada solicitud tiene `sincronizado` (0 = pendiente, 1 = sincronizada). Hoy **no existe servidor**, así que todas quedan en 0 y Mis solicitudes muestra "Sincronización pendiente: N" (N = solicitudes locales sin sincronizar, igual a las visibles). Es la base para la v2.
+
+**Tablas de SQLite** (`src/services/baseDatos.js`, base `mano_dura.db`; se crean una vez, controladas con `PRAGMA user_version`, y se siembran los 5 productos iniciales una sola vez):
+
+| Tabla | Columnas principales |
+|---|---|
+| `productos` | `id` (texto, PK), `nombre`, `precio`, `stock` (`CHECK stock >= 0`), `imagen`, `latitud`, `longitud`, `precision`, `sincronizado` |
+| `solicitudes` | `id` (autoincremental), `cliente`, `estado`, `codigo`, `nota`, `sincronizado` (default 0), `creada_en`, `actualizada_en` |
+| `solicitud_items` | `id`, `solicitud_id` (FK con `ON DELETE CASCADE`), `producto_id`, `nombre`, `precio`, `cantidad` (`CHECK cantidad > 0`) |
+
+Índice único `idx_codigo_activo` sobre `solicitudes(codigo)` para las solicitudes que no están Entregadas ni Canceladas. El nombre y el precio del producto se copian a `solicitud_items` para conservar lo que se pidió.
 
 **Inventario**
 
 - Stock entero ≥ 0. Precio > 0 (acepta coma o punto).
 - **Stock bajo** = 1 a 3 unidades (`STOCK_BAJO`); **agotado** = 0.
 - El conteo por sacudida reemplaza el stock del producto elegido por las unidades contadas.
+- El stock se guarda en SQLite y sobrevive al cierre de la app.
 
 ### 2.5 Limitaciones conocidas
 
-- Sin persistencia ni backend: un solo dispositivo, datos volátiles.
-- Credenciales de login en el código; un solo rol (administrador).
-- Una reserva no tiene cliente, teléfono ni hora de retiro.
-- Una reserva solo agrupa un producto; no hay "carrito".
+- Sin backend: un solo dispositivo; "sincronización pendiente" es solo un contador local.
+- Cuentas de prueba fijas en el código (`src/data/usuarios.js`), sin registro ni recuperación de clave; el "Acceso rápido" debe eliminarse antes de entregar.
+- En **web** no hay persistencia (todo en memoria) y los datos se pierden al recargar la página.
+- Las notificaciones push por cambio de estado todavía no existen (solo la local de "Solicitud registrada").
 - No se pueden editar ni eliminar productos.
-- No hay historial de movimientos de stock.
+- No hay historial de movimientos de stock ni deuda/crédito (ver visión v2).
+- No hay vencimiento de solicitudes ni código QR.
 
 ---
 
 ## 3. Visión: versión 2 — dos roles y crédito ("fiado")
+
+> Los **dos roles** y el ciclo de vida de la solicitud (secciones 2.2 y 2.4) ya existen en local. Lo que falta de la v2 es el backend compartido, los clientes de mostrador y la deuda.
 
 ### 3.1 Problema de negocio
 
@@ -240,12 +282,12 @@ Entidades orientativas: `usuarios` (rol), `clientes` (nombre, teléfono, límite
 | 5 | Notificación local de stock bajo | Reposición tardía | Alta |
 | 6 | Editar y eliminar productos | Errores de carga sin corrección | Alta |
 | 7 | Historial de movimientos de stock | Sin trazabilidad ni control | Media |
-| 8 | Integrar Sensores como modo "Contar" dentro de Inventario | Pestaña técnica sin sentido para el usuario | Media |
+| 8 | ~~Integrar Sensores como modo "Contar" dentro de Inventario~~ (hecho) | Pestaña técnica sin sentido para el usuario | Media |
 | 9 | Código de retiro por reserva | Entregas al cliente equivocado | Media |
 | 10 | Categorías de productos | Listas largas difíciles de recorrer | Media |
 | 11 | Escáner de código de barras | Carga manual lenta y con errores | Alta |
 | 12 | Detalle de producto (pantalla nueva) | Editar, historial, ubicación | Media |
-| 13 | Íconos en menú y botones (`@expo/vector-icons`) | Pestañas de solo texto difíciles de reconocer | Media |
+| 13 | Íconos en menú (hecho) y botones (`@expo/vector-icons`) | Pestañas de solo texto difíciles de reconocer | Media |
 
 Existe un lienzo de diseño con maquetas de varias de estas pantallas en el estilo actual de la app (privado; pedir el enlace al dueño del proyecto).
 

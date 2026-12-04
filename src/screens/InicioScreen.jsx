@@ -1,0 +1,135 @@
+/**
+ * InicioScreen — Resumen del día para el administrador.
+ *
+ * Props:
+ * - solicitudes: todas las solicitudes (viene del estado de App.js)
+ * - productos: todos los productos (para avisar los de stock bajo)
+ *
+ * Muestra cuántas solicitudes están En preparación, Listas para retirar y
+ * Entregadas hoy, más la lista de productos por reponer.
+ */
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import Encabezado from '../components/ui/Encabezado';
+import Etiqueta from '../components/ui/Etiqueta';
+import Tarjeta from '../components/ui/Tarjeta';
+import { COLORES, ESPACIO, LINEA, TIPO } from '../theme';
+import { ESTADOS, esHoy } from '../utils/solicitudes';
+import { describirStock, esStockBajo } from '../utils/stock';
+
+export default function InicioScreen({ solicitudes, productos }) {
+  // filter devuelve solo las solicitudes que cumplen la condición; length las cuenta
+  const enPreparacion = solicitudes.filter((s) => s.estado === ESTADOS.EN_PREPARACION).length;
+  const listas = solicitudes.filter((s) => s.estado === ESTADOS.LISTA).length;
+  // "Hoy" = el último cambio de la solicitud ocurrió el mismo día (hora local)
+  const entregadasHoy = solicitudes.filter(
+    (s) => s.estado === ESTADOS.ENTREGADA && esHoy(s.actualizadaEn)
+  ).length;
+
+  // Productos agotados o con pocas unidades, los más urgentes primero
+  const porReponer = productos
+    .filter((p) => p.stock === 0 || esStockBajo(p.stock))
+    .sort((a, b) => a.stock - b.stock);
+
+  // Cada dato del resumen: número grande + rótulo chico
+  const datos = [
+    { clave: 'prep', rotulo: 'En preparación', valor: enPreparacion },
+    { clave: 'lista', rotulo: 'Listas para retirar', valor: listas },
+    { clave: 'hoy', rotulo: 'Entregadas hoy', valor: entregadasHoy },
+  ];
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Encabezado titulo="Inicio" subtitulo="Resumen de la tienda" />
+
+      <Tarjeta style={styles.resumen}>
+        {datos.map((dato, indice) => (
+          <View key={dato.clave} style={styles.dato}>
+            {/* Línea fina entre un dato y el siguiente */}
+            {indice > 0 ? <View style={styles.separador} /> : null}
+            <View style={styles.contenidoDato}>
+              <Text style={styles.valorDato} accessibilityLabel={`${dato.rotulo}: ${dato.valor}`}>
+                {dato.valor}
+              </Text>
+              <Text style={styles.nombreDato}>{dato.rotulo}</Text>
+            </View>
+          </View>
+        ))}
+      </Tarjeta>
+
+      <View style={styles.tituloLista}>
+        <Text style={styles.caption}>Stock bajo · {porReponer.length}</Text>
+      </View>
+
+      {porReponer.length === 0 ? (
+        <Tarjeta plana>
+          <Text style={styles.detalle}>Todos los productos tienen stock suficiente.</Text>
+        </Tarjeta>
+      ) : (
+        porReponer.map((producto) => {
+          const estado = describirStock(producto.stock);
+          return (
+            <Tarjeta key={producto.id} style={styles.filaProducto}>
+              <Text style={styles.nombre} numberOfLines={2}>
+                {producto.nombre}
+              </Text>
+              <Etiqueta texto={estado.texto} tono={estado.tono || 'neutro'} />
+            </Tarjeta>
+          );
+        })
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    padding: ESPACIO.xl,
+    paddingTop: ESPACIO.xxl,
+  },
+  resumen: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    paddingVertical: ESPACIO.xl,
+    marginBottom: ESPACIO.xl,
+  },
+  dato: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  contenidoDato: {
+    flex: 1,
+    paddingHorizontal: ESPACIO.sm,
+    gap: ESPACIO.xs,
+  },
+  separador: {
+    width: LINEA,
+    backgroundColor: COLORES.borde,
+  },
+  nombreDato: {
+    ...TIPO.caption,
+    fontSize: 10,
+  },
+  valorDato: {
+    ...TIPO.numeroGrande,
+  },
+  tituloLista: {
+    marginBottom: ESPACIO.md,
+  },
+  caption: {
+    ...TIPO.caption,
+  },
+  detalle: {
+    ...TIPO.detalle,
+  },
+  filaProducto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: ESPACIO.md,
+  },
+  nombre: {
+    ...TIPO.cuerpoFuerte,
+    flex: 1,
+  },
+});

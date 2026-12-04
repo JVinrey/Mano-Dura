@@ -2,19 +2,16 @@
  * LoginScreen — Pantalla de inicio de sesión.
  *
  * Props:
- * - onLogin: función que se llama cuando las credenciales son correctas.
- *   App.js la usa para cambiar usuarioAutenticado a true.
+ * - onLogin: función que se llama con la cuenta (de data/usuarios.js) cuando
+ *   las credenciales son correctas. App.js guarda ese usuario y su rol.
  */
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
+import { USUARIOS } from '../data/usuarios';
 import { COLORES, ESPACIO, TIPO } from '../theme';
-
-// Credenciales simuladas (sin base de datos)
-const CORREO = 'admin@mitienda.com';
-const CLAVE = '123456';
 
 export default function LoginScreen({ onLogin }) {
   // Estado local: solo esta pantalla necesita estos valores
@@ -31,12 +28,21 @@ export default function LoginScreen({ onLogin }) {
       setError('Ingrese correo y contraseña');
       return;
     }
-    // 2. Comparar con las credenciales simuladas (el correo no distingue mayúsculas)
-    if (correo.trim().toLowerCase() === CORREO && clave === CLAVE) {
-      onLogin();
+    // 2. Buscar una cuenta fija que coincida (el correo no distingue mayúsculas)
+    const cuenta = USUARIOS.find((u) => u.correo === correo.trim().toLowerCase() && u.clave === clave);
+    if (cuenta) {
+      onLogin(cuenta);
     } else {
       setError('Correo o contraseña incorrectos');
     }
+  };
+
+  // TODO(remove): acceso rápido solo pruebas
+  // Rellena el formulario con la cuenta elegida. NO inicia sesión: hay que tocar "Ingresar".
+  const autocompletar = (cuenta) => {
+    setCorreo(cuenta.correo);
+    setClave(cuenta.clave);
+    setError('');
   };
 
   // Al escribir se borra el error: el usuario ya lo está corrigiendo
@@ -113,6 +119,23 @@ export default function LoginScreen({ onLogin }) {
         ) : null}
 
         <Boton texto="Ingresar" onPress={iniciarSesion} style={styles.boton} />
+
+        {/* TODO(remove): acceso rápido solo pruebas */}
+        <View style={styles.accesoRapido}>
+          <Text style={styles.rotuloAcceso}>Acceso rápido (solo pruebas)</Text>
+          <View style={styles.filaAcceso}>
+            {USUARIOS.map((cuenta) => (
+              <Boton
+                key={cuenta.id}
+                texto={cuenta.id === 'admin' ? 'Admin' : cuenta.nombre}
+                variante="secundario"
+                compacto
+                onPress={() => autocompletar(cuenta)}
+                accessibilityLabel={`Rellenar con la cuenta de ${cuenta.nombre}`}
+              />
+            ))}
+          </View>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -177,5 +200,17 @@ const styles = StyleSheet.create({
   },
   boton: {
     marginTop: ESPACIO.sm,
+  },
+  accesoRapido: {
+    marginTop: ESPACIO.xxl,
+    alignItems: 'center',
+    gap: ESPACIO.sm,
+  },
+  rotuloAcceso: {
+    ...TIPO.caption,
+  },
+  filaAcceso: {
+    flexDirection: 'row',
+    gap: ESPACIO.sm,
   },
 });

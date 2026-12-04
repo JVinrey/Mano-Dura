@@ -2,7 +2,7 @@
  * NotificacionesPush — Permisos, token Expo y prueba de notificaciones.
  *
  * Uso en Mano Dura: el empleado activa los avisos una vez. Desde entonces,
- * cada reserva confirmada muestra una notificación local, y el dueño puede
+ * cada solicitud registrada muestra una notificación local, y el dueño puede
  * enviarle avisos remotos (push) usando el ExpoPushToken de este celular.
  *
  * Flujo: 1) crear canal y pedir permiso  2) obtener token  3) probar avisos.
@@ -71,9 +71,9 @@ export default function NotificacionesPush() {
 
   const probarLocal = async () => {
     const resultado = await notificarLocal({
-      title: 'Reserva registrada',
+      title: 'Solicitud registrada',
       body: 'Esta es una notificación local de prueba.',
-      data: { pantalla: 'reservas', tipo: 'prueba' },
+      data: { pantalla: 'misSolicitudes', tipo: 'prueba' },
     });
     setResultadoLocal(resultado.mensaje);
   };
@@ -148,7 +148,7 @@ export default function NotificacionesPush() {
       <Tarjeta style={styles.tarjeta}>
         <Text style={styles.caption}>Prueba local</Text>
         <Text style={[styles.detalle, styles.separado]}>
-          Las reservas confirmadas también disparan este aviso.
+          Las solicitudes registradas también disparan este aviso.
         </Text>
         {resultadoLocal ? <Text style={styles.mensaje}>{resultadoLocal}</Text> : null}
         <Boton texto="Probar notificación local" variante="secundario" onPress={probarLocal} />

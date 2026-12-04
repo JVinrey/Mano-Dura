@@ -8,6 +8,7 @@
  * - derecha: elemento opcional dentro del input, a la derecha (ej.: "Mostrar")
  * - estilo: estilos extra para el contenedor
  * - ref: referencia al TextInput (para mover el foco con el teclado)
+ * - multiline: true para textos largos (el input crece y el texto empieza arriba)
  * - el resto de las props se pasan tal cual al TextInput
  */
 import { useState } from 'react';
@@ -15,7 +16,18 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { COLORES, ESPACIO, TIPO } from '../../theme';
 
-export default function CampoTexto({ etiqueta, ocultarEtiqueta, error, derecha, estilo, ref, onFocus, onBlur, ...props }) {
+export default function CampoTexto({
+  etiqueta,
+  ocultarEtiqueta,
+  error,
+  derecha,
+  estilo,
+  ref,
+  multiline = false,
+  onFocus,
+  onBlur,
+  ...props
+}) {
   // Guardamos si el input tiene el foco para marcarlo con un borde negro
   const [enfocado, setEnfocado] = useState(false);
 
@@ -25,7 +37,8 @@ export default function CampoTexto({ etiqueta, ocultarEtiqueta, error, derecha, 
       <View style={[styles.caja, enfocado && styles.cajaEnfocada, error && styles.cajaError]}>
         <TextInput
           ref={ref}
-          style={styles.input}
+          style={[styles.input, multiline && styles.inputMultilinea]}
+          multiline={multiline}
           placeholderTextColor={COLORES.textoTenue}
           selectionColor={COLORES.texto}
           accessibilityLabel={etiqueta}
@@ -81,6 +94,11 @@ const styles = StyleSheet.create({
     minHeight: 50, // Altura cómoda para tocar con el dedo
     fontSize: 16, // 16 o más evita que iOS haga zoom al escribir en web
     color: COLORES.texto,
+  },
+  inputMultilinea: {
+    minHeight: 96, // Espacio para varias líneas de texto
+    paddingVertical: ESPACIO.md,
+    textAlignVertical: 'top', // En Android el texto empieza arriba, no centrado
   },
   error: {
     color: COLORES.peligro,

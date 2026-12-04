@@ -1,23 +1,30 @@
 /**
  * InventarioScreen — Alta de productos (con foto y ubicación) y ajuste de stock.
  *
+ * Tiene dos modos (Chips arriba): "Lista" (alta y ajuste +/−) y "Contar"
+ * (conteo físico sacudiendo el celular, ver ConteoSacudidas).
+ *
  * Props:
  * - productos: lista de productos (viene del estado de App.js)
  * - onAgregar: función que agrega un producto (nombre, precio, stock, imagen, ubicacion)
  * - onSumarStock: función que suma 1 al stock de un producto
  * - onRestarStock: función que resta 1 al stock de un producto (mínimo 0)
+ * - onAjustarStock: función (productoId, nuevoStock) para aplicar un conteo físico
  */
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useState } from 'react';
-import { FlatList, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import ConteoSacudidas from '../components/ConteoSacudidas';
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
+import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import Miniatura from '../components/ui/Miniatura';
+import SelectorCantidad from '../components/ui/SelectorCantidad';
 import Tarjeta from '../components/ui/Tarjeta';
 import { COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
 import { describirStock, esStockBajo } from '../utils/stock';
@@ -33,7 +40,14 @@ const abrirMapa = (ubicacion) => {
   Linking.openURL(url).catch((e) => console.log('No se pudo abrir el mapa:', e));
 };
 
-export default function InventarioScreen({ productos, onAgregar, onSumarStock, onRestarStock }) {
+// Modos de la pantalla (los muestran los Chips)
+const MODOS = [
+  { clave: 'lista', texto: 'Lista' },
+  { clave: 'contar', texto: 'Contar' },
+];
+
+export default function InventarioScreen({ productos, onAgregar, onSumarStock, onRestarStock, onAjustarStock }) {
+  const [modo, setModo] = useState('lista'); // 'lista' | 'contar'
   // Estado local del formulario. Los inputs siempre guardan texto (string),
   // por eso precio y stock se convierten a número antes de guardar.
   const [nombre, setNombre] = useState('');
@@ -223,6 +237,8 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
         }
       />
 
+      <Chips etiqueta="Modo de inventario" opciones={MODOS} seleccionada={modo} onCambiar={setModo} />
+
       {exito ? (
         <View style={styles.exito} accessibilityLiveRegion="polite">
           <Text style={styles.textoExito}>{exito}</Text>
@@ -346,6 +362,18 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
     </View>
   );
 
+  // ---------- Modo Contar ----------
+  // El conteo no usa FlatList: va dentro de un ScrollView con el mismo encabezado.
+  if (modo === 'contar') {
+    return (
+      <ScrollView contentContainerStyle={styles.lista}>
+        <Encabezado titulo="Inventario" subtitulo="Cuenta el stock sacudiendo el celular" />
+        <Chips etiqueta="Modo de inventario" opciones={MODOS} seleccionada={modo} onCambiar={setModo} />
+        <ConteoSacudidas productos={productos} onAjustarStock={onAjustarStock} />
+      </ScrollView>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {/* ---------- Lista de productos con ajuste de stock ----------
@@ -378,38 +406,13 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
                 </View>
 
                 {/* Ajuste rápido de stock: control segmentado − / cantidad / + */}
-                <View style={styles.stepper}>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.botonStepper,
-                      item.stock === 0 && styles.stepperInactivo,
-                      pressed && styles.presionado,
-                    ]}
-                    onPress={() => onRestarStock(item)}
-                    disabled={item.stock === 0}
-                    hitSlop={4} // 40 px visibles + 4 de margen = 48 px de área táctil
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: item.stock === 0 }}
-                    accessibilityLabel={`Restar 1 unidad a ${item.nombre}`}
-                  >
-                    <Text style={styles.signo}>−</Text>
-                  </Pressable>
-                  <Text
-                    style={[styles.cantidad, item.stock === 0 && styles.cantidadAgotada]}
-                    accessibilityLabel={`Stock: ${item.stock}`}
-                  >
-                    {item.stock}
-                  </Text>
-                  <Pressable
-                    style={({ pressed }) => [styles.botonStepper, pressed && styles.presionado]}
-                    onPress={() => onSumarStock(item)}
-                    hitSlop={4}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Sumar 1 unidad a ${item.nombre}`}
-                  >
-                    <Text style={styles.signo}>+</Text>
-                  </Pressable>
-                </View>
+                <SelectorCantidad
+                  valor={item.stock}
+                  onMenos={() => onRestarStock(item)}
+                  onMas={() => onSumarStock(item)}
+                  rojoEnMin
+                  etiqueta={item.nombre}
+                />
               </View>
 
               {/* Enlace al mapa del depósito donde está guardado el producto */}
@@ -556,38 +559,6 @@ const styles = StyleSheet.create({
   detalle: {
     ...TIPO.detalle,
     fontVariant: ['tabular-nums'],
-  },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORES.relleno,
-    borderRadius: RADIO.pill,
-  },
-  botonStepper: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIO.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperInactivo: {
-    opacity: 0.3,
-  },
-  signo: {
-    fontSize: 20,
-    fontWeight: '500',
-    color: COLORES.texto,
-  },
-  cantidad: {
-    minWidth: 28,
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORES.texto,
-    fontVariant: ['tabular-nums'],
-  },
-  cantidadAgotada: {
-    color: COLORES.peligro, // El stock en 0 se resalta en rojo para reponerlo
   },
   enlaceMapa: {
     flexDirection: 'row',

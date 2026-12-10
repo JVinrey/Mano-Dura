@@ -26,6 +26,7 @@ import Boton from './src/components/ui/Boton';
 import EstadoVacio from './src/components/ui/EstadoVacio';
 import Etiqueta from './src/components/ui/Etiqueta';
 import CarritoScreen from './src/screens/CarritoScreen';
+import CuentaScreen from './src/screens/CuentaScreen';
 import CatalogoScreen from './src/screens/CatalogoScreen';
 import InicioScreen from './src/screens/InicioScreen';
 import InventarioScreen from './src/screens/InventarioScreen';
@@ -62,6 +63,7 @@ export default function App() {
   const [usuario, setUsuario] = useState(null); // null = sin sesión | { id, nombre, rol }
   // cliente: 'catalogo' | 'carrito' | 'misSolicitudes'
   // admin: 'inicio' | 'solicitudes' | 'inventario' | 'avisos' | 'publicaciones'
+  // ambos: 'cuenta' (barra superior; no es una pestaña del menú)
   const [pantallaActual, setPantallaActual] = useState('catalogo');
   const [productos, setProductos] = useState([]); // Productos guardados en SQLite
   const [solicitudes, setSolicitudes] = useState([]); // Todas las solicitudes (con sus productos)
@@ -459,8 +461,11 @@ export default function App() {
 
   // Navegación simple: según pantallaActual decidimos qué pantalla mostrar
   // y le pasamos por props los datos y funciones que necesita.
+  // Cuenta se abre desde la barra superior y vale para los dos roles.
   let pantalla;
-  if (usuario.rol === 'admin') {
+  if (pantallaActual === 'cuenta') {
+    pantalla = <CuentaScreen usuarioId={usuario.id} nombreSesion={usuario.nombre} />;
+  } else if (usuario.rol === 'admin') {
     if (pantallaActual === 'solicitudes') {
       pantalla = (
         <SolicitudesAdminScreen
@@ -544,6 +549,13 @@ export default function App() {
         <View style={styles.accionesBarra}>
           {/* En web los datos viven en memoria: avisamos que no se guardan */}
           {Platform.OS === 'web' ? <Etiqueta tono="aviso" texto="Web: no se guarda" /> : null}
+          <Boton
+            texto="Cuenta"
+            variante="fantasma"
+            compacto
+            onPress={() => setPantallaActual('cuenta')}
+            accessibilityLabel="Abrir cuenta, perfil y token"
+          />
           <Boton texto="Salir" variante="fantasma" compacto onPress={cerrarSesion} accessibilityLabel="Cerrar sesión" />
         </View>
       </View>

@@ -21,6 +21,7 @@ const clonar = (valor) => JSON.parse(JSON.stringify(valor));
 let datos = {
   productos: PRODUCTOS_INICIALES.map((p) => ({ imagen: null, ubicacion: null, ...p })),
   solicitudes: [], // cada una lleva sus "items" adentro
+  perfiles: {}, // usuarioId -> perfil (misma idea que la tabla perfiles)
   siguienteId: 1,
 };
 
@@ -232,6 +233,42 @@ export async function cancelarSolicitud(id) {
     solicitud.items.forEach((i) => devolverStock(estado, i.productoId, i.cantidad));
     solicitud.estado = ESTADOS.CANCELADA;
     marcarEscritura(solicitud);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Perfil de la cuenta (en memoria; se pierde al recargar la página)
+// ---------------------------------------------------------------------------
+
+function validarPerfil({ usuarioId, nombre, correo }) {
+  if (!usuarioId || typeof usuarioId !== 'string') {
+    throw new ErrorNegocio('DATOS_INVALIDOS', 'Falta la cuenta del perfil');
+  }
+  if (!nombre || !String(nombre).trim()) {
+    throw new ErrorNegocio('DATOS_INVALIDOS', 'Escribe el nombre');
+  }
+  if (!correo || !String(correo).includes('@')) {
+    throw new ErrorNegocio('DATOS_INVALIDOS', 'Escribe un correo válido');
+  }
+}
+
+export async function obtenerPerfil(usuarioId) {
+  return clonar(datos.perfiles[usuarioId] || null);
+}
+
+export async function guardarPerfil({ usuarioId, nombre, correo, telefono = '', direccion = '', cedula = '', imagen = null }) {
+  validarPerfil({ usuarioId, nombre, correo });
+  await transaccion((estado) => {
+    estado.perfiles[usuarioId] = {
+      usuarioId,
+      nombre: String(nombre).trim(),
+      correo: String(correo).trim(),
+      telefono: String(telefono).trim(),
+      direccion: String(direccion).trim(),
+      cedula: String(cedula).trim(),
+      imagen,
+      actualizadoEn: Date.now(),
+    };
   });
 }
 

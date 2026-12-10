@@ -2,7 +2,7 @@
 
 > **Para cualquier persona o IA que abra este proyecto:** este documento es la fuente de verdad sobre **qué es la app, qué hace hoy, qué reglas de negocio sigue y hacia dónde queremos llevarla**. Léelo completo antes de proponer o escribir código. Las decisiones marcadas como **pendientes** NO están tomadas: pregunta al dueño del proyecto antes de asumirlas.
 >
-> Última actualización: 14 de noviembre de 2026 (roles administrador/cliente y solicitudes con SQLite local).
+> Última actualización: 10 de diciembre de 2026 (perfil local, token de laboratorio, sensores y pruebas Jest).
 
 ---
 
@@ -30,7 +30,8 @@ Nació como proyecto académico (materia de aplicaciones híbridas: prácticas d
 | Framework | React Native + **Expo SDK 57** (JavaScript, sin TypeScript) |
 | Navegación | Manual por estado (`pantallaActual` en `App.js`) + `MenuInferior`. No usa Expo Router todavía. |
 | Estado | `App.js` ("levantar el estado") mantiene en memoria lo que se muestra, pero **la fuente de verdad es SQLite local** (`mano_dura.db`): productos, solicitudes e ítems persisten al cerrar la app. Tras cada operación `App.js` recarga desde la base (`recargar`). |
-| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (base local; el indicador de sincronización es solo una bandera, no hay servidor), `@expo/vector-icons` (íconos del menú) |
+| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (base local; el indicador de sincronización es solo una bandera, no hay servidor), `expo-secure-store` (token de laboratorio), `@expo/vector-icons` (íconos del menú) |
+| Pruebas | Jest + `jest-expo`. Comando: `npm test` (`jest --runInBand`). |
 | Build | EAS Build, perfil `development` (APK de distribución interna). Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
 | Gestor de paquetes | **Solo npm** (`package-lock.json`). Instalar siempre con `npx expo install <paquete>`. |
 | Paquete Android | `com.manodura.tienda` |
@@ -55,7 +56,7 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 |---|---|---|
 | Inicio | `src/screens/InicioScreen.jsx` | Contadores: En preparación, Lista para retirar y Entregadas hoy; lista de productos con stock bajo. |
 | Solicitudes | `src/screens/SolicitudesAdminScreen.jsx` | Solicitudes de **todos** los clientes, filtro por estado, avanzar estado, validar código y Entregar, Cancelar con confirmación. El menú muestra el número de Pendientes. |
-| Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar**. Lista: alta de producto (foto, ubicación GPS, "Ver en mapa") y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`) y "Aplicar conteo al inventario". |
+| Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar / Sensores**. Lista: alta de producto (foto, ubicación GPS, "Ver en mapa") y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`). Sensores: lectura cruda de GPS y acelerómetro (`src/components/LecturaSensores.jsx`); la suscripción se cancela al salir del chip. |
 | Avisos | `src/screens/NotificacionesPush.jsx` | Permisos, ExpoPushToken (oculto por defecto), notificación local de prueba, último aviso recibido/tocado. |
 | API | `src/screens/PublicacionesAPI.jsx` | Consulta una API pública de práctica con estados de carga, éxito y error (Práctica 3.3). |
 
@@ -68,6 +69,13 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 | Mis solicitudes | `src/screens/SolicitudesLocales.jsx` | Solicitudes propias con estado, código de retiro, ítems y total; **Editar** y **Eliminar** solo mientras estén Pendientes. Subtítulo "Sincronización pendiente: N". |
 
 Un cliente solo ve sus propias solicitudes (se filtra por `cliente = id del usuario`). En **web** los datos viven en memoria (`baseDatos.web.js`) y la barra superior muestra la etiqueta "Web: no se guarda".
+
+La barra superior tiene, para los dos roles, el botón **Cuenta**. No agrega una sexta pestaña al menú (el administrador ya tiene cinco). Dentro hay chips **Perfil | Token**:
+
+| Sección | Archivo | Qué permite |
+|---|---|---|
+| Perfil | `src/components/FormularioPerfil.jsx` | Nombre, correo, teléfono, dirección, cédula y foto (cámara o galería). Se guarda en SQLite, un registro por cuenta. En web no hay cámara: se elige un archivo y el perfil se pierde al recargar. |
+| Token | `src/screens/AutenticacionToken.jsx` | Práctica aparte del login de la tienda. Entra a DummyJSON (`/auth/login`), guarda el Bearer token, consulta `/auth/me`, prueba un token inválido (401/403) y borra solo esa sesión de laboratorio. |
 
 ### 2.3 Arquitectura y convenciones
 
@@ -110,6 +118,9 @@ Pendiente ──► En preparación ──► Lista para retirar ──► Entre
 | `productos` | `id` (texto, PK), `nombre`, `precio`, `stock` (`CHECK stock >= 0`), `imagen`, `latitud`, `longitud`, `precision`, `sincronizado` |
 | `solicitudes` | `id` (autoincremental), `cliente`, `estado`, `codigo`, `nota`, `sincronizado` (default 0), `creada_en`, `actualizada_en` |
 | `solicitud_items` | `id`, `solicitud_id` (FK con `ON DELETE CASCADE`), `producto_id`, `nombre`, `precio`, `cantidad` (`CHECK cantidad > 0`) |
+| `perfiles` | `usuario_id` (texto, PK), `nombre`, `correo`, `telefono`, `direccion`, `cedula`, `imagen`, `actualizado_en` |
+
+`PRAGMA user_version` vale **2**. Una base nueva se crea ya en la versión 2. Una base que estaba en la versión 1 solo recibe `CREATE TABLE IF NOT EXISTS perfiles`; no se borran `productos`, `solicitudes` ni `solicitud_items`. En web, `baseDatos.web.js` guarda el mismo perfil en memoria.
 
 Índice único `idx_codigo_activo` sobre `solicitudes(codigo)` para las solicitudes que no están Entregadas ni Canceladas. El nombre y el precio del producto se copian a `solicitud_items` para conservar lo que se pidió.
 
@@ -124,7 +135,8 @@ Pendiente ──► En preparación ──► Lista para retirar ──► Entre
 
 - Sin backend: un solo dispositivo; "sincronización pendiente" es solo un contador local.
 - Cuentas de prueba fijas en el código (`src/data/usuarios.js`), sin registro ni recuperación de clave; el "Acceso rápido" debe eliminarse antes de entregar.
-- En **web** no hay persistencia (todo en memoria) y los datos se pierden al recargar la página.
+- En **web** no hay persistencia (todo en memoria) y los datos se pierden al recargar la página. El token de laboratorio tampoco usa SecureStore: queda en memoria.
+- `expo-secure-store` es un módulo nativo nuevo. La APK de desarrollo anterior no lo incluye: hay que generar otra con `eas build --profile development` antes de probar el token en un celular.
 - Las notificaciones push por cambio de estado todavía no existen (solo la local de "Solicitud registrada").
 - No se pueden editar ni eliminar productos.
 - No hay historial de movimientos de stock ni deuda/crédito (ver visión v2).

@@ -1,8 +1,9 @@
 /**
  * InventarioScreen — Alta de productos (con foto y ubicación) y ajuste de stock.
  *
- * Tiene dos modos (Chips arriba): "Lista" (alta y ajuste +/−) y "Contar"
- * (conteo físico sacudiendo el celular, ver ConteoSacudidas).
+ * Tiene tres modos (Chips arriba): "Lista" (alta y ajuste +/−), "Contar"
+ * (conteo físico sacudiendo el celular, ver ConteoSacudidas) y "Sensores"
+ * (lectura cruda de GPS y acelerómetro).
  *
  * Props:
  * - productos: lista de productos (viene del estado de App.js)
@@ -17,6 +18,7 @@ import { useState } from 'react';
 import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import ConteoSacudidas from '../components/ConteoSacudidas';
+import LecturaSensores from '../components/LecturaSensores';
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
 import Chips from '../components/ui/Chips';
@@ -44,6 +46,7 @@ const abrirMapa = (ubicacion) => {
 const MODOS = [
   { clave: 'lista', texto: 'Lista' },
   { clave: 'contar', texto: 'Contar' },
+  { clave: 'sensores', texto: 'Sensores' },
 ];
 
 export default function InventarioScreen({ productos, onAgregar, onSumarStock, onRestarStock, onAjustarStock }) {
@@ -370,6 +373,18 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
         <Encabezado titulo="Inventario" subtitulo="Cuenta el stock sacudiendo el celular" />
         <Chips etiqueta="Modo de inventario" opciones={MODOS} seleccionada={modo} onCambiar={setModo} />
         <ConteoSacudidas productos={productos} onAjustarStock={onAjustarStock} />
+      </ScrollView>
+    );
+  }
+
+  // ---------- Modo Sensores ----------
+  // Al salir de este chip el componente se desmonta y corta el acelerómetro.
+  if (modo === 'sensores') {
+    return (
+      <ScrollView contentContainerStyle={styles.lista}>
+        <Encabezado titulo="Inventario" subtitulo="Lectura de ubicación y acelerómetro" />
+        <Chips etiqueta="Modo de inventario" opciones={MODOS} seleccionada={modo} onCambiar={setModo} />
+        <LecturaSensores activo />
       </ScrollView>
     );
   }

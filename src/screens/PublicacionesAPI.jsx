@@ -13,72 +13,97 @@ import Boton from '../components/ui/Boton';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Tarjeta from '../components/ui/Tarjeta';
+import { URL_FALLA, URL_PUBLICACIONES, consultarPublicaciones } from '../services/publicaciones';
 import { COLORES, ESPACIO, TIPO } from '../theme';
-
-// _limit=5 le pide al servidor solo cinco registros
-const URL_API = 'https://jsonplaceholder.typicode.com/posts?_limit=5';
-
-/**
- * Pide las publicaciones al servidor. Devuelve la lista o lanza un error
- * con un mensaje que se puede mostrar al usuario.
- */
-async function obtenerPublicaciones() {
-  let respuesta;
-  try {
-    respuesta = await fetch(URL_API);
-  } catch {
-    // fetch solo falla por sí mismo cuando no logra conectarse
-    throw new Error('No hay conexión con el servidor. Revisa tu internet y vuelve a consultar.');
-  }
-
-  // Un 404 o un 500 NO hacen fallar a fetch: hay que revisar "ok" a mano
-  if (!respuesta.ok) {
-    throw new Error(`El servidor respondió con un error (código ${respuesta.status}).`);
-  }
-  return respuesta.json(); // Convierte el texto JSON en un array de JavaScript
-}
 
 export default function PublicacionesAPI() {
   const [estado, setEstado] = useState('cargando'); // 'cargando' | 'exito' | 'error'
   const [publicaciones, setPublicaciones] = useState([]);
   const [mensajeError, setMensajeError] = useState('');
+  const [registro, setRegistro] = useState(null);
+  const [usarFalla, setUsarFalla] = useState(false);
   const [intento, setIntento] = useState(1); // Al cambiar, se repite la consulta
 
-  // Se ejecuta al abrir la pantalla y cada vez que cambia "intento"
+  // try / catch / finally: la carga siempre termina, haya datos o un fallo.
   useEffect(() => {
-    let vigente = true; // Pasa a false si el usuario sale antes de que llegue la respuesta
+    let vigente = true;
+    const url = usarFalla ? URL_FALLA : URL_PUBLICACIONES;
+    const tecnico = { destino: '', resultado: '', detalle: '' };
 
-    obtenerPublicaciones()
-      .then((datos) => {
+    async function consultar() {
+      try {
+        const datos = await consultarPublicaciones(url);
         if (!vigente) return;
-        setPublicaciones(datos);
+        setPublicaciones(Array.isArray(datos) ? datos : []);
+        setMensajeError('');
         setEstado('exito');
-      })
-      .catch((error) => {
+        tecnico.resultado = 'correcta';
+        tecnico.detalle = `${Array.isArray(datos) ? datos.length : 0} registros`;
+      } catch (error) {
         if (!vigente) return;
+        setPublicaciones([]);
         setMensajeError(error.message);
         setEstado('error');
-      });
+        tecnico.resultado = 'fallo';
+        tecnico.detalle = error.registro
+          ? `${error.registro.tipo}${error.registro.codigo ? ` ${error.registro.codigo}` : ''}${error.registro.nombre ? ` ${error.registro.nombre}` : ''}`
+          : error.name || 'Error';
+        tecnico.destino = error.registro?.destino || '';
+      } finally {
+        if (!vigente) return;
+        if (!tecnico.destino) {
+          try {
+            tecnico.destino = new URL(url).host;
+          } catch {
+            tecnico.destino = 'destino desconocido';
+          }
+        }
+        setRegistro(tecnico);
+      }
+    }
 
+    consultar();
     return () => {
       vigente = false;
     };
-  }, [intento]);
+  }, [intento, usarFalla]);
 
-  const volverAConsultar = () => {
+  const reintentar = () => {
+    setUsarFalla(false);
     setEstado('cargando');
-    setIntento(intento + 1);
+    setIntento((n) => n + 1);
+  };
+
+  const simularFalla = () => {
+    setUsarFalla(true);
+    setEstado('cargando');
+    setIntento((n) => n + 1);
   };
 
   const cabecera = (
     <View>
       <Encabezado titulo="Publicaciones" subtitulo="Información obtenida de una API externa" />
-      <Boton
-        texto="Volver a consultar"
-        onPress={volverAConsultar}
-        disabled={estado === 'cargando'} // Evita enviar dos consultas a la vez
-        style={styles.boton}
-      />
+      <View style={styles.acciones}>
+        <Boton
+          texto="Reintentar"
+          onPress={reintentar}
+          disabled={estado === 'cargando'}
+          style={styles.boton}
+        />
+        <Boton
+          texto="Simular falla"
+          variante="secundario"
+          onPress={simularFalla}
+          disabled={estado === 'cargando'}
+          style={styles.boton}
+        />
+      </View>
+      {registro ? (
+        <Text style={styles.registro} accessibilityLiveRegion="polite">
+          Registro: {registro.resultado} · {registro.destino}
+          {registro.detalle ? ` · ${registro.detalle}` : ''}
+        </Text>
+      ) : null}
       {estado === 'exito' ? (
         <Text style={styles.resultados}>{publicaciones.length} publicaciones</Text>
       ) : null}
@@ -121,8 +146,18 @@ const styles = StyleSheet.create({
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.xxl,
   },
+  acciones: {
+    flexDirection: 'row',
+    gap: ESPACIO.sm,
+    marginBottom: ESPACIO.md,
+  },
   boton: {
-    marginBottom: ESPACIO.xl,
+    flex: 1,
+  },
+  registro: {
+    ...TIPO.detalle,
+    color: COLORES.texto,
+    marginBottom: ESPACIO.md,
   },
   resultados: {
     ...TIPO.caption,

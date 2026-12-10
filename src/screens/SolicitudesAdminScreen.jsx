@@ -16,6 +16,7 @@
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
+import ComparacionListas from '../components/ComparacionListas';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
@@ -48,6 +49,7 @@ export default function SolicitudesAdminScreen({
   onCancelar,
   onEntregar,
 }) {
+  const [vista, setVista] = useState('operacion'); // 'operacion' | 'volumen'
   const [filtro, setFiltro] = useState('todas'); // 'todas' o un estado
   // Id de la solicitud que espera confirmación para cancelarse (null = ninguna)
   const [confirmandoId, setConfirmandoId] = useState(null);
@@ -87,6 +89,10 @@ export default function SolicitudesAdminScreen({
     if (entregada) setCodigos({ ...codigos, [solicitud.id]: '' });
   };
 
+  if (vista === 'volumen') {
+    return <ComparacionListas onVolverOperacion={() => setVista('operacion')} />;
+  }
+
   const cabecera = (
     <View>
       <Encabezado
@@ -96,6 +102,15 @@ export default function SolicitudesAdminScreen({
             ? '1 solicitud pendiente'
             : `${contar(ESTADOS.PENDIENTE)} solicitudes pendientes`
         }
+      />
+      <Chips
+        etiqueta="Vista de solicitudes"
+        opciones={[
+          { clave: 'operacion', texto: 'Operación' },
+          { clave: 'volumen', texto: 'Volumen' },
+        ]}
+        seleccionada={vista}
+        onCambiar={setVista}
       />
       {solicitudes.length > 0 ? (
         <Chips

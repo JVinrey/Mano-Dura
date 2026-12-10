@@ -56,6 +56,23 @@ const ESQUEMA = `
     ON solicitudes(codigo) WHERE estado NOT IN ('Entregada','Cancelada');
 `;
 
+// Perfil local (un registro por cuenta de la tienda). Se agrega sin tocar las otras tablas.
+const TABLA_PERFILES = `
+  CREATE TABLE IF NOT EXISTS perfiles (
+    usuario_id TEXT PRIMARY KEY,
+    nombre TEXT NOT NULL,
+    correo TEXT NOT NULL,
+    telefono TEXT,
+    direccion TEXT,
+    cedula TEXT,
+    imagen TEXT,
+    actualizado_en INTEGER NOT NULL
+  );
+`;
+
+// 1 = productos y solicitudes. 2 = se suma la tabla perfiles.
+const VERSION_ESQUEMA = 2;
+
 // ---------------------------------------------------------------------------
 // Apertura (memorizada: se abre una sola vez)
 // ---------------------------------------------------------------------------
@@ -67,11 +84,15 @@ async function iniciar() {
   // Los PRAGMA van fuera de la transacción
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
-  // user_version = 0 significa base nueva: creamos tablas y cargamos productos UNA vez
+  // user_version = 0 significa base nueva: creamos tablas y cargamos productos UNA vez.
+  // Una base ya creada (versión 1) solo recibe la tabla de perfiles.
   const version = await db.getFirstAsync('PRAGMA user_version');
-  if (!version || version.user_version === 0) {
+  const actual = version?.user_version ?? 0;
+
+  if (actual === 0) {
     await db.withExclusiveTransactionAsync(async (txn) => {
       await txn.execAsync(ESQUEMA);
+      await txn.execAsync(TABLA_PERFILES);
       const fila = await txn.getFirstAsync('SELECT COUNT(*) AS total FROM productos');
       if (fila.total === 0) {
         for (const p of PRODUCTOS_INICIALES) {
@@ -84,8 +105,11 @@ async function iniciar() {
           );
         }
       }
-      await txn.execAsync('PRAGMA user_version = 1');
+      await txn.execAsync(`PRAGMA user_version = ${VERSION_ESQUEMA}`);
     });
+  } else if (actual < VERSION_ESQUEMA) {
+    await db.execAsync(TABLA_PERFILES);
+    await db.execAsync(`PRAGMA user_version = ${VERSION_ESQUEMA}`);
   }
   return db;
 }
@@ -431,6 +455,67 @@ export async function cancelarSolicitud(id) {
     const viejos = await itemsGuardados(txn, id);
     for (const i of viejos) await devolverStock(txn, i.productoId, i.cantidad);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Perfil de la cuenta (tabla perfiles, versión 2 del esquema)
+// ---------------------------------------------------------------------------
+
+const filaAPerfil = (f) =>
+  f
+    ? {
+        usuarioId: f.usuario_id,
+        nombre: f.nombre,
+        correo: f.correo,
+        telefono: f.telefono || '',
+        direccion: f.direccion || '',
+        cedula: f.cedula || '',
+        imagen: f.imagen,
+        actualizadoEn: f.actualizado_en,
+      }
+    : null;
+
+function validarPerfil({ usuarioId, nombre, correo }) {
+  if (!usuarioId || typeof usuarioId !== 'string') {
+    throw new ErrorNegocio('DATOS_INVALIDOS', 'Falta la cuenta del perfil');
+  }
+  if (!nombre || !String(nombre).trim()) {
+    throw new ErrorNegocio('DATOS_INVALIDOS', 'Escribe el nombre');
+  }
+  if (!correo || !String(correo).includes('@')) {
+    throw new ErrorNegocio('DATOS_INVALIDOS', 'Escribe un correo válido');
+  }
+}
+
+export async function obtenerPerfil(usuarioId) {
+  const db = await abrirBaseDatos();
+  const fila = await db.getFirstAsync('SELECT * FROM perfiles WHERE usuario_id = ?', usuarioId);
+  return filaAPerfil(fila);
+}
+
+export async function guardarPerfil({ usuarioId, nombre, correo, telefono = '', direccion = '', cedula = '', imagen = null }) {
+  validarPerfil({ usuarioId, nombre, correo });
+  const db = await abrirBaseDatos();
+  await db.runAsync(
+    `INSERT INTO perfiles (usuario_id, nombre, correo, telefono, direccion, cedula, imagen, actualizado_en)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(usuario_id) DO UPDATE SET
+       nombre = excluded.nombre,
+       correo = excluded.correo,
+       telefono = excluded.telefono,
+       direccion = excluded.direccion,
+       cedula = excluded.cedula,
+       imagen = excluded.imagen,
+       actualizado_en = excluded.actualizado_en`,
+    usuarioId,
+    String(nombre).trim(),
+    String(correo).trim(),
+    String(telefono).trim(),
+    String(direccion).trim(),
+    String(cedula).trim(),
+    imagen,
+    Date.now()
+  );
 }
 
 // Admin: entrega la solicitud solo si el código escrito coincide. El stock no cambia.

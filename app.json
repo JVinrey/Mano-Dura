@@ -38,7 +38,8 @@
           "color": "#0A0A0A"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-secure-store"
     ],
     "extra": {
       "eas": {

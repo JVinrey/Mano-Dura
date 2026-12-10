@@ -13,6 +13,8 @@ npm install        # instalar dependencias
 npm start          # iniciar Expo (escanear el QR con Expo Go)
 npm run android    # abrir en emulador o dispositivo Android
 npm run web        # abrir en el navegador
+npm test           # pruebas unitarias (Jest, una a la vez)
+npm run lint       # revisar el estilo del código
 ```
 
 **Gestor de paquetes:** el proyecto usa solo **npm** (`package-lock.json`). Para agregar librerías usa `npx expo install <paquete>`; no uses pnpm ni yarn, porque un segundo archivo de bloqueo hace que EAS Build pueda instalar dependencias distintas.
@@ -28,13 +30,14 @@ npm run web        # abrir en el navegador
 | Módulo | Qué permite hacer |
 |---|---|
 | **Login** | Ingresar con correo y contraseña (Mostrar/Ocultar). Cuentas fijas en `src/data/usuarios.js`; el rol decide el menú. Muestra error si los campos están vacíos o no coinciden. |
-| **Barra superior** | Nombre de la tienda, aviso "Web: no se guarda" en web y botón **Salir**. |
+| **Barra superior** | Nombre de la tienda, aviso "Web: no se guarda" en web, botón **Cuenta** (perfil y token) y botón **Salir**. |
 | **Catálogo** (cliente) | Buscar, filtrar (Todos / Disponibles / Stock bajo) y **Agregar** al carrito. "Agregar" se deshabilita al llegar al stock. |
 | **Solicitud** (cliente) | Carrito con cantidades, nota opcional y **Enviar solicitud**; también edita una solicitud Pendiente. |
 | **Mis solicitudes** (cliente) | Estado, código de retiro, ítems y total; Editar / Eliminar solo si está Pendiente; "Sincronización pendiente: N". |
 | **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy) y productos con stock bajo. |
 | **Solicitudes** (admin) | Todas las solicitudes, filtro por estado, avanzar estado, validar código y Entregar, Cancelar con confirmación. El menú muestra el número de Pendientes. |
-| **Inventario** (admin) | Chips **Lista / Contar**. Lista: alta con **foto** y **ubicación**, stock con **− / +**. Contar: **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. |
+| **Inventario** (admin) | Chips **Lista / Contar / Sensores**. Lista: alta con **foto** y **ubicación**, stock con **− / +**. Contar: **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. Sensores: lectura cruda de GPS y de los ejes X/Y/Z. |
+| **Cuenta** (ambos roles) | Se abre desde la barra superior, sin pestaña nueva. Chips **Perfil / Token**. Perfil: nombre, correo, teléfono, dirección, cédula y foto, guardados en SQLite. Token: login de laboratorio contra DummyJSON, token en SecureStore, consulta a `/auth/me` y prueba de token inválido. |
 | **Avisos** (admin) | Permisos de notificaciones, **ExpoPushToken**, notificación local de prueba y último aviso recibido. Cada solicitud registrada dispara una notificación local. |
 
 ---
@@ -52,6 +55,8 @@ npm run web        # abrir en el navegador
 | expo-notifications | ~57.0.24 | Notificaciones locales y push |
 | expo-device / expo-constants | ~57.0.2 / ~57.0.22 | Detectar celular físico y leer el `projectId` de EAS |
 | expo-dev-client | ~57.0.20 | Development build (necesaria para push en Android) |
+| expo-secure-store | ~57.0.4 | Token de laboratorio cifrado en el dispositivo |
+| jest / jest-expo | ~29.7.0 / ~57.0.6 | `npm test` |
 
 Datos: SQLite local (`expo-sqlite`, `mano_dura.db`) en Android e iOS; en web una copia en memoria (`baseDatos.web.js`). No hay API ni servidor. Íconos del menú: `@expo/vector-icons`.
 
@@ -70,10 +75,12 @@ camara/
     ├── theme.js                 # Colores, espacios, radios y STOCK_BAJO (design tokens)
     ├── utils/
     │   ├── stock.js             # Reglas de "stock bajo" / "agotado"
-    │   └── solicitudes.js       # Estados, siguiente estado, totales y código de retiro
+    │   ├── solicitudes.js       # Estados, siguiente estado, totales y código de retiro
+    │   └── validarSolicitud.js  # Texto libre con al menos 5 caracteres (no lo usa el pedido)
     ├── services/
-    │   ├── baseDatos.js         # SQLite: tablas, productos y solicitudes (transacciones)
+    │   ├── baseDatos.js         # SQLite: tablas, productos, solicitudes y perfiles
     │   ├── baseDatos.web.js     # Misma API en memoria para web
+    │   ├── autenticacion.js     # Login DummyJSON, Bearer token y SecureStore
     │   ├── errores.js           # ErrorNegocio con códigos (STOCK_INSUFICIENTE, etc.)
     │   └── notificaciones.js    # Permisos, token y notificaciones
     ├── data/
@@ -82,6 +89,8 @@ camara/
     ├── components/
     │   ├── MenuInferior.jsx     # Barra inferior genérica (opciones por rol, íconos, contador)
     │   ├── ConteoSacudidas.jsx  # Conteo con acelerómetro (usado por Inventario > Contar)
+    │   ├── LecturaSensores.jsx  # GPS y acelerómetro en crudo (Inventario > Sensores)
+    │   ├── FormularioPerfil.jsx # Perfil local (Cuenta > Perfil)
     │   └── ui/                  # Piezas reutilizables usadas por todas las pantallas
     │       ├── Boton.jsx        # Botón primario / secundario / peligro
     │       ├── CampoTexto.jsx   # Etiqueta + input + error
@@ -101,7 +110,9 @@ camara/
         ├── InicioScreen.jsx     # Admin: contadores y stock bajo
         ├── SolicitudesAdminScreen.jsx # Admin: avanzar, entregar con código, cancelar
         ├── InventarioScreen.jsx # Admin: Lista (alta, stock) y Contar (sacudidas)
-        └── NotificacionesPush.jsx # Admin: pestaña Avisos
+        ├── NotificacionesPush.jsx # Admin: pestaña Avisos
+        ├── CuentaScreen.jsx     # Perfil y token (barra superior, ambos roles)
+        └── AutenticacionToken.jsx # Cuenta > Token: Bearer y recurso protegido
 ```
 
 ---
@@ -196,8 +207,8 @@ El cliente puede editar o eliminar solo mientras está **Pendiente**. Reglas com
 - Inicio: contadores por estado y stock bajo. Solicitudes: filtro por estado, avanzar, ingresar código (4 dígitos) y Entregar, Cancelar con confirmación.
 
 ### InventarioScreen
-- **Props:** `productos`, `onAgregar`, `onSumarStock`, `onAjustarStock`
-- Chips **Lista / Contar**: Contar muestra `ConteoSacudidas`.
+- **Props:** `productos`, `onAgregar`, `onSumarStock`, `onRestarStock`, `onAjustarStock`
+- Chips **Lista / Contar / Sensores**: Contar muestra `ConteoSacudidas`. Sensores muestra `LecturaSensores` (latitud, longitud, precisión y ejes X/Y/Z). Al cambiar de chip se desmonta el lector y se cancela la suscripción del acelerómetro. En el navegador el acelerómetro avisa que no está disponible; el GPS usa el permiso del sitio y, si falla, muestra el error en pantalla.
 - Formulario con nombre, precio, stock y botón **Tomar foto**.
 - Validaciones: ningún campo vacío; precio mayor a 0; stock entero mayor o igual a 0. Acepta coma o punto en el precio. La foto es opcional.
 - Cada producto de la lista tiene un botón **+1** para reponer stock.
@@ -241,7 +252,20 @@ Usa `expo-sensors` para leer el **acelerómetro**, que mide la aceleración del 
 
 **Aplicación en el proyecto:** al hacer el conteo físico del inventario, el empleado **sacude el celular por cada unidad** que cuenta, sin tocar la pantalla. Se calcula la fuerza total `√(x² + y² + z²)`; si supera **1,8 g** se suma una unidad (con 1 segundo de espera para no contar la misma sacudida dos veces).
 
-**Para probarlo** se necesita un celular real con Expo Go (los emuladores y la web no tienen acelerómetro real).
+**Para probarlo** se necesita un celular real (los emuladores y la web no tienen acelerómetro real).
+
+### Cuenta (barra superior)
+
+No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` para el administrador y para el cliente.
+
+- **Perfil:** formulario con nombre, correo, teléfono, dirección, cédula y foto (`FormularioPerfil`). Se persiste con `guardarPerfil` / `obtenerPerfil`. En Android e iOS la tabla `perfiles` llega por migración: `PRAGMA user_version` pasa de 1 a 2 sin borrar las tablas de la tienda. En web la misma API vive en memoria.
+- **Token:** `AutenticacionToken` habla con `https://dummyjson.com/auth/login` y `/auth/me`. El botón de credenciales de laboratorio solo rellena el formulario. El token se guarda con `expo-secure-store` si `SecureStore.isAvailableAsync()` responde que sí; en web, o si el almacén no está, queda en memoria y no se muestra. **Cerrar sesión de laboratorio** borra ese token y deja intacta la sesión de la tienda. Un token inválido debe verse como HTTP 401 o 403 en la propia pantalla.
+
+`expo-secure-store` está en `plugins` de `app.json`. Hay que regenerar la development build de Android (`eas build --profile development`) para que el celular tenga el módulo nativo. Hasta entonces, Expo Go o una APK vieja no pueden guardar el token en el almacén seguro.
+
+### Pruebas
+
+`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `calcularDiferencias`, `totalSolicitud`, `generarCodigo`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, `validarSolicitud` y `autenticacion.js` (fetch simulado: 200, 401, 403 y error de red). Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
 
 ### MenuInferior
 - **Props:** `opciones` (`{ clave, texto, icono, contador }`), `actual`, `onCambiar`

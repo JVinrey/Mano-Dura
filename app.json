@@ -13,12 +13,12 @@
       "package": "com.manodura.tienda",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0A0A0A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": [
+      "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -29,7 +29,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Permite a $(PRODUCT_NAME) usar la cámara para fotografiar productos"
+          "cameraPermission": "Permite a $(PRODUCT_NAME) usar la cámara para fotografiar productos",
+          "microphonePermission": false
         }
       ],
       [
@@ -39,7 +40,8 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-font"
     ],
     "extra": {
       "eas": {

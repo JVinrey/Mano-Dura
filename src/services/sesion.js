@@ -9,15 +9,16 @@
  * almacén seguro no está disponible) queda solo en memoria de esta ejecución,
  * igual que el token del laboratorio: al recargar la página hay que entrar de nuevo.
  *
- * Registro push (opcional, nunca bloquea): si el permiso de notificaciones ya
- * fue concedido, se envía el ExpoPushToken al servidor para recibir sus avisos.
+ * Registro push (nunca bloquea la entrada): al iniciar sesión, crear cuenta o
+ * recuperar la sesión se pide el permiso de notificaciones (solo si todavía no
+ * se decidió) y el ExpoPushToken se envía al servidor para recibir sus avisos.
  */
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import { fijarToken, pedir } from './api';
 import { usuarioDesdeServidor } from './mapeos';
-import { obtenerTokenPushSiHayPermiso } from './notificaciones';
+import { registrarParaPush } from './notificaciones';
 
 const CLAVE_TOKEN = 'mano_dura_sesion_token';
 const CLAVE_USUARIO = 'mano_dura_sesion_usuario';
@@ -75,15 +76,28 @@ export async function borrarSesionGuardada() {
   }
 }
 
-// Envía el ExpoPushToken al servidor. Si algo falla, solo se registra en consola.
-async function registrarPushEnServidor() {
+/**
+ * Envía un ExpoPushToken al servidor para que este celular reciba los avisos
+ * de la cuenta en sesión. Si ese token ya se registró en esta sesión, no repite.
+ * Nunca lanza: si algo falla, solo se registra en consola.
+ */
+export async function registrarTokenPush(token) {
+  if (!token || token === tokenPushRegistrado) return;
   try {
-    const token = await obtenerTokenPushSiHayPermiso();
-    if (!token) return;
     await pedir('/push-tokens', { metodo: 'POST', cuerpo: { token, plataforma: Platform.OS } });
     tokenPushRegistrado = token;
   } catch (e) {
     console.log('No se pudo registrar el token push en el servidor:', e);
+  }
+}
+
+// Pide el permiso (solo si todavía no se concedió), obtiene el token y lo registra.
+async function registrarPushEnServidor() {
+  try {
+    const resultado = await registrarParaPush();
+    if (resultado.ok) await registrarTokenPush(resultado.token);
+  } catch (e) {
+    console.log('No se pudo activar los avisos push:', e);
   }
 }
 
@@ -160,5 +174,6 @@ export async function cerrarSesion() {
       console.log('No se pudo dar de baja el token push:', e);
     }
   }
+  tokenPushRegistrado = null;
   await borrarSesionGuardada();
 }

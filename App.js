@@ -737,7 +737,7 @@ export default function App() {
         />
       );
     } else if (pantallaActual === 'avisos') {
-      pantalla = <NotificacionesPush />;
+      pantalla = <NotificacionesPush onTokenObtenido={sesion.registrarTokenPush} />;
     } else if (pantallaActual === 'publicaciones') {
       pantalla = <PublicacionesAPI />;
     } else {

@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import { obtenerToken } from './api';
-import { obtenerTokenPushSiHayPermiso } from './notificaciones';
+import { registrarParaPush } from './notificaciones';
 import { cerrarSesion, iniciarSesion, registrarCuenta, restaurarSesion } from './sesion';
 
 jest.mock('expo-secure-store', () => ({
@@ -13,7 +13,7 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 jest.mock('./notificaciones', () => ({
-  obtenerTokenPushSiHayPermiso: jest.fn(),
+  registrarParaPush: jest.fn(),
 }));
 
 const sistemaOriginal = Platform.OS;
@@ -31,7 +31,7 @@ describe('sesion', () => {
     SecureStore.setItemAsync.mockResolvedValue(undefined);
     SecureStore.getItemAsync.mockResolvedValue(null);
     SecureStore.deleteItemAsync.mockResolvedValue(undefined);
-    obtenerTokenPushSiHayPermiso.mockResolvedValue(null);
+    registrarParaPush.mockResolvedValue({ ok: false, mensaje: 'Permiso denegado' });
     global.fetch = jest.fn();
     await cerrarSesion();
   });
@@ -81,8 +81,8 @@ describe('sesion', () => {
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   });
 
-  it('registra el token push si hay permiso y lo da de baja al cerrar sesión', async () => {
-    obtenerTokenPushSiHayPermiso.mockResolvedValue('ExponentPushToken[abcdefghijkl]');
+  it('pide el permiso, registra el token push y lo da de baja al cerrar sesión', async () => {
+    registrarParaPush.mockResolvedValue({ ok: true, token: 'ExponentPushToken[abcdefghijkl]' });
     global.fetch
       .mockResolvedValueOnce(respuestaJson(200, { token: 'jwt', usuario: USUARIO_SERVIDOR }))
       .mockResolvedValueOnce(respuestaJson(201, { pushToken: { id: 1 } }))

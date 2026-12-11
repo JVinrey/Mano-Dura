@@ -4,7 +4,7 @@
  * Se abre desde la barra superior. El menú inferior sigue igual.
  *
  * Props:
- * - usuarioId: id de la cuenta de la tienda (admin, ana, luis)
+ * - usuarioId: id de la cuenta en el servidor (texto); el perfil se guarda por cuenta
  * - nombreSesion: nombre para rellenar el perfil la primera vez
  */
 import { useState } from 'react';

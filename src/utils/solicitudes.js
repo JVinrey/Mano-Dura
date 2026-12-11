@@ -1,8 +1,8 @@
 /**
  * solicitudes.js — Reglas puras de las solicitudes (sin base de datos ni React).
  *
- * Se usa desde App.js, las pantallas y los servicios de base de datos para que
- * todos hablen de los mismos estados y calculen igual.
+ * Se usa desde App.js y las pantallas para que todos hablen de los mismos
+ * estados (son los mismos nombres que usa el servidor) y calculen igual.
  */
 
 // Estados posibles de una solicitud
@@ -12,6 +12,7 @@ export const ESTADOS = {
   LISTA: 'Lista para retirar',
   ENTREGADA: 'Entregada',
   CANCELADA: 'Cancelada',
+  VENCIDA: 'Vencida', // El servidor la vence si nadie la retiró a tiempo
 };
 
 // Único paso permitido desde cada estado (sin saltos ni retrocesos)
@@ -24,32 +25,9 @@ export const SIGUIENTE_ESTADO = {
 // Estados "activos": todavía ocupan su código de retiro y pueden cancelarse
 export const ESTADOS_ACTIVOS = [ESTADOS.PENDIENTE, ESTADOS.EN_PREPARACION, ESTADOS.LISTA];
 
-/**
- * Compara los productos guardados con los nuevos y devuelve el cambio por producto.
- * viejos y nuevos son listas de { productoId, cantidad }.
- * Resultado: { [productoId]: nuevo - viejo } sin incluir los que no cambian.
- * Positivo = hay que descontar más stock; negativo = hay que devolver stock.
- */
-export const calcularDiferencias = (viejos, nuevos) => {
-  const diferencias = {};
-  nuevos.forEach((i) => {
-    diferencias[i.productoId] = (diferencias[i.productoId] || 0) + i.cantidad;
-  });
-  viejos.forEach((i) => {
-    diferencias[i.productoId] = (diferencias[i.productoId] || 0) - i.cantidad;
-  });
-  Object.keys(diferencias).forEach((id) => {
-    if (diferencias[id] === 0) delete diferencias[id];
-  });
-  return diferencias;
-};
-
 // Total en dinero de una solicitud (suma precio x cantidad de cada producto)
 export const totalSolicitud = (solicitud) =>
   solicitud.items.reduce((suma, i) => suma + i.precio * i.cantidad, 0);
-
-// Código de retiro de 4 dígitos, con ceros a la izquierda ('0000'-'9999')
-export const generarCodigo = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0');
 
 // Tono de la Etiqueta según el estado (lo que requiere atención va en negro)
 export const TONO_ESTADO = {
@@ -58,6 +36,7 @@ export const TONO_ESTADO = {
   [ESTADOS.LISTA]: 'exito',
   [ESTADOS.ENTREGADA]: 'neutro',
   [ESTADOS.CANCELADA]: 'peligro',
+  [ESTADOS.VENCIDA]: 'neutro',
 };
 
 // Convierte milisegundos a "DD/MM HH:MM" (ej.: 14/11 09:05)

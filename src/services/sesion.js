@@ -1,0 +1,145 @@
+/**
+ * sesion.js — Inicio y cierre de sesión contra el servidor de Mano Dura.
+ *
+ * - iniciarSesion: POST /auth/login y guarda el token (JWT) y el usuario.
+ * - restaurarSesion: al abrir la app, lee el token guardado y lo confirma con GET /auth/yo.
+ * - cerrarSesion: da de baja el celular para avisos push y borra el token.
+ *
+ * Dónde se guarda: con expo-secure-store en Android/iOS. En web (o si el
+ * almacén seguro no está disponible) queda solo en memoria de esta ejecución,
+ * igual que el token del laboratorio: al recargar la página hay que entrar de nuevo.
+ *
+ * Registro push (opcional, nunca bloquea): si el permiso de notificaciones ya
+ * fue concedido, se envía el ExpoPushToken al servidor para recibir sus avisos.
+ */
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+
+import { fijarToken, pedir } from './api';
+import { usuarioDesdeServidor } from './mapeos';
+import { obtenerTokenPushSiHayPermiso } from './notificaciones';
+
+const CLAVE_TOKEN = 'mano_dura_sesion_token';
+const CLAVE_USUARIO = 'mano_dura_sesion_usuario';
+
+// Respaldo en memoria (web o sin almacén seguro)
+let memoria = { token: null, usuario: null };
+// Token push registrado en el servidor durante esta sesión (para darlo de baja)
+let tokenPushRegistrado = null;
+
+async function almacenDisponible() {
+  if (Platform.OS === 'web') return false;
+  try {
+    return await SecureStore.isAvailableAsync();
+  } catch {
+    return false;
+  }
+}
+
+async function guardar(token, usuario) {
+  if (await almacenDisponible()) {
+    await SecureStore.setItemAsync(CLAVE_TOKEN, token);
+    await SecureStore.setItemAsync(CLAVE_USUARIO, JSON.stringify(usuario));
+    memoria = { token: null, usuario: null };
+    return;
+  }
+  memoria = { token, usuario };
+}
+
+async function leerTokenGuardado() {
+  if (await almacenDisponible()) {
+    try {
+      return await SecureStore.getItemAsync(CLAVE_TOKEN);
+    } catch {
+      return memoria.token;
+    }
+  }
+  return memoria.token;
+}
+
+/**
+ * Borra el token y el usuario guardados (no llama al servidor).
+ * También la usa App.js cuando el servidor responde 401.
+ */
+export async function borrarSesionGuardada() {
+  memoria = { token: null, usuario: null };
+  tokenPushRegistrado = null;
+  fijarToken(null);
+  if (await almacenDisponible()) {
+    try {
+      await SecureStore.deleteItemAsync(CLAVE_TOKEN);
+      await SecureStore.deleteItemAsync(CLAVE_USUARIO);
+    } catch (e) {
+      console.log('No se pudo borrar la sesión guardada:', e);
+    }
+  }
+}
+
+// Envía el ExpoPushToken al servidor. Si algo falla, solo se registra en consola.
+async function registrarPushEnServidor() {
+  try {
+    const token = await obtenerTokenPushSiHayPermiso();
+    if (!token) return;
+    await pedir('/push-tokens', { metodo: 'POST', cuerpo: { token, plataforma: Platform.OS } });
+    tokenPushRegistrado = token;
+  } catch (e) {
+    console.log('No se pudo registrar el token push en el servidor:', e);
+  }
+}
+
+/**
+ * Inicia sesión con correo y clave. Devuelve el usuario con la forma de la app.
+ * Lanza ErrorNegocio (por ejemplo NO_AUTENTICADO) si el servidor la rechaza.
+ */
+export async function iniciarSesion(correo, clave) {
+  const datos = await pedir('/auth/login', {
+    metodo: 'POST',
+    cuerpo: { correo: correo.trim().toLowerCase(), clave },
+    autenticado: false,
+  });
+  const usuario = usuarioDesdeServidor(datos.usuario);
+  fijarToken(datos.token);
+  await guardar(datos.token, usuario);
+  registrarPushEnServidor(); // en segundo plano: no demora la entrada
+  return usuario;
+}
+
+/**
+ * Recupera la sesión guardada al abrir la app.
+ * Devuelve el usuario, o null si no había sesión o el token ya no sirve.
+ * Si no hay conexión lanza el error, para que la app ofrezca "Reintentar".
+ */
+export async function restaurarSesion() {
+  const token = await leerTokenGuardado();
+  if (!token) return null;
+  fijarToken(token);
+  try {
+    const datos = await pedir('/auth/yo');
+    const usuario = usuarioDesdeServidor(datos.usuario);
+    await guardar(token, usuario); // por si cambió el nombre o el rol
+    registrarPushEnServidor();
+    return usuario;
+  } catch (e) {
+    if (e.codigo === 'SESION_EXPIRADA' || e.status === 401) {
+      await borrarSesionGuardada();
+      return null;
+    }
+    fijarToken(null);
+    throw e;
+  }
+}
+
+/**
+ * Cierra la sesión: da de baja el token push (si se registró) y borra todo.
+ * Nunca falla: aunque el servidor no responda, la sesión local se cierra.
+ */
+export async function cerrarSesion() {
+  if (tokenPushRegistrado) {
+    try {
+      await pedir('/push-tokens', { metodo: 'DELETE', cuerpo: { token: tokenPushRegistrado } });
+    } catch (e) {
+      console.log('No se pudo dar de baja el token push:', e);
+    }
+  }
+  await borrarSesionGuardada();
+}

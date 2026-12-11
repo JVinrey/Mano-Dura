@@ -92,6 +92,26 @@ export async function registrarParaPush() {
 }
 
 /**
+ * Devuelve el ExpoPushToken SOLO si el permiso ya fue concedido (no lo pide).
+ * Se usa al iniciar sesión para registrar el celular en el servidor sin
+ * interrumpir con diálogos. Ante cualquier problema devuelve null.
+ */
+export async function obtenerTokenPushSiHayPermiso() {
+  if (ES_WEB || !Device.isDevice) return null;
+  try {
+    const permiso = await Notifications.getPermissionsAsync();
+    if (!permiso.granted) return null;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+    if (!projectId) return null;
+    const resultado = await Notifications.getExpoPushTokenAsync({ projectId });
+    return resultado.data || null;
+  } catch (e) {
+    console.log('No se pudo obtener el token push:', e);
+    return null;
+  }
+}
+
+/**
  * Muestra una notificación local inmediata (trigger: null = "ahora").
  */
 export async function notificarLocal({ title, body, data = {} }) {

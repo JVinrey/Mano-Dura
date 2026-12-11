@@ -1,9 +1,13 @@
 /**
  * LoginScreen — Pantalla de inicio de sesión.
  *
+ * El correo y la clave se validan contra el servidor (POST /auth/login, ver
+ * services/sesion.js). Si son correctos, el token queda guardado y se avisa a App.js.
+ *
  * Props:
- * - onLogin: función que se llama con la cuenta (de data/usuarios.js) cuando
- *   las credenciales son correctas. App.js guarda ese usuario y su rol.
+ * - onLogin: función que recibe el usuario { id, nombre, rol, correo, clienteId }
+ *   cuando el servidor acepta las credenciales. App.js guarda ese usuario y su rol.
+ * - aviso: texto opcional para mostrar al abrir (por ejemplo, "Tu sesión expiró")
  */
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,29 +15,36 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } fro
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
 import { USUARIOS } from '../data/usuarios';
+import { mensajeDeError } from '../services/errores';
+import { iniciarSesion as iniciarSesionServidor } from '../services/sesion';
 import { COLORES, ESPACIO, TIPO } from '../theme';
 
-export default function LoginScreen({ onLogin }) {
+export default function LoginScreen({ onLogin, aviso = '' }) {
   // Estado local: solo esta pantalla necesita estos valores
   const [correo, setCorreo] = useState('');
   const [clave, setClave] = useState('');
   const [verClave, setVerClave] = useState(false); // ¿Mostrar la contraseña?
-  const [error, setError] = useState(''); // Texto del error a mostrar ('' = sin error)
+  const [error, setError] = useState(aviso); // Texto del error a mostrar ('' = sin error)
+  const [enviando, setEnviando] = useState(false); // Esperando la respuesta del servidor
   // useRef guarda una referencia al input de contraseña para pasarle el foco
   const campoClave = useRef(null);
 
-  const iniciarSesion = () => {
+  const iniciarSesion = async () => {
+    if (enviando) return;
     // 1. Validar que no haya campos vacíos (trim quita los espacios)
     if (!correo.trim() || !clave.trim()) {
       setError('Ingrese correo y contraseña');
       return;
     }
-    // 2. Buscar una cuenta fija que coincida (el correo no distingue mayúsculas)
-    const cuenta = USUARIOS.find((u) => u.correo === correo.trim().toLowerCase() && u.clave === clave);
-    if (cuenta) {
-      onLogin(cuenta);
-    } else {
-      setError('Correo o contraseña incorrectos');
+    // 2. Preguntar al servidor (el correo no distingue mayúsculas)
+    setEnviando(true);
+    setError('');
+    try {
+      const usuario = await iniciarSesionServidor(correo, clave);
+      onLogin(usuario);
+    } catch (e) {
+      setError(e.codigo === 'NO_AUTENTICADO' ? 'Correo o contraseña incorrectos' : mensajeDeError(e));
+      setEnviando(false);
     }
   };
 
@@ -118,7 +129,10 @@ export default function LoginScreen({ onLogin }) {
           </Text>
         ) : null}
 
-        <Boton texto="Ingresar" onPress={iniciarSesion} style={styles.boton} />
+        <Boton texto="Ingresar" onPress={iniciarSesion} cargando={enviando} style={styles.boton} />
+        {enviando ? (
+          <Text style={styles.espera}>Conectando… la primera vez puede tardar hasta un minuto.</Text>
+        ) : null}
 
         {/* TODO(remove): acceso rápido solo pruebas */}
         <View style={styles.accesoRapido}>
@@ -199,6 +213,11 @@ const styles = StyleSheet.create({
     marginBottom: ESPACIO.lg,
   },
   boton: {
+    marginTop: ESPACIO.sm,
+  },
+  espera: {
+    ...TIPO.caption,
+    textAlign: 'center',
     marginTop: ESPACIO.sm,
   },
   accesoRapido: {

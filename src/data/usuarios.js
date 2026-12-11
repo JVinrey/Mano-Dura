@@ -1,9 +1,9 @@
 /**
- * usuarios.js — Cuentas fijas de prueba.
+ * usuarios.js — Cuentas de prueba para el "Acceso rápido" del login.
  *
- * No hay servidor ni autenticación real: el login compara contra esta lista.
- * "rol" decide qué pestañas y pantallas ve cada persona ('admin' | 'cliente').
- * El "id" es lo que se guarda en solicitudes.cliente para saber de quién es cada una.
+ * TODO(remove): solo rellenan el formulario. Quien valida la cuenta es el
+ * servidor (POST /auth/login): estas credenciales funcionan únicamente si
+ * existen en el backend con la misma clave.
  */
 export const USUARIOS = [
   { id: 'admin', nombre: 'Administrador', rol: 'admin', correo: 'admin@mitienda.com', clave: '123456' },

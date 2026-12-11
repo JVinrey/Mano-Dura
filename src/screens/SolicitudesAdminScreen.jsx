@@ -8,10 +8,13 @@
  * - mensaje / onCerrarMensaje: aviso de la última acción
  * - onAvanzar: función (solicitud) que pasa al siguiente estado
  * - onCancelar: función (solicitud) que cancela y devuelve el stock
- * - onEntregar: función (solicitud, codigo) que entrega si el código coincide
+ * - onEntregar: función (solicitud, codigo, formaPago) que entrega si el código coincide
  *
  * Ciclo: Pendiente -> En preparación -> Lista para retirar -> Entregada.
- * Entregada y Cancelada son finales: no tienen acciones.
+ * Entregada, Cancelada y Vencida son finales: no tienen acciones.
+ *
+ * El servidor NO le envía al admin el código de retiro: el cliente se lo dicta
+ * y el servidor lo valida al entregar.
  */
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -25,7 +28,6 @@ import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import Tarjeta from '../components/ui/Tarjeta';
-import { USUARIOS } from '../data/usuarios';
 import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 import {
   ESTADOS,
@@ -36,8 +38,16 @@ import {
   totalSolicitud,
 } from '../utils/solicitudes';
 
-// Nombre del cliente a partir del id guardado en la solicitud
-const nombreCliente = (id) => USUARIOS.find((u) => u.id === id)?.nombre || id;
+// Formas de pago al entregar (el servidor las exige; "parcial" no se ofrece aún)
+const FORMAS_PAGO = [
+  { clave: 'efectivo', texto: 'Efectivo' },
+  { clave: 'transferencia', texto: 'Transferencia' },
+  { clave: 'credito', texto: 'Crédito' },
+];
+const FORMA_PAGO_INICIAL = 'efectivo';
+
+// Nombre del cliente que viene con la solicitud (o su número si no llegó)
+const nombreCliente = (solicitud) => solicitud.clienteNombre || `Cliente ${solicitud.cliente ?? ''}`.trim();
 
 export default function SolicitudesAdminScreen({
   solicitudes,
@@ -55,6 +65,8 @@ export default function SolicitudesAdminScreen({
   const [confirmandoId, setConfirmandoId] = useState(null);
   // Código escrito para cada solicitud: { solicitudId: '4821' }
   const [codigos, setCodigos] = useState({});
+  // Forma de pago elegida para cada solicitud: { solicitudId: 'efectivo' }
+  const [formasPago, setFormasPago] = useState({});
 
   const contar = (estado) => solicitudes.filter((s) => s.estado === estado).length;
 
@@ -85,7 +97,8 @@ export default function SolicitudesAdminScreen({
   };
 
   const entregar = async (solicitud) => {
-    const entregada = await onEntregar(solicitud, codigos[solicitud.id] || '');
+    const formaPago = formasPago[solicitud.id] || FORMA_PAGO_INICIAL;
+    const entregada = await onEntregar(solicitud, codigos[solicitud.id] || '', formaPago);
     if (entregada) setCodigos({ ...codigos, [solicitud.id]: '' });
   };
 
@@ -154,10 +167,10 @@ export default function SolicitudesAdminScreen({
               <View style={styles.cabecera}>
                 <View style={styles.info}>
                   <Text style={[styles.nombre, !activa && styles.textoCerrada]} numberOfLines={2}>
-                    {nombreCliente(item.cliente)}
+                    {nombreCliente(item)}
                   </Text>
                   <Text style={styles.detalle}>
-                    Código {item.codigo} · {formatearFechaHora(item.creadaEn)}
+                    Solicitud #{item.id} · {formatearFechaHora(item.creadaEn)}
                   </Text>
                 </View>
                 <View style={styles.lado}>
@@ -190,6 +203,13 @@ export default function SolicitudesAdminScreen({
                     maxLength={4}
                     estilo={styles.campoCodigo}
                   />
+                  <Text style={styles.rotulo}>Forma de pago</Text>
+                  <Chips
+                    etiqueta="Forma de pago"
+                    opciones={FORMAS_PAGO}
+                    seleccionada={formasPago[item.id] || FORMA_PAGO_INICIAL}
+                    onCambiar={(clave) => setFormasPago({ ...formasPago, [item.id]: clave })}
+                  />
                 </View>
               )}
 
@@ -209,7 +229,7 @@ export default function SolicitudesAdminScreen({
                       disabled={guardando}
                       compacto
                       style={styles.botonAccion}
-                      accessibilityLabel={`Entregar solicitud ${item.codigo}`}
+                      accessibilityLabel={`Entregar solicitud ${item.id}`}
                     />
                   ) : (
                     <Boton
@@ -228,7 +248,7 @@ export default function SolicitudesAdminScreen({
                     disabled={guardando}
                     compacto
                     style={styles.botonAccion}
-                    accessibilityLabel={`Cancelar solicitud ${item.codigo}`}
+                    accessibilityLabel={`Cancelar solicitud ${item.id}`}
                   />
                 </View>
               )}
@@ -317,6 +337,11 @@ const styles = StyleSheet.create({
   },
   campoCodigo: {
     marginBottom: 0,
+  },
+  rotulo: {
+    ...TIPO.caption,
+    marginTop: ESPACIO.md,
+    marginBottom: ESPACIO.sm,
   },
   error: {
     color: COLORES.peligro,

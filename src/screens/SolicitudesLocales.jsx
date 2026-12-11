@@ -1,23 +1,18 @@
 /**
  * SolicitudesLocales — "Mis solicitudes" del cliente.
  *
- * Muestra las solicitudes guardadas en SQLite (dentro del celular, funciona sin
- * internet). Cada una tiene la marca "sincronizado":
- * - 0 = pendiente de sincronizar: todavía no se envió a un servidor
- * - 1 = sincronizado
- * En esta versión no hay servidor, así que toda solicitud queda en 0 y el
- * contador del encabezado dice cuántas faltan sincronizar.
- *
- * Es una pantalla "solo props": no toca la base de datos, App.js lo hace.
+ * Muestra las solicitudes del cliente guardadas en el servidor.
+ * Es una pantalla "solo props": no llama al servidor, App.js lo hace.
  *
  * Props:
  * - solicitudes: solo las del cliente que inició sesión (vienen de App.js)
  * - onEditar: función (solicitud) que carga la solicitud en el carrito
- * - onEliminar: función (solicitud) que la elimina y devuelve el stock
- * - mensaje / onCerrarMensaje: aviso de la última acción (editar, eliminar, enviar)
- * - guardando: true mientras se escribe en la base (bloquea los botones)
+ * - onCancelar: función (solicitud) que la cancela y devuelve el stock
+ * - mensaje / onCerrarMensaje: aviso de la última acción (editar, cancelar, enviar)
+ * - guardando: true mientras se guarda en el servidor (bloquea los botones)
  *
- * Editar y Eliminar solo existen mientras la solicitud está Pendiente.
+ * Editar solo existe mientras la solicitud está Pendiente.
+ * Cancelar existe mientras está Pendiente o En preparación (regla del servidor).
  */
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -29,26 +24,26 @@ import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import Tarjeta from '../components/ui/Tarjeta';
 import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
-import { ESTADOS, TONO_ESTADO, formatearFechaHora, totalSolicitud } from '../utils/solicitudes';
+import { ESTADOS, ESTADOS_ACTIVOS, TONO_ESTADO, formatearFechaHora, totalSolicitud } from '../utils/solicitudes';
 
 export default function SolicitudesLocales({
   solicitudes,
   onEditar,
-  onEliminar,
+  onCancelar,
   mensaje,
   onCerrarMensaje,
   guardando = false,
 }) {
-  // Id de la solicitud que espera confirmación para eliminarse (null = ninguna)
+  // Id de la solicitud que espera confirmación para cancelarse (null = ninguna)
   const [confirmandoId, setConfirmandoId] = useState(null);
 
-  // filter devuelve solo las que todavía no se sincronizaron
-  const pendientesSync = solicitudes.filter((s) => s.sincronizado === 0).length;
+  // filter devuelve solo las que todavía están en curso
+  const activas = solicitudes.filter((s) => ESTADOS_ACTIVOS.includes(s.estado)).length;
 
-  const confirmarEliminacion = async (solicitud) => {
-    // La fila desaparece de la lista al recargar; cerramos la confirmación igual
+  const confirmarCancelacion = async (solicitud) => {
+    // La tarjeta cambia a "Cancelada" al recargar; cerramos la confirmación igual
     setConfirmandoId(null);
-    await onEliminar(solicitud);
+    await onCancelar(solicitud);
   };
 
   return (
@@ -56,10 +51,10 @@ export default function SolicitudesLocales({
       <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
       <FlatList
         data={solicitudes}
-        // keyExtractor necesita un texto: el id de SQLite es un número
+        // keyExtractor necesita un texto: el id del servidor es un número
         keyExtractor={(item) => String(item.id)}
         ListHeaderComponent={
-          <Encabezado titulo="Mis solicitudes" subtitulo={`Sincronización pendiente: ${pendientesSync}`} />
+          <Encabezado titulo="Mis solicitudes" subtitulo={activas === 1 ? '1 solicitud en curso' : `${activas} solicitudes en curso`} />
         }
         contentContainerStyle={styles.lista}
         ListEmptyComponent={
@@ -70,8 +65,9 @@ export default function SolicitudesLocales({
         }
         renderItem={({ item }) => {
           const pendiente = item.estado === ESTADOS.PENDIENTE;
+          const cancelable = pendiente || item.estado === ESTADOS.EN_PREPARACION;
           const confirmando = confirmandoId === item.id;
-          const cerrada = item.estado === ESTADOS.ENTREGADA || item.estado === ESTADOS.CANCELADA;
+          const cerrada = !ESTADOS_ACTIVOS.includes(item.estado);
           return (
             <Tarjeta>
               {/* Código y fecha a la izquierda; estado a la derecha */}
@@ -82,7 +78,6 @@ export default function SolicitudesLocales({
                 </View>
                 <View style={styles.lado}>
                   <Etiqueta texto={item.estado} tono={TONO_ESTADO[item.estado] || 'neutro'} />
-                  {item.sincronizado === 0 ? <Etiqueta texto="Sin sincronizar" /> : null}
                 </View>
               </View>
 
@@ -105,41 +100,43 @@ export default function SolicitudesLocales({
                 </Text>
               </View>
 
-              {/* Solo se puede editar o eliminar mientras está Pendiente */}
-              {pendiente && !confirmando && (
+              {/* Editar solo en Pendiente; cancelar en Pendiente o En preparación */}
+              {cancelable && !confirmando && (
                 <View style={styles.acciones}>
+                  {pendiente ? (
+                    <Boton
+                      texto="Editar"
+                      variante="secundario"
+                      onPress={() => onEditar(item)}
+                      disabled={guardando}
+                      compacto
+                      style={styles.botonAccion}
+                      accessibilityLabel={`Editar solicitud ${item.codigo}`}
+                    />
+                  ) : null}
                   <Boton
-                    texto="Editar"
-                    variante="secundario"
-                    onPress={() => onEditar(item)}
-                    disabled={guardando}
-                    compacto
-                    style={styles.botonAccion}
-                    accessibilityLabel={`Editar solicitud ${item.codigo}`}
-                  />
-                  <Boton
-                    texto="Eliminar"
+                    texto="Cancelar"
                     variante="peligro"
                     onPress={() => setConfirmandoId(item.id)}
                     disabled={guardando}
                     compacto
                     style={styles.botonAccion}
-                    accessibilityLabel={`Eliminar solicitud ${item.codigo}`}
+                    accessibilityLabel={`Cancelar solicitud ${item.codigo}`}
                   />
                 </View>
               )}
 
               {/* Confirmación en la misma tarjeta (Alert no funciona en web) */}
-              {pendiente && confirmando && (
+              {cancelable && confirmando && (
                 <View style={styles.confirmacion} accessibilityLiveRegion="polite">
                   <Text style={styles.textoConfirmacion}>
-                    ¿Eliminar la solicitud? Se devolverán los productos al stock.
+                    ¿Cancelar la solicitud? Se devolverán los productos al stock.
                   </Text>
                   <View style={styles.acciones}>
                     <Boton
-                      texto="Sí, eliminar"
+                      texto="Sí, cancelar"
                       variante="peligro"
-                      onPress={() => confirmarEliminacion(item)}
+                      onPress={() => confirmarCancelacion(item)}
                       cargando={guardando}
                       compacto
                       style={styles.botonAccion}

@@ -2,7 +2,7 @@
 
 > Lógica de negocio, visión de la versión 2 (roles administrador y cliente, crédito) y decisiones pendientes: [docs/LOGICA_DE_NEGOCIO.md](docs/LOGICA_DE_NEGOCIO.md).
 
-**Mano Dura** es una aplicación móvil híbrida (Android, iOS y Web con el mismo código) para gestionar una tienda pequeña. Tiene dos roles: el **cliente** arma un carrito y envía **solicitudes** de pedido para retirar en la tienda, y el **administrador** las avanza, las entrega con un código de retiro y administra el inventario (fotografiando cada producto con la **cámara del dispositivo**). Está construida con **React Native + Expo**; los datos se guardan en **SQLite local** y `App.js` los mantiene con `useState`.
+**Mano Dura** es una aplicación móvil híbrida (Android, iOS y Web con el mismo código) para gestionar una tienda pequeña. Tiene dos roles: el **cliente** arma un carrito y envía **solicitudes** de pedido para retirar en la tienda, y el **administrador** las avanza, las entrega con un código de retiro y administra el inventario (fotografiando cada producto con la **cámara del dispositivo**). Está construida con **React Native + Expo**; los datos viven en el **servidor propio de Mano Dura** (`https://mano-dura-api.onrender.com`) y `App.js` los mantiene con `useState`.
 
 ---
 
@@ -19,7 +19,9 @@ npm run lint       # revisar el estilo del código
 
 **Gestor de paquetes:** el proyecto usa solo **npm** (`package-lock.json`). Para agregar librerías usa `npx expo install <paquete>`; no uses pnpm ni yarn, porque un segundo archivo de bloqueo hace que EAS Build pueda instalar dependencias distintas.
 
-**Cuentas de prueba** (clave `123456`): `admin@mitienda.com` (administrador), `ana@mitienda.com` y `luis@mitienda.com` (clientes). El login tiene un "Acceso rápido (solo pruebas)" que rellena los campos; es temporal y se debe borrar antes de entregar.
+**Servidor:** por defecto `https://mano-dura-api.onrender.com` (API `/api/v1`). Para usar otro, crea un archivo `.env` con `EXPO_PUBLIC_API_URL=https://tu-servidor` y reinicia `npx expo start`. La primera petición tras un rato sin uso puede tardar 30–60 s (plan gratuito de Render).
+
+**Cuentas:** las valida el servidor (`POST /auth/login`). El administrador se configura en el backend (`ADMIN_CORREO` / `ADMIN_CLAVE`); los clientes se registran con `POST /auth/registro`. El login tiene un "Acceso rápido (solo pruebas)" que solo rellena los campos con las cuentas de `src/data/usuarios.js`; es temporal y se debe borrar antes de entregar.
 
 **Para probar la cámara** se necesita un celular real con Expo Go (el simulador de iOS no tiene cámara).
 
@@ -29,15 +31,15 @@ npm run lint       # revisar el estilo del código
 
 | Módulo | Qué permite hacer |
 |---|---|
-| **Login** | Ingresar con correo y contraseña (Mostrar/Ocultar). Cuentas fijas en `src/data/usuarios.js`; el rol decide el menú. Muestra error si los campos están vacíos o no coinciden. |
-| **Barra superior** | Nombre de la tienda, aviso "Web: no se guarda" en web, botón **Cuenta** (perfil y token) y botón **Salir**. |
+| **Login** | Ingresar con correo y contraseña (Mostrar/Ocultar) contra el servidor; el rol decide el menú. La sesión (JWT) queda guardada y se recupera al abrir la app. Muestra error si los campos están vacíos, no coinciden o no hay conexión. |
+| **Barra superior** | Nombre de la tienda, botón **Cuenta** (perfil y token) y botón **Salir** (borra la sesión). |
 | **Catálogo** (cliente) | Buscar, filtrar (Todos / Disponibles / Stock bajo) y **Agregar** al carrito. "Agregar" se deshabilita al llegar al stock. |
 | **Solicitud** (cliente) | Carrito con cantidades, nota opcional y **Enviar solicitud**; también edita una solicitud Pendiente. |
-| **Mis solicitudes** (cliente) | Estado, código de retiro, ítems y total; Editar / Eliminar solo si está Pendiente; "Sincronización pendiente: N". |
+| **Mis solicitudes** (cliente) | Estado, código de retiro, ítems y total; Editar solo si está Pendiente; Cancelar (con confirmación) si está Pendiente o En preparación. |
 | **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy) y productos con stock bajo. |
-| **Solicitudes** (admin) | Chips **Operación / Volumen**. Operación: todas las solicitudes, filtro por estado, avanzar estado, validar código y Entregar, Cancelar con confirmación. Volumen: 100 solicitudes de prueba en memoria, primero con ScrollView y luego con FlatList. El menú muestra el número de Pendientes. |
+| **Solicitudes** (admin) | Chips **Operación / Volumen**. Operación: todas las solicitudes, filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago y Entregar, Cancelar con confirmación. Volumen: 100 solicitudes de prueba en memoria, primero con ScrollView y luego con FlatList. El menú muestra el número de Pendientes. |
 | **Inventario** (admin) | Chips **Lista / Contar / Sensores**. Lista: alta con **foto** y **ubicación**, stock con **− / +**. Contar: **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. Sensores: lectura cruda de GPS y de los ejes X/Y/Z. |
-| **Cuenta** (ambos roles) | Se abre desde la barra superior, sin pestaña nueva. Chips **Perfil / Token**. Perfil: nombre, correo, teléfono, dirección, cédula y foto, guardados en SQLite. Token: login de laboratorio contra DummyJSON, token en SecureStore, consulta a `/auth/me` y prueba de token inválido. |
+| **Cuenta** (ambos roles) | Se abre desde la barra superior, sin pestaña nueva. Chips **Perfil / Token**. Perfil: nombre, correo, teléfono, dirección, cédula y foto, guardados en SQLite solo en el dispositivo. Token: login de laboratorio contra DummyJSON, token en SecureStore, consulta a `/auth/me` y prueba de token inválido. |
 | **Avisos** (admin) | Permisos de notificaciones, **ExpoPushToken**, notificación local de prueba y último aviso recibido. Cada solicitud registrada dispara una notificación local. |
 | **API** (admin) | Consulta cinco publicaciones. **Reintentar** vuelve a la URL válida. **Simular falla** usa un host inexistente. El error se muestra en pantalla y queda un registro técnico con el destino, sin credenciales. |
 
@@ -56,10 +58,10 @@ npm run lint       # revisar el estilo del código
 | expo-notifications | ~57.0.24 | Notificaciones locales y push |
 | expo-device / expo-constants | ~57.0.2 / ~57.0.22 | Detectar celular físico y leer el `projectId` de EAS |
 | expo-dev-client | ~57.0.20 | Development build (necesaria para push en Android) |
-| expo-secure-store | ~57.0.4 | Token de laboratorio cifrado en el dispositivo |
+| expo-secure-store | ~57.0.4 | Token de sesión de la tienda y token de laboratorio cifrados en el dispositivo |
 | jest / jest-expo | ~29.7.0 / ~57.0.6 | `npm test` |
 
-Datos: SQLite local (`expo-sqlite`, `mano_dura.db`) en Android e iOS; en web una copia en memoria (`baseDatos.web.js`). No hay API ni servidor. Íconos del menú: `@expo/vector-icons`.
+Datos: servidor de Mano Dura (Node.js + Express + PostgreSQL) vía `fetch`. Solo el perfil queda en SQLite local (`expo-sqlite`, `mano_dura.db`); en web, en memoria (`baseDatos.web.js`). Íconos del menú: `@expo/vector-icons`.
 
 ---
 
@@ -79,14 +81,17 @@ camara/
     │   ├── solicitudes.js       # Estados, siguiente estado, totales y código de retiro
     │   └── validarSolicitud.js  # Texto libre con al menos 5 caracteres (no lo usa el pedido)
     ├── services/
-    │   ├── baseDatos.js         # SQLite: tablas, productos, solicitudes y perfiles
-    │   ├── baseDatos.web.js     # Misma API en memoria para web
+    │   ├── api.js               # fetch al servidor: URL, Bearer token, 70 s, errores en español
+    │   ├── sesion.js            # Login / restaurar / logout (SecureStore) y registro push
+    │   ├── tienda.js            # Productos, inventario y solicitudes en el servidor
+    │   ├── mapeos.js            # Objetos del servidor -> forma que usan las pantallas
+    │   ├── baseDatos.js         # SQLite: solo el perfil local
+    │   ├── baseDatos.web.js     # Perfil en memoria para web
     │   ├── autenticacion.js     # Login DummyJSON, Bearer token y SecureStore
-    │   ├── errores.js           # ErrorNegocio con códigos (STOCK_INSUFICIENTE, etc.)
+    │   ├── errores.js           # ErrorNegocio y mensajeDeError
     │   └── notificaciones.js    # Permisos, token y notificaciones
     ├── data/
-    │   ├── productos.js         # 5 productos iniciales de prueba
-    │   └── usuarios.js          # Cuentas de prueba (admin, ana, luis)
+    │   └── usuarios.js          # Cuentas para el acceso rápido del login (solo rellenan)
     ├── components/
     │   ├── MenuInferior.jsx     # Barra inferior genérica (opciones por rol, íconos, contador)
     │   ├── ConteoSacudidas.jsx  # Conteo con acelerómetro (usado por Inventario > Contar)
@@ -104,10 +109,10 @@ camara/
     │       ├── SelectorCantidad.jsx # Control − valor +
     │       └── Tarjeta.jsx      # Contenedor con borde
     └── screens/
-        ├── LoginScreen.jsx      # Inicio de sesión (cuentas de prueba + acceso rápido)
+        ├── LoginScreen.jsx      # Inicio de sesión contra el servidor (+ acceso rápido)
         ├── CatalogoScreen.jsx   # Cliente: búsqueda, filtros y Agregar al carrito
         ├── CarritoScreen.jsx    # Cliente: carrito, nota y envío / edición de solicitud
-        ├── SolicitudesLocales.jsx # Cliente: Mis solicitudes (editar / eliminar)
+        ├── SolicitudesLocales.jsx # Cliente: Mis solicitudes (editar / cancelar)
         ├── InicioScreen.jsx     # Admin: contadores y stock bajo
         ├── SolicitudesAdminScreen.jsx # Admin: avanzar, entregar con código, cancelar
         ├── InventarioScreen.jsx # Admin: Lista (alta, stock) y Contar (sacudidas)
@@ -121,8 +126,8 @@ camara/
 ## Flujo de la aplicación
 
 ```
-Inicio
-  │
+Inicio ── ¿hay sesión guardada? (GET /auth/yo) ── sí ──► menú del rol
+  │ no
   ▼
 LoginScreen ── credenciales incorrectas ──► muestra error en rojo
   │
@@ -141,10 +146,10 @@ La navegación es manual: `App.js` guarda en `pantallaActual` qué pantalla most
 
 ## Arquitectura: estado en App.js y props hacia abajo
 
-El estado vive en `App.js` y se pasa a las pantallas por **props**. Las pantallas no modifican datos directamente: reciben funciones (`onEnviar`, `onEliminar`, `onAvanzar`, etc.) y las llaman cuando el usuario presiona un botón. No se usa Context ni Redux. La **fuente de verdad es SQLite**: cada operación llama a `src/services/baseDatos.js` y luego `recargar()` vuelve a leer productos y solicitudes.
+El estado vive en `App.js` y se pasa a las pantallas por **props**. Las pantallas no modifican datos directamente: reciben funciones (`onEnviar`, `onCancelar`, `onAvanzar`, etc.) y las llaman cuando el usuario presiona un botón. No se usa Context ni Redux. La **fuente de verdad es el servidor**: cada operación llama a `src/services/tienda.js` y luego `recargar()` vuelve a leer productos y solicitudes.
 
 ```
-App.js  (estado + funciones)  ◄──►  baseDatos.js (SQLite)
+App.js  (estado + funciones)  ◄──►  tienda.js / sesion.js ──► api.js ──► servidor /api/v1
   │ props: datos + funciones
   ▼
 Screens (solo muestran datos y llaman funciones)
@@ -154,43 +159,48 @@ Screens (solo muestran datos y llaman funciones)
 
 | Estado | Qué guarda |
 |---|---|
-| `usuario` | Cuenta en sesión (`id`, `nombre`, `rol`) o `null` |
+| `usuario` | Cuenta en sesión (`id`, `nombre`, `rol`, `correo`, `clienteId`) o `null` |
 | `pantallaActual` | Pestaña activa (cliente: `catalogo`, `carrito`, `misSolicitudes`; admin: `inicio`, `solicitudes`, `inventario`, `avisos`) |
-| `productos` / `solicitudes` | Lo leído de SQLite; `misSolicitudes` se deriva filtrando por `usuario.id` |
+| `productos` / `solicitudes` | Lo leído del servidor; `misSolicitudes` se deriva filtrando por `usuario.clienteId` |
 | `carrito` | Productos y cantidades que el cliente está armando (en memoria) |
 | `editandoId` | Solicitud Pendiente que se está editando (o `null`) |
 | `mensaje` / `errorSolicitud` / `errorAdmin` | Avisos y errores de negocio mostrados como texto en pantalla |
 
-### Operaciones de negocio (`baseDatos.js`)
+### Operaciones contra el servidor (`tienda.js`)
 
-| Función | Qué hace |
+| Función | Endpoint |
 |---|---|
-| `crearSolicitud` | Transacción: valida y descuenta stock, genera código único, guarda solicitud e ítems. |
-| `editarSolicitud` | Solo si sigue Pendiente; ajusta stock por la diferencia. |
-| `eliminarSolicitud` | Solo Pendiente; borra y devuelve stock. |
-| `avanzarEstado` | Pendiente → En preparación → Lista para retirar. |
-| `entregarSolicitud` | Exige el código correcto y estado Lista para retirar; el stock no vuelve. |
-| `cancelarSolicitud` | Pasa a Cancelada y devuelve stock. |
-| `listarProductos`, `agregarProducto`, `cambiarStock`, `fijarStock` | Inventario persistente. |
+| `listarProductos` | `GET /productos` |
+| `agregarProducto` | `POST /productos` y, si hay foto, `POST /productos/:id/imagen` (multipart) |
+| `cambiarStock` | +1: `POST /productos/:id/reposicion`; −1: lee el producto y `POST /productos/:id/conteo` |
+| `fijarStock` | `POST /productos/:id/conteo` |
+| `listarSolicitudes` | `GET /reservas` (cliente: las suyas; admin: todas) |
+| `crearSolicitud` / `editarSolicitud` | `POST /reservas` / `PUT /reservas/:id` (solo Pendiente) |
+| `avanzarEstado` | `POST /reservas/:id/avanzar` |
+| `cancelarSolicitud` | `POST /reservas/:id/cancelar` (cliente: Pendiente o En preparación; admin: cualquier activa) |
+| `entregarSolicitud` | `POST /reservas/:id/entregar` con `codigo` y `formaPago` (`efectivo` por defecto) |
 
-Los fallos de negocio lanzan `ErrorNegocio` con un código (`STOCK_INSUFICIENTE`, `ESTADO_INVALIDO`, `CODIGO_INCORRECTO`, `NO_ENCONTRADA`, `DATOS_INVALIDOS`) que `App.js` traduce a un mensaje en pantalla.
+`mapeos.js` convierte cada objeto: ids de producto a texto, `imagenUrl` a URL absoluta, fechas ISO a milisegundos y reserva → solicitud (`cliente` = `clienteId`, `clienteNombre`, `items`). El admin no recibe `codigo` (queda `null`).
+
+Los errores llegan como `ErrorNegocio` con el `codigo` del servidor (`STOCK_INSUFICIENTE`, `TRANSICION_INVALIDA`, `CODIGO_INCORRECTO`, `NO_ENCONTRADO`…) o uno propio (`SIN_CONEXION`, `TIEMPO_AGOTADO`, `SESION_EXPIRADA`); `mensajeDeError` los traduce a un texto en pantalla. Un 401 con sesión abierta borra el token y vuelve al login.
 
 ### Ciclo de vida de una solicitud
 
 ```
 Pendiente ──► En preparación ──► Lista para retirar ──► Entregada   (stock no vuelve)
     └────────────────┴────────────────────┴──► Cancelada            (stock vuelve)
+                                               Vencida              (la vence el servidor)
 ```
 
-El cliente puede editar o eliminar solo mientras está **Pendiente**. Reglas completas, tablas y limitaciones: [docs/LOGICA_DE_NEGOCIO.md](docs/LOGICA_DE_NEGOCIO.md).
+El cliente puede editar solo mientras está **Pendiente** y cancelar mientras está Pendiente o En preparación. Reglas completas, tablas y limitaciones: [docs/LOGICA_DE_NEGOCIO.md](docs/LOGICA_DE_NEGOCIO.md).
 
 ---
 
 ## Pantallas y componentes
 
 ### LoginScreen
-- **Props:** `onLogin(cuenta)`
-- Campos de correo y contraseña. Compara contra `USUARIOS` (`src/data/usuarios.js`).
+- **Props:** `onLogin(usuario)`, `aviso` (por ejemplo "Tu sesión expiró")
+- Campos de correo y contraseña. Llama a `iniciarSesion` de `src/services/sesion.js` (`POST /auth/login`); muestra "Conectando…" mientras espera.
 - Bloque "Acceso rápido (solo pruebas)": botones Admin / Ana / Luis que solo rellenan los campos (`TODO(remove)`).
 - Los errores se muestran como texto rojo debajo de los campos (funciona igual en móvil y web).
 
@@ -202,13 +212,13 @@ El cliente puede editar o eliminar solo mientras está **Pendiente**. Reglas com
 - Filas con `SelectorCantidad`, nota opcional, total y botón **Enviar solicitud** (o Guardar cambios / Cancelar edición al editar). Los errores de stock se muestran en línea.
 
 ### SolicitudesLocales (Mis solicitudes)
-- Solicitudes del cliente con estado, código, ítems y total. Editar / Eliminar (con confirmación en línea) solo si está Pendiente. Subtítulo "Sincronización pendiente: N".
+- Solicitudes del cliente con estado, código, ítems y total. Editar solo si está Pendiente; Cancelar (con confirmación en línea) si está Pendiente o En preparación. Subtítulo "N solicitudes en curso".
 
 ### InicioScreen y SolicitudesAdminScreen
-- Inicio: contadores por estado y stock bajo. Solicitudes: filtro por estado, avanzar, ingresar código (4 dígitos) y Entregar, Cancelar con confirmación.
+- Inicio: contadores por estado y stock bajo. Solicitudes: nombre del cliente y número de solicitud, filtro por estado, avanzar, ingresar el código (4 dígitos) que dicta el cliente, forma de pago (Efectivo / Transferencia / Crédito) y Entregar, Cancelar con confirmación.
 
 ### InventarioScreen
-- **Props:** `productos`, `onAgregar`, `onSumarStock`, `onRestarStock`, `onAjustarStock`
+- **Props:** `productos`, `onAgregar`, `onSumarStock`, `onRestarStock`, `onAjustarStock`, `mensaje`, `onCerrarMensaje` (errores del servidor en un `Aviso`)
 - Chips **Lista / Contar / Sensores**: Contar muestra `ConteoSacudidas`. Sensores muestra `LecturaSensores` (latitud, longitud, precisión y ejes X/Y/Z). Al cambiar de chip se desmonta el lector y se cancela la suscripción del acelerómetro. En el navegador el acelerómetro avisa que no está disponible; el GPS usa el permiso del sitio y, si falla, muestra el error en pantalla.
 - Formulario con nombre, precio, stock y botón **Tomar foto**.
 - Validaciones: ningún campo vacío; precio mayor a 0; stock entero mayor o igual a 0. Acepta coma o punto en el precio. La foto es opcional.
@@ -241,7 +251,7 @@ if (!resultado.canceled) {
 }
 ```
 
-Al presionar **Agregar producto**, la URI se envía a `agregarProducto` y la foto aparece en el Catálogo y en el Inventario. El mensaje que ve el usuario al pedir el permiso está configurado en `app.json` con el plugin `expo-image-picker`.
+Al presionar **Agregar producto**, se crea el producto en el servidor y la foto se sube con `POST /productos/:id/imagen`; luego aparece en el Catálogo y en el Inventario desde `imagenUrl`. El mensaje que ve el usuario al pedir el permiso está configurado en `app.json` con el plugin `expo-image-picker`.
 
 ### Conteo con acelerómetro (`ConteoSacudidas`, práctica de sensores)
 
@@ -259,14 +269,14 @@ Usa `expo-sensors` para leer el **acelerómetro**, que mide la aceleración del 
 
 No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` para el administrador y para el cliente.
 
-- **Perfil:** formulario con nombre, correo, teléfono, dirección, cédula y foto (`FormularioPerfil`). Se persiste con `guardarPerfil` / `obtenerPerfil`. En Android e iOS la tabla `perfiles` llega por migración: `PRAGMA user_version` pasa de 1 a 2 sin borrar las tablas de la tienda. En web la misma API vive en memoria.
+- **Perfil:** formulario con nombre, correo, teléfono, dirección, cédula y foto (`FormularioPerfil`). Se persiste con `guardarPerfil` / `obtenerPerfil` en la tabla `perfiles` de SQLite (el backend no tiene perfiles). En web la misma API vive en memoria.
 - **Token:** `AutenticacionToken` habla con `https://dummyjson.com/auth/login` y `/auth/me`. El botón de credenciales de laboratorio solo rellena el formulario. El token se guarda con `expo-secure-store` si `SecureStore.isAvailableAsync()` responde que sí; en web, o si el almacén no está, queda en memoria y no se muestra. **Cerrar sesión de laboratorio** borra ese token y deja intacta la sesión de la tienda. Un token inválido debe verse como HTTP 401 o 403 en la propia pantalla.
 
 `expo-secure-store` está en `plugins` de `app.json`. Hay que regenerar la development build de Android (`eas build --profile development`) para que el celular tenga el módulo nativo. Hasta entonces, Expo Go o una APK vieja no pueden guardar el token en el almacén seguro.
 
 ### Pruebas
 
-`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `calcularDiferencias`, `totalSolicitud`, `generarCodigo`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, `validarSolicitud` y `autenticacion.js` (fetch simulado: 200, 401, 403 y error de red). Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
+`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, `validarSolicitud`, `autenticacion.js`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push). Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
 
 ### MenuInferior
 - **Props:** `opciones` (`{ clave, texto, icono, contador }`), `actual`, `onCambiar`
@@ -277,20 +287,6 @@ No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` 
 ### NotificacionesPush (pestaña Avisos)
 - Permisos, token Expo (oculto por defecto), prueba local y último aviso recibido. La lógica vive en `src/services/notificaciones.js`.
 - Guía completa del taller, pasos de EAS/Firebase, evidencias y preguntas de sustentación: [docs/TALLER_NOTIFICACIONES.md](docs/TALLER_NOTIFICACIONES.md).
-
----
-
-## Datos iniciales (`src/data/productos.js`)
-
-| id | Producto | Precio | Stock |
-|---|---|---|---|
-| 1 | Agua mineral 1L | $1.20 | 10 |
-| 2 | Gaseosa cola 2L | $2.50 | 6 |
-| 3 | Papas fritas | $1.75 | 4 |
-| 4 | Galletas de chocolate | $1.10 | 8 |
-| 5 | Arroz 1kg | $1.60 | 5 |
-
-Se cargan **una sola vez** en SQLite la primera vez que se abre la app; después el stock y los productos persisten.
 
 ---
 
@@ -320,13 +316,13 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 
 ## Limitaciones actuales (MVP)
 
-- **Persistencia solo local:** SQLite en Android/iOS; en web los datos viven en memoria y se pierden al recargar.
-- **Sin backend:** un solo dispositivo; "Sincronización pendiente" es solo un contador local.
-- **Cuentas en el código:** `src/data/usuarios.js`; el "Acceso rápido" debe eliminarse antes de entregar.
-- **Fotos:** se guarda la URI local; si el sistema borra el archivo, el producto queda sin foto.
+- **Requiere internet:** sin conexión se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
+- **Web:** la sesión y el perfil viven en memoria (al recargar hay que entrar de nuevo); el servidor debe permitir el origen por CORS.
+- **Acceso rápido:** el bloque de `src/data/usuarios.js` debe eliminarse antes de entregar.
+- **Pago parcial:** el servidor lo admite, pero la app solo ofrece Efectivo, Transferencia y Crédito.
 
 ---
 
 ## Resumen para exponer (2 minutos)
 
-> Mano Dura es una app móvil híbrida construida con React Native y Expo para gestionar una tienda pequeña. Tiene dos roles: el cliente arma un carrito y envía solicitudes de pedido; el administrador las avanza, las entrega validando un código de retiro y administra el inventario (con foto de la cámara y conteo por sacudidas). Los datos persisten en SQLite local, se manejan desde `App.js` con `useState` y se distribuyen a las pantallas por props. La misma base de código corre en Android, iOS y Web.
+> Mano Dura es una app móvil híbrida construida con React Native y Expo para gestionar una tienda pequeña. Tiene dos roles: el cliente arma un carrito y envía solicitudes de pedido; el administrador las avanza, las entrega validando un código de retiro y administra el inventario (con foto de la cámara y conteo por sacudidas). Los datos viven en un servidor propio (Node.js + PostgreSQL), se manejan desde `App.js` con `useState` y se distribuyen a las pantallas por props. La misma base de código corre en Android, iOS y Web.

@@ -7,10 +7,12 @@
  *
  * Props:
  * - productos: lista de productos (viene del estado de App.js)
- * - onAgregar: función que agrega un producto (nombre, precio, stock, imagen, ubicacion)
+ * - onAgregar: función que agrega un producto (nombre, precio, stock, imagen, ubicacion);
+ *   devuelve una promesa con true si el servidor lo guardó
  * - onSumarStock: función que suma 1 al stock de un producto
  * - onRestarStock: función que resta 1 al stock de un producto (mínimo 0)
  * - onAjustarStock: función (productoId, nuevoStock) para aplicar un conteo físico
+ * - mensaje / onCerrarMensaje: aviso de la última acción (por ejemplo, un error del servidor)
  */
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
@@ -19,6 +21,7 @@ import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View
 
 import ConteoSacudidas from '../components/ConteoSacudidas';
 import LecturaSensores from '../components/LecturaSensores';
+import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
 import Chips from '../components/ui/Chips';
@@ -49,7 +52,15 @@ const MODOS = [
   { clave: 'sensores', texto: 'Sensores' },
 ];
 
-export default function InventarioScreen({ productos, onAgregar, onSumarStock, onRestarStock, onAjustarStock }) {
+export default function InventarioScreen({
+  productos,
+  onAgregar,
+  onSumarStock,
+  onRestarStock,
+  onAjustarStock,
+  mensaje,
+  onCerrarMensaje,
+}) {
   const [modo, setModo] = useState('lista'); // 'lista' | 'contar'
   // Estado local del formulario. Los inputs siempre guardan texto (string),
   // por eso precio y stock se convierten a número antes de guardar.
@@ -62,6 +73,7 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
   const [errores, setErrores] = useState(SIN_ERRORES); // Error de cada campo
   const [error, setError] = useState(''); // Error general (cámara, galería, ubicación)
   const [exito, setExito] = useState(''); // Confirmación después de agregar
+  const [agregando, setAgregando] = useState(false); // Esperando al servidor
   // El formulario empieza abierto solo si todavía no hay productos
   const [formularioAbierto, setFormularioAbierto] = useState(productos.length === 0);
 
@@ -190,14 +202,18 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
   /**
    * Valida el formulario y envía el producto nuevo a App.js.
    */
-  const guardar = () => {
+  const guardar = async () => {
+    if (agregando) return;
     const { nuevos, precioNumero, stockNumero } = validar();
     setErrores(nuevos);
     // Object.values devuelve los mensajes; some revisa si al menos uno no está vacío
-    if (Object.values(nuevos).some((mensaje) => mensaje)) return;
+    if (Object.values(nuevos).some((texto) => texto)) return;
 
-    // Enviamos el producto a App.js, limpiamos el formulario y lo cerramos
-    onAgregar(nombre.trim(), precioNumero, stockNumero, imagen, ubicacion);
+    // Enviamos el producto a App.js; solo si el servidor lo guardó limpiamos y cerramos
+    setAgregando(true);
+    const guardado = await onAgregar(nombre.trim(), precioNumero, stockNumero, imagen, ubicacion);
+    setAgregando(false);
+    if (!guardado) return; // El error se muestra en el aviso de arriba
     setExito(`Producto agregado: ${nombre.trim()}`);
     setNombre('');
     setPrecio('');
@@ -354,7 +370,7 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
           ) : null}
 
           {/* Acción principal del formulario */}
-          <Boton texto="Agregar producto" onPress={guardar} style={styles.botonGuardar} />
+          <Boton texto="Agregar producto" onPress={guardar} cargando={agregando} style={styles.botonGuardar} />
         </Tarjeta>
       )}
 
@@ -370,6 +386,7 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
   if (modo === 'contar') {
     return (
       <ScrollView contentContainerStyle={styles.lista}>
+        <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
         <Encabezado titulo="Inventario" subtitulo="Cuenta el stock sacudiendo el celular" />
         <Chips etiqueta="Modo de inventario" opciones={MODOS} seleccionada={modo} onCambiar={setModo} />
         <ConteoSacudidas productos={productos} onAjustarStock={onAjustarStock} />
@@ -391,6 +408,7 @@ export default function InventarioScreen({ productos, onAgregar, onSumarStock, o
 
   return (
     <View style={styles.container}>
+      <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
       {/* ---------- Lista de productos con ajuste de stock ----------
           ListHeaderComponent dibuja el formulario arriba de la lista.
           keyboardShouldPersistTaps permite tocar botones con el teclado abierto. */}

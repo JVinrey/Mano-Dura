@@ -2,16 +2,16 @@
  * App.js — Componente raíz de Mano Dura.
  *
  * Aquí vive TODO el estado de la aplicación (usuario, pantalla, productos,
- * solicitudes, carrito y mensajes) y toda la lógica de negocio (armar el
- * carrito, enviar/editar/eliminar solicitudes, avanzar su estado, entregar con
- * código y ajustar stock).
+ * solicitudes, carrito y mensajes) y toda la lógica de la interfaz (armar el
+ * carrito, enviar/editar/cancelar solicitudes, avanzar su estado, entregar con
+ * código y ajustar stock). Los datos viven en el servidor de Mano Dura.
  *
  * Las pantallas NO modifican los datos directamente: reciben los datos y las
  * funciones por props, y llaman a esas funciones cuando el usuario presiona
  * un botón. Este patrón se conoce como "levantar el estado" (lifting state up).
  *
  * Flujo de cada escritura:
- *   pantalla -> función de App -> validar -> baseDatos (transacción) -> recargar() -> props
+ *   pantalla -> función de App -> validar -> tienda (servidor) -> recargar() -> props
  *
  * Hay dos roles: 'cliente' (catálogo, carrito, mis solicitudes) y 'admin'
  * (inicio, solicitudes, inventario, avisos). Cada uno ve su propio menú.
@@ -19,12 +19,11 @@
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import MenuInferior from './src/components/MenuInferior';
 import Boton from './src/components/ui/Boton';
 import EstadoVacio from './src/components/ui/EstadoVacio';
-import Etiqueta from './src/components/ui/Etiqueta';
 import CarritoScreen from './src/screens/CarritoScreen';
 import CuentaScreen from './src/screens/CuentaScreen';
 import CatalogoScreen from './src/screens/CatalogoScreen';
@@ -35,37 +34,29 @@ import NotificacionesPush from './src/screens/NotificacionesPush';
 import PublicacionesAPI from './src/screens/PublicacionesAPI';
 import SolicitudesAdminScreen from './src/screens/SolicitudesAdminScreen';
 import SolicitudesLocales from './src/screens/SolicitudesLocales';
-import * as baseDatos from './src/services/baseDatos';
-import { ErrorNegocio } from './src/services/errores';
+import { alSesionExpirada } from './src/services/api';
+import { mensajeDeError } from './src/services/errores';
 import { ES_WEB, notificarSolicitudRegistrada } from './src/services/notificaciones';
+import * as sesion from './src/services/sesion';
+import * as tienda from './src/services/tienda';
 import { COLORES, ESPACIO, LINEA } from './src/theme';
 import { ESTADOS, ESTADOS_ACTIVOS, SIGUIENTE_ESTADO } from './src/utils/solicitudes';
 
 // Tiempo que el banner de confirmación queda visible (en milisegundos)
 const DURACION_MENSAJE = 3000;
 
-// Traduce un error del servicio a un texto claro para la persona
-const mensajeDeError = (e) => {
-  if (e instanceof ErrorNegocio) {
-    if (e.codigo === 'STOCK_INSUFICIENTE') return 'No hay stock suficiente para alguno de los productos';
-    if (e.codigo === 'ESTADO_INVALIDO') return 'La solicitud cambió de estado. Actualiza e intenta de nuevo';
-    if (e.codigo === 'CODIGO_INCORRECTO') return 'El código no coincide';
-    if (e.codigo === 'NO_ENCONTRADA') return 'La solicitud o el producto ya no existe';
-    return e.message;
-  }
-  console.log('Error inesperado:', e);
-  return 'No se pudo guardar. Intenta de nuevo';
-};
+// Estados en los que el cliente todavía puede cancelar su solicitud
+const CANCELABLES_CLIENTE = [ESTADOS.PENDIENTE, ESTADOS.EN_PREPARACION];
 
 export default function App() {
   // useState devuelve [valor, funciónParaCambiarlo].
   // Cada vez que se llama a la función "set...", React vuelve a dibujar la pantalla.
-  const [usuario, setUsuario] = useState(null); // null = sin sesión | { id, nombre, rol }
+  const [usuario, setUsuario] = useState(null); // null = sin sesión | { id, nombre, rol, correo, clienteId }
   // cliente: 'catalogo' | 'carrito' | 'misSolicitudes'
   // admin: 'inicio' | 'solicitudes' | 'inventario' | 'avisos' | 'publicaciones'
   // ambos: 'cuenta' (barra superior; no es una pestaña del menú)
   const [pantallaActual, setPantallaActual] = useState('catalogo');
-  const [productos, setProductos] = useState([]); // Productos guardados en SQLite
+  const [productos, setProductos] = useState([]); // Productos del servidor
   const [solicitudes, setSolicitudes] = useState([]); // Todas las solicitudes (con sus productos)
   const [carrito, setCarrito] = useState({}); // { productoId: cantidad }
   const [nota, setNota] = useState(''); // Nota opcional de la solicitud en curso
@@ -74,8 +65,9 @@ export default function App() {
   const [mensaje, setMensaje] = useState(''); // Confirmación de la última acción
   const [errorSolicitud, setErrorSolicitud] = useState(''); // Error visible en el carrito
   const [errorAdmin, setErrorAdmin] = useState(null); // { solicitudId, texto } del último error del admin
-  const [cargando, setCargando] = useState(true); // Abriendo la base de datos
-  const [errorBaseDatos, setErrorBaseDatos] = useState(''); // Texto si la base no pudo abrirse
+  const [cargando, setCargando] = useState(true); // Restaurando la sesión o leyendo datos del servidor
+  const [errorCarga, setErrorCarga] = useState(''); // Texto si no se pudo hablar con el servidor
+  const [avisoLogin, setAvisoLogin] = useState(''); // Aviso en el login (por ejemplo, sesión expirada)
 
   // El banner se oculta solo después de unos segundos.
   // useEffect se ejecuta cada vez que cambia "mensaje"; la función que devuelve
@@ -87,57 +79,113 @@ export default function App() {
   }, [mensaje]);
 
   /**
-   * Vuelve a leer productos y solicitudes de la base de datos.
-   * Se llama después de CADA escritura: la base es la única fuente de verdad.
+   * Vuelve a leer productos y solicitudes del servidor.
+   * Se llama después de CADA escritura: el servidor es la única fuente de verdad.
    */
   const recargar = useCallback(async () => {
     const [listaProductos, listaSolicitudes] = await Promise.all([
-      baseDatos.listarProductos(),
-      baseDatos.listarSolicitudes(),
+      tienda.listarProductos(),
+      tienda.listarSolicitudes(),
     ]);
     setProductos(listaProductos);
     setSolicitudes(listaSolicitudes);
   }, []);
 
-  // Abre la base (crea tablas y productos la primera vez) y carga los datos
-  const iniciarBaseDatos = useCallback(async () => {
+  // Deja la app sin sesión y sin datos (logout o token vencido)
+  const limpiarEstado = useCallback(() => {
+    setUsuario(null);
+    setProductos([]);
+    setSolicitudes([]);
+    setCarrito({});
+    setNota('');
+    setEditandoId(null);
+    setMensaje('');
+    setErrorSolicitud('');
+    setErrorAdmin(null);
+    setErrorCarga('');
+    setPantallaActual('catalogo');
+  }, []);
+
+  // Pasa a la pantalla inicial del rol
+  const entrar = (cuenta) => {
+    setUsuario(cuenta);
+    setAvisoLogin('');
+    setPantallaActual(cuenta.rol === 'admin' ? 'inicio' : 'catalogo');
+  };
+
+  // Lee los datos del servidor mostrando "Cargando…" (o el error con Reintentar)
+  const cargarDatos = useCallback(async () => {
     setCargando(true);
-    setErrorBaseDatos('');
+    setErrorCarga('');
     try {
-      await baseDatos.abrirBaseDatos();
       await recargar();
     } catch (e) {
-      console.log('Error al abrir la base de datos:', e);
-      setErrorBaseDatos('No se pudo abrir la base de datos');
+      // Si la sesión expiró, el login ya se muestra con su aviso
+      if (e.codigo !== 'SESION_EXPIRADA') setErrorCarga(mensajeDeError(e));
+    } finally {
+      setCargando(false);
+    }
+  }, [recargar]);
+
+  // Al abrir la app: recupera la sesión guardada (si hay) y carga los datos
+  const iniciarApp = useCallback(async () => {
+    setCargando(true);
+    setErrorCarga('');
+    try {
+      const cuenta = await sesion.restaurarSesion();
+      if (cuenta) {
+        setUsuario(cuenta);
+        setPantallaActual(cuenta.rol === 'admin' ? 'inicio' : 'catalogo');
+        await recargar();
+      }
+    } catch (e) {
+      if (e.codigo !== 'SESION_EXPIRADA') setErrorCarga(mensajeDeError(e));
     } finally {
       setCargando(false);
     }
   }, [recargar]);
 
   useEffect(() => {
-    iniciarBaseDatos();
-  }, [iniciarBaseDatos]);
+    iniciarApp();
+  }, [iniciarApp]);
 
-  // Si el usuario toca la notificación de una solicitud, lo llevamos a Mis solicitudes.
-  // Solo aplica a clientes: esa pestaña no existe para el admin.
-  // El dato "pantalla" viaja dentro de la notificación (content.data).
+  // Si el servidor rechaza el token (401), se cierra la sesión y se vuelve al login
+  useEffect(
+    () =>
+      alSesionExpirada(() => {
+        sesion.borrarSesionGuardada();
+        limpiarEstado();
+        setAvisoLogin('Tu sesión expiró. Inicia sesión de nuevo');
+      }),
+    [limpiarEstado]
+  );
+
+  // Si el usuario toca una notificación, lo llevamos a la pantalla que corresponde.
+  // - Aviso local "Solicitud registrada": data.pantalla = 'misSolicitudes' (cliente).
+  // - Avisos del servidor: data.tipo = 'reserva_lista' (cliente) o 'reserva_nueva' (admin).
   useEffect(() => {
     if (ES_WEB) return;
     const suscripcion = Notifications.addNotificationResponseReceivedListener((respuesta) => {
       const datos = respuesta.notification.request.content.data || {};
-      if (datos.pantalla === 'misSolicitudes' && usuario?.rol === 'cliente') {
+      const paraCliente = datos.pantalla === 'misSolicitudes' || datos.tipo === 'reserva_lista';
+      if (paraCliente && usuario?.rol === 'cliente') {
         setPantallaActual('misSolicitudes');
+        recargar().catch(() => {});
+      } else if (datos.tipo === 'reserva_nueva' && usuario?.rol === 'admin') {
+        setPantallaActual('solicitudes');
+        recargar().catch(() => {});
       }
     });
     return () => suscripcion.remove();
-  }, [usuario]);
+  }, [usuario, recargar]);
 
   // ---------------------------------------------------------------------
   // Datos derivados
   // ---------------------------------------------------------------------
 
   // Cada cliente ve solo lo suyo; el admin trabaja con la lista completa
-  const misSolicitudes = usuario ? solicitudes.filter((s) => s.cliente === usuario.id) : [];
+  // (el servidor ya devuelve al cliente solo las suyas; el filtro es una protección extra)
+  const misSolicitudes = usuario ? solicitudes.filter((s) => s.cliente === usuario.clienteId) : [];
   const pendientes = solicitudes.filter((s) => s.estado === ESTADOS.PENDIENTE).length;
   const totalEnCarrito = Object.values(carrito).reduce((suma, cantidad) => suma + cantidad, 0);
   const itemsCarrito = Object.keys(carrito).map((productoId) => ({
@@ -159,22 +207,17 @@ export default function App() {
   // Sesión
   // ---------------------------------------------------------------------
 
-  // No se guarda la sesión: al cerrar la app hay que iniciar de nuevo
-  // LoginScreen envía la cuenta que coincidió con el correo y la clave escritos
+  // LoginScreen ya validó la cuenta con el servidor y envía el usuario.
+  // La sesión queda guardada (sesion.js): al volver a abrir la app se recupera.
   const iniciarSesion = (cuenta) => {
-    setUsuario({ id: cuenta.id, nombre: cuenta.nombre, rol: cuenta.rol });
-    setPantallaActual(cuenta.rol === 'admin' ? 'inicio' : 'catalogo');
+    entrar(cuenta);
+    cargarDatos();
   };
 
-  const cerrarSesion = () => {
-    setUsuario(null);
-    setCarrito({});
-    setNota('');
-    setEditandoId(null);
-    setMensaje('');
-    setErrorSolicitud('');
-    setErrorAdmin(null);
-    setPantallaActual('catalogo');
+  // Borra el token (y da de baja el aviso push) y vuelve al login
+  const cerrarSesion = async () => {
+    limpiarEstado();
+    await sesion.cerrarSesion();
   };
 
   // ---------------------------------------------------------------------
@@ -254,7 +297,7 @@ export default function App() {
 
     setGuardando(true);
     try {
-      const { codigo } = await baseDatos.crearSolicitud({ cliente: usuario.id, items: itemsCarrito, nota: nota.trim() });
+      const { codigo } = await tienda.crearSolicitud({ items: itemsCarrito, nota: nota.trim() });
       setCarrito({});
       setNota('');
       setErrorSolicitud('');
@@ -271,7 +314,7 @@ export default function App() {
 
   // Carga una solicitud Pendiente en el carrito para modificarla
   const iniciarEdicion = (solicitud) => {
-    if (!usuario || solicitud.cliente !== usuario.id || solicitud.estado !== ESTADOS.PENDIENTE) return;
+    if (!usuario || solicitud.cliente !== usuario.clienteId || solicitud.estado !== ESTADOS.PENDIENTE) return;
     const nuevoCarrito = {};
     solicitud.items.forEach((i) => {
       nuevoCarrito[i.productoId] = i.cantidad;
@@ -293,7 +336,7 @@ export default function App() {
 
     setGuardando(true);
     try {
-      await baseDatos.editarSolicitud({ id: editandoId, cliente: usuario.id, items: itemsCarrito, nota: nota.trim() });
+      await tienda.editarSolicitud({ id: editandoId, items: itemsCarrito, nota: nota.trim() });
       vaciarCarrito();
       setMensaje('Cambios guardados');
       await recargar();
@@ -311,17 +354,18 @@ export default function App() {
     setPantallaActual('misSolicitudes');
   };
 
-  // El cliente elimina una solicitud Pendiente suya (la pantalla pide confirmación antes)
-  const eliminarMiSolicitud = async (solicitud) => {
+  // El cliente cancela una solicitud suya mientras está Pendiente o En preparación
+  // (la pantalla pide confirmación antes). El servidor devuelve el stock.
+  const cancelarMiSolicitud = async (solicitud) => {
     if (!usuario || guardando) return;
-    if (solicitud.cliente !== usuario.id || solicitud.estado !== ESTADOS.PENDIENTE) return;
+    if (solicitud.cliente !== usuario.clienteId || !CANCELABLES_CLIENTE.includes(solicitud.estado)) return;
 
     setGuardando(true);
     try {
-      await baseDatos.eliminarSolicitud({ id: solicitud.id, cliente: usuario.id });
+      await tienda.cancelarSolicitud(solicitud.id);
       // Si justo la estaba editando, limpiamos el carrito
       if (editandoId === solicitud.id) vaciarCarrito();
-      setMensaje('Solicitud eliminada');
+      setMensaje('Solicitud cancelada');
       await recargar();
     } catch (e) {
       setMensaje(mensajeDeError(e));
@@ -358,37 +402,46 @@ export default function App() {
     // Entregada se hace con el código, no con este botón
     if (!hacia || hacia === ESTADOS.ENTREGADA) return Promise.resolve(false);
     return accionAdmin(solicitud, () =>
-      baseDatos.avanzarEstado({ id: solicitud.id, desde: solicitud.estado, hacia })
+      tienda.avanzarEstado({ id: solicitud.id, hacia })
     );
   };
 
   // Cancela una solicitud activa y devuelve su stock (la fila queda como historial)
   const cancelarSolicitudAdmin = (solicitud) => {
     if (!ESTADOS_ACTIVOS.includes(solicitud.estado)) return Promise.resolve(false);
-    return accionAdmin(solicitud, () => baseDatos.cancelarSolicitud(solicitud.id), 'Solicitud cancelada');
+    return accionAdmin(solicitud, () => tienda.cancelarSolicitud(solicitud.id), 'Solicitud cancelada');
   };
 
-  // Entrega solo si está Lista para retirar y el código escrito tiene 4 dígitos
-  const entregarSolicitud = (solicitud, codigo) => {
+  // Entrega solo si está Lista para retirar y el código escrito tiene 4 dígitos.
+  // El servidor valida el código (el admin no lo ve) y registra la forma de pago.
+  const entregarSolicitud = (solicitud, codigo, formaPago) => {
     if (solicitud.estado !== ESTADOS.LISTA) return Promise.resolve(false);
     if (!/^\d{4}$/.test(codigo)) {
       setErrorAdmin({ solicitudId: solicitud.id, texto: 'Escribe el código de 4 dígitos' });
       return Promise.resolve(false);
     }
-    return accionAdmin(solicitud, () => baseDatos.entregarSolicitud({ id: solicitud.id, codigo }), 'Solicitud entregada');
+    return accionAdmin(
+      solicitud,
+      () => tienda.entregarSolicitud({ id: solicitud.id, codigo, formaPago }),
+      'Solicitud entregada'
+    );
   };
 
   // ---------------------------------------------------------------------
   // Inventario (admin)
   // ---------------------------------------------------------------------
 
-  // Guarda un cambio de inventario y recarga; si falla, avisa con el banner
+  // Guarda un cambio de inventario y recarga; si falla, avisa con el banner.
+  // Devuelve true si se guardó.
   const escribirInventario = async (accion) => {
     try {
       await accion();
       await recargar();
+      return true;
     } catch (e) {
       setMensaje(mensajeDeError(e));
+      recargar().catch(() => {}); // Muestra el stock real aunque la acción falló
+      return false;
     }
   };
 
@@ -398,32 +451,44 @@ export default function App() {
    * "ubicacion" son las coordenadas del depósito (o null si no se registró).
    */
   const agregarProducto = (nombre, precio, stock, imagen, ubicacion) =>
-    escribirInventario(() => baseDatos.agregarProducto({ nombre, precio, stock, imagen, ubicacion }));
+    escribirInventario(async () => {
+      const { imagenSubida } = await tienda.agregarProducto({ nombre, precio, stock, imagen, ubicacion });
+      if (imagen && !imagenSubida) setMensaje('Producto creado, pero no se pudo subir la foto');
+    });
 
   // Repone stock: suma 1 unidad al producto seleccionado
-  const sumarStock = (producto) => escribirInventario(() => baseDatos.cambiarStock(producto.id, 1));
+  const sumarStock = (producto) => escribirInventario(() => tienda.cambiarStock(producto.id, 1));
 
   // Resta 1 unidad (por ejemplo, un producto roto o vencido). Nunca baja de 0.
-  const restarStock = (producto) => escribirInventario(() => baseDatos.cambiarStock(producto.id, -1));
+  const restarStock = (producto) => escribirInventario(() => tienda.cambiarStock(producto.id, -1));
 
   // Reemplaza el stock por un valor exacto (resultado de un conteo físico)
   const ajustarStock = (productoId, nuevoStock) =>
-    escribirInventario(() => baseDatos.fijarStock(productoId, nuevoStock));
+    escribirInventario(() => tienda.fijarStock(productoId, nuevoStock));
 
   // ---------------------------------------------------------------------
   // Pantallas
   // ---------------------------------------------------------------------
 
-  // Mientras se abre la base de datos (o si falla) no se muestra nada más
-  if (cargando || errorBaseDatos) {
+  // Mientras se conecta con el servidor (o si falla) no se muestra nada más
+  if (cargando || errorCarga) {
     return (
       <View style={styles.pantallas}>
         <View style={styles.centrado}>
           <EstadoVacio
-            titulo={cargando ? 'Cargando…' : errorBaseDatos}
-            detalle={cargando ? 'Preparando la tienda' : 'Cierra y abre la app, o intenta de nuevo.'}
+            titulo={cargando ? 'Cargando…' : errorCarga}
+            detalle={
+              cargando
+                ? 'Conectando con la tienda. La primera vez puede tardar hasta un minuto.'
+                : 'Revisa tu conexión e intenta de nuevo.'
+            }
           >
-            {errorBaseDatos ? <Boton texto="Reintentar" onPress={iniciarBaseDatos} /> : null}
+            {errorCarga ? (
+              <View style={styles.accionesError}>
+                <Boton texto="Reintentar" onPress={usuario ? cargarDatos : iniciarApp} />
+                {usuario ? <Boton texto="Salir" variante="secundario" onPress={cerrarSesion} /> : null}
+              </View>
+            ) : null}
           </EstadoVacio>
         </View>
         <StatusBar style="auto" />
@@ -432,11 +497,11 @@ export default function App() {
   }
 
   // Si no ha iniciado sesión, solo se muestra el login.
-  // onLogin recibe la cuenta que coincidió con el correo y la clave escritos.
+  // onLogin recibe el usuario que devolvió el servidor.
   if (!usuario) {
     return (
       <View style={styles.pantallas}>
-        <LoginScreen onLogin={iniciarSesion} />
+        <LoginScreen onLogin={iniciarSesion} aviso={avisoLogin} />
         <StatusBar style="auto" />
       </View>
     );
@@ -487,6 +552,8 @@ export default function App() {
           onSumarStock={sumarStock}
           onRestarStock={restarStock}
           onAjustarStock={ajustarStock}
+          mensaje={mensaje}
+          onCerrarMensaje={() => setMensaje('')}
         />
       );
     } else if (pantallaActual === 'avisos') {
@@ -520,7 +587,7 @@ export default function App() {
       <SolicitudesLocales
         solicitudes={misSolicitudes}
         onEditar={iniciarEdicion}
-        onEliminar={eliminarMiSolicitud}
+        onCancelar={cancelarMiSolicitud}
         mensaje={mensaje}
         onCerrarMensaje={() => setMensaje('')}
         guardando={guardando}
@@ -541,14 +608,12 @@ export default function App() {
 
   return (
     <View style={styles.pantallas}>
-      {/* Barra superior: nombre de la tienda + aviso de web + cerrar sesión */}
+      {/* Barra superior: nombre de la tienda + cuenta + cerrar sesión */}
       <View style={styles.barraSuperior}>
         <Text style={styles.marca} accessibilityRole="header">
           MANO DURA
         </Text>
         <View style={styles.accionesBarra}>
-          {/* En web los datos viven en memoria: avisamos que no se guardan */}
-          {Platform.OS === 'web' ? <Etiqueta tono="aviso" texto="Web: no se guarda" /> : null}
           <Boton
             texto="Cuenta"
             variante="fantasma"
@@ -578,6 +643,9 @@ const styles = StyleSheet.create({
   centrado: {
     flex: 1,
     justifyContent: 'center',
+  },
+  accionesError: {
+    gap: ESPACIO.sm,
   },
   barraSuperior: {
     flexDirection: 'row',

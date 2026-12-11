@@ -1,0 +1,114 @@
+import { alSesionExpirada, errorDesdeRespuesta, fijarToken, obtenerToken, pedir, URL_SERVIDOR, urlAbsoluta } from './api';
+import { ErrorNegocio } from './errores';
+
+function respuestaJson(status, cuerpo) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => cuerpo,
+  };
+}
+
+describe('api', () => {
+  beforeEach(() => {
+    fijarToken(null);
+    global.fetch = jest.fn();
+  });
+
+  it('usa el servidor desplegado por defecto', () => {
+    expect(URL_SERVIDOR).toBe('https://mano-dura-api.onrender.com');
+  });
+
+  it('envía JSON con el token Bearer y devuelve el cuerpo', async () => {
+    fijarToken('abc');
+    global.fetch.mockResolvedValue(respuestaJson(200, { productos: [] }));
+
+    await expect(pedir('/productos', { metodo: 'POST', cuerpo: { a: 1 } })).resolves.toEqual({ productos: [] });
+
+    const [url, opciones] = global.fetch.mock.calls[0];
+    expect(url).toBe('https://mano-dura-api.onrender.com/api/v1/productos');
+    expect(opciones.method).toBe('POST');
+    expect(opciones.headers.Authorization).toBe('Bearer abc');
+    expect(opciones.headers['Content-Type']).toBe('application/json');
+    expect(opciones.body).toBe('{"a":1}');
+  });
+
+  it('no envía el token en rutas públicas', async () => {
+    fijarToken('abc');
+    global.fetch.mockResolvedValue(respuestaJson(200, {}));
+    await pedir('/auth/login', { metodo: 'POST', cuerpo: {}, autenticado: false });
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBeUndefined();
+  });
+
+  it('convierte el error del servidor en ErrorNegocio con código, mensaje y detalles', async () => {
+    global.fetch.mockResolvedValue(
+      respuestaJson(409, {
+        error: { codigo: 'STOCK_INSUFICIENTE', mensaje: 'No hay stock suficiente de "Pan".', detalles: { productoId: 3 } },
+      })
+    );
+
+    const error = await pedir('/reservas', { metodo: 'POST', cuerpo: {} }).catch((e) => e);
+    expect(error).toBeInstanceOf(ErrorNegocio);
+    expect(error.codigo).toBe('STOCK_INSUFICIENTE');
+    expect(error.message).toBe('No hay stock suficiente de "Pan".');
+    expect(error.status).toBe(409);
+    expect(error.detalles).toEqual({ productoId: 3 });
+  });
+
+  it('usa un mensaje genérico si la respuesta no trae el formato esperado', () => {
+    const error = errorDesdeRespuesta(502, null);
+    expect(error.codigo).toBe('ERROR_SERVIDOR');
+    expect(error.message).toContain('HTTP 502');
+  });
+
+  it('traduce la falta de red a SIN_CONEXION', async () => {
+    global.fetch.mockRejectedValue(new TypeError('Network request failed'));
+    await expect(pedir('/productos')).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
+  });
+
+  it('traduce la espera cortada a TIEMPO_AGOTADO', async () => {
+    const abortado = new Error('aborted');
+    abortado.name = 'AbortError';
+    global.fetch.mockRejectedValue(abortado);
+    await expect(pedir('/productos')).rejects.toMatchObject({ codigo: 'TIEMPO_AGOTADO' });
+  });
+
+  it('con 401 y sesión abierta borra el token y avisa que la sesión expiró', async () => {
+    const aviso = jest.fn();
+    const quitar = alSesionExpirada(aviso);
+    fijarToken('vencido');
+    global.fetch.mockResolvedValue(
+      respuestaJson(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'El token no es válido o expiró.' } })
+    );
+
+    await expect(pedir('/reservas')).rejects.toMatchObject({ codigo: 'SESION_EXPIRADA' });
+    expect(obtenerToken()).toBeNull();
+    expect(aviso).toHaveBeenCalledTimes(1);
+    quitar();
+  });
+
+  it('con 401 sin sesión (login fallido) devuelve el error del servidor', async () => {
+    const aviso = jest.fn();
+    const quitar = alSesionExpirada(aviso);
+    global.fetch.mockResolvedValue(
+      respuestaJson(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'Correo o clave incorrectos.' } })
+    );
+
+    await expect(pedir('/auth/login', { metodo: 'POST', cuerpo: {}, autenticado: false })).rejects.toMatchObject({
+      codigo: 'NO_AUTENTICADO',
+    });
+    expect(aviso).not.toHaveBeenCalled();
+    quitar();
+  });
+
+  it('acepta respuestas 204 sin cuerpo', async () => {
+    global.fetch.mockResolvedValue({ ok: true, status: 204, json: async () => { throw new Error('sin cuerpo'); } });
+    await expect(pedir('/push-tokens', { metodo: 'DELETE', cuerpo: { token: 'x' } })).resolves.toBeNull();
+  });
+
+  it('arma URLs absolutas para las imágenes', () => {
+    expect(urlAbsoluta('/api/v1/archivos/7')).toBe('https://mano-dura-api.onrender.com/api/v1/archivos/7');
+    expect(urlAbsoluta('https://cdn.ejemplo.com/a.png')).toBe('https://cdn.ejemplo.com/a.png');
+    expect(urlAbsoluta(null)).toBeNull();
+  });
+});

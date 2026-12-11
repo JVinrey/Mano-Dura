@@ -56,6 +56,36 @@ export function urlAbsoluta(ruta) {
 }
 
 /**
+ * Encabezado para leer archivos privados (comprobantes) con la sesión actual.
+ * En Android/iOS se usa en <Image source={{ uri, headers }} />.
+ */
+export function encabezadosArchivo() {
+  return tokenActual ? { Authorization: `Bearer ${tokenActual}` } : {};
+}
+
+/**
+ * Pide un archivo privado del servidor (URL absoluta) con el token.
+ * metodo 'HEAD' solo trae el tipo (Content-Type) sin descargarlo.
+ * Devuelve { tipo, blob } (blob = null con HEAD). Lanza ErrorNegocio si falla.
+ */
+export async function pedirArchivo(url, { metodo = 'GET' } = {}) {
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
+  try {
+    const respuesta = await fetch(url, { method: metodo, headers: encabezadosArchivo(), signal: control.signal });
+    if (!respuesta.ok) throw errorDesdeRespuesta(respuesta.status, null);
+    const tipo = (respuesta.headers?.get?.('content-type') || '').split(';')[0].trim().toLowerCase();
+    const blob = metodo === 'HEAD' ? null : await respuesta.blob();
+    return { tipo: tipo || blob?.type || '', blob };
+  } catch (e) {
+    if (e instanceof ErrorNegocio) throw e;
+    throw new ErrorNegocio('SIN_CONEXION', 'No se pudo cargar el archivo');
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+/**
  * Traduce una respuesta con error del servidor a un ErrorNegocio.
  * El backend responde { error: { codigo, mensaje, detalles } }.
  */

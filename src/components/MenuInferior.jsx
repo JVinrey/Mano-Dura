@@ -15,9 +15,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COLORES, LINEA, RADIO } from '../theme';
+import { COLORES, LINEA, MENU_MAXIMO_NORMAL, RADIO, TIPO } from '../theme';
 
 export default function MenuInferior({ opciones, actual, onCambiar }) {
+  // Con 6 pestañas (administrador) el texto y el icono se achican para que entren en ~360 dp
+  const compacto = opciones.length > MENU_MAXIMO_NORMAL;
   return (
     <View style={styles.barraMenu} accessibilityRole="tablist">
       {/* map recorre las opciones y crea un botón por cada una */}
@@ -35,10 +37,10 @@ export default function MenuInferior({ opciones, actual, onCambiar }) {
             accessibilityState={{ selected: activo }}
             accessibilityLabel={contador ? `${opcion.texto}, ${contador}` : opcion.texto}
           >
-            <View style={styles.zonaIcono}>
+            <View style={[styles.zonaIcono, compacto && styles.zonaIconoCompacta]}>
               <Ionicons
                 name={activo ? opcion.icono : `${opcion.icono}-outline`}
-                size={22}
+                size={compacto ? 20 : 22}
                 color={activo ? COLORES.texto : COLORES.textoSuave}
               />
               {/* Globo negro en la esquina del icono (99+ si son muchas) */}
@@ -49,8 +51,10 @@ export default function MenuInferior({ opciones, actual, onCambiar }) {
               ) : null}
             </View>
             <Text
-              style={[styles.texto, activo && styles.textoActivo]}
+              style={[styles.texto, compacto && styles.textoCompacto, activo && styles.textoActivo]}
               numberOfLines={1} // Nunca ocupa dos líneas en celulares angostos
+              adjustsFontSizeToFit // Si aun así no entra, achica un poco la letra (Android/iOS)
+              minimumFontScale={0.85}
             >
               {opcion.texto}
             </Text>
@@ -67,7 +71,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORES.superficie,
     borderTopWidth: LINEA,
     borderTopColor: COLORES.borde,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     paddingTop: 10,
     paddingBottom: 24, // Espacio para la barra de gestos del celular
   },
@@ -85,11 +89,15 @@ const styles = StyleSheet.create({
     // El globo se posiciona respecto de esta zona
     paddingHorizontal: 6,
   },
+  zonaIconoCompacta: {
+    paddingHorizontal: 4,
+  },
   texto: {
+    ...TIPO.menu,
     maxWidth: '100%',
-    fontSize: 11,
-    fontWeight: '500',
-    color: COLORES.textoSuave,
+  },
+  textoCompacto: {
+    ...TIPO.menuCompacto,
   },
   textoActivo: {
     color: COLORES.texto,

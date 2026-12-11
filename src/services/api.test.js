@@ -1,4 +1,14 @@
-import { alSesionExpirada, errorDesdeRespuesta, fijarToken, obtenerToken, pedir, URL_SERVIDOR, urlAbsoluta } from './api';
+import {
+  alSesionExpirada,
+  encabezadosArchivo,
+  errorDesdeRespuesta,
+  fijarToken,
+  obtenerToken,
+  pedir,
+  pedirArchivo,
+  URL_SERVIDOR,
+  urlAbsoluta,
+} from './api';
 import { ErrorNegocio } from './errores';
 
 function respuestaJson(status, cuerpo) {
@@ -110,5 +120,27 @@ describe('api', () => {
     expect(urlAbsoluta('/api/v1/archivos/7')).toBe('https://mano-dura-api.onrender.com/api/v1/archivos/7');
     expect(urlAbsoluta('https://cdn.ejemplo.com/a.png')).toBe('https://cdn.ejemplo.com/a.png');
     expect(urlAbsoluta(null)).toBeNull();
+  });
+
+  it('pide archivos privados con el token y devuelve su tipo', async () => {
+    fijarToken('abc');
+    expect(encabezadosArchivo()).toEqual({ Authorization: 'Bearer abc' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => 'application/pdf; charset=binary' },
+      blob: async () => ({ type: 'application/pdf' }),
+    });
+    await expect(pedirArchivo('https://x/api/v1/archivos/9', { metodo: 'HEAD' })).resolves.toEqual({
+      tipo: 'application/pdf',
+      blob: null,
+    });
+    expect(global.fetch.mock.calls[0][1]).toMatchObject({ method: 'HEAD', headers: { Authorization: 'Bearer abc' } });
+  });
+
+  it('un archivo inaccesible lanza ErrorNegocio', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 404, headers: { get: () => '' } });
+    await expect(pedirArchivo('https://x/api/v1/archivos/9')).rejects.toBeInstanceOf(ErrorNegocio);
+    fijarToken(null);
   });
 });

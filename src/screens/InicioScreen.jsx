@@ -4,12 +4,15 @@
  * Props:
  * - solicitudes: todas las solicitudes (viene del estado de App.js)
  * - productos: todos los productos (para avisar los de stock bajo)
+ * - comprobantesPorAprobar: cantidad de comprobantes de pago que esperan revisión
+ * - onVerComprobantes: abre la pestaña Clientes en el chip "Comprobantes"
  *
  * Muestra cuántas solicitudes están En preparación, Listas para retirar y
- * Entregadas hoy, más la lista de productos por reponer.
+ * Entregadas hoy, los comprobantes por aprobar y la lista de productos por reponer.
  */
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import Boton from '../components/ui/Boton';
 import Encabezado from '../components/ui/Encabezado';
 import Etiqueta from '../components/ui/Etiqueta';
 import Tarjeta from '../components/ui/Tarjeta';
@@ -17,7 +20,7 @@ import { COLORES, ESPACIO, LINEA, TIPO } from '../theme';
 import { ESTADOS, esHoy } from '../utils/solicitudes';
 import { describirStock, esStockBajo } from '../utils/stock';
 
-export default function InicioScreen({ solicitudes, productos }) {
+export default function InicioScreen({ solicitudes, productos, comprobantesPorAprobar = 0, onVerComprobantes }) {
   // filter devuelve solo las solicitudes que cumplen la condición; length las cuenta
   const enPreparacion = solicitudes.filter((s) => s.estado === ESTADOS.EN_PREPARACION).length;
   const listas = solicitudes.filter((s) => s.estado === ESTADOS.LISTA).length;
@@ -55,6 +58,20 @@ export default function InicioScreen({ solicitudes, productos }) {
             </View>
           </View>
         ))}
+      </Tarjeta>
+
+      {/* Comprobantes de pago que esperan aprobación */}
+      <Tarjeta style={styles.filaComprobantes}>
+        <Text
+          style={[styles.valorComprobantes, comprobantesPorAprobar === 0 && styles.valorCero]}
+          accessibilityLabel={`Comprobantes por aprobar: ${comprobantesPorAprobar}`}
+        >
+          {comprobantesPorAprobar}
+        </Text>
+        <Text style={styles.nombreComprobantes}>Comprobantes por aprobar</Text>
+        {comprobantesPorAprobar > 0 && onVerComprobantes ? (
+          <Boton texto="Revisar" compacto onPress={onVerComprobantes} accessibilityLabel="Revisar comprobantes por aprobar" />
+        ) : null}
       </Tarjeta>
 
       <View style={styles.tituloLista}>
@@ -112,6 +129,23 @@ const styles = StyleSheet.create({
   },
   valorDato: {
     ...TIPO.numeroGrande,
+  },
+  filaComprobantes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ESPACIO.md,
+    marginBottom: ESPACIO.xl,
+  },
+  valorComprobantes: {
+    ...TIPO.numeroGrande,
+    fontSize: 28,
+  },
+  valorCero: {
+    color: COLORES.textoSuave,
+  },
+  nombreComprobantes: {
+    ...TIPO.caption,
+    flex: 1,
   },
   tituloLista: {
     marginBottom: ESPACIO.md,

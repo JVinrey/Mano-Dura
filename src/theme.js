@@ -54,6 +54,10 @@ export const TIPO = {
     textTransform: 'uppercase',
     color: COLORES.textoSuave,
   },
+  // Rótulos del menú inferior. "Compacto" se usa cuando hay más de 5 pestañas
+  // (el administrador tiene 6): así entran en un celular de ~360 dp de ancho.
+  menu: { fontSize: 11, fontWeight: '500', color: COLORES.textoSuave },
+  menuCompacto: { fontSize: 10, fontWeight: '500', color: COLORES.textoSuave },
   numeroGrande: {
     fontSize: 40,
     fontWeight: '700',
@@ -62,6 +66,9 @@ export const TIPO = {
     fontVariant: ['tabular-nums'],
   },
 };
+
+// Más pestañas que esto en el menú inferior = rótulos compactos
+export const MENU_MAXIMO_NORMAL = 5;
 
 // Con esta cantidad de unidades (o menos) un producto se considera "stock bajo"
 export const STOCK_BAJO = 3;

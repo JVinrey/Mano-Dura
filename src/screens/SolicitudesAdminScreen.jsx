@@ -8,7 +8,8 @@
  * - mensaje / onCerrarMensaje: aviso de la última acción
  * - onAvanzar: función (solicitud) que pasa al siguiente estado
  * - onCancelar: función (solicitud) que cancela y devuelve el stock
- * - onEntregar: función (solicitud, codigo, formaPago) que entrega si el código coincide
+ * - onEntregar: función (solicitud, codigo, formaPago, montoPagado) que entrega si el código
+ *   coincide; montoPagado es el texto escrito (solo con forma de pago "parcial")
  *
  * Ciclo: Pendiente -> En preparación -> Lista para retirar -> Entregada.
  * Entregada, Cancelada y Vencida son finales: no tienen acciones.
@@ -38,11 +39,13 @@ import {
   totalSolicitud,
 } from '../utils/solicitudes';
 
-// Formas de pago al entregar (el servidor las exige; "parcial" no se ofrece aún)
+// Formas de pago al entregar (el servidor las exige).
+// "Parcial": paga una parte (montoPagado) y el resto queda como deuda.
 const FORMAS_PAGO = [
   { clave: 'efectivo', texto: 'Efectivo' },
   { clave: 'transferencia', texto: 'Transferencia' },
   { clave: 'credito', texto: 'Crédito' },
+  { clave: 'parcial', texto: 'Parcial' },
 ];
 const FORMA_PAGO_INICIAL = 'efectivo';
 
@@ -67,6 +70,8 @@ export default function SolicitudesAdminScreen({
   const [codigos, setCodigos] = useState({});
   // Forma de pago elegida para cada solicitud: { solicitudId: 'efectivo' }
   const [formasPago, setFormasPago] = useState({});
+  // Monto pagado escrito para cada solicitud con pago parcial: { solicitudId: '2.50' }
+  const [montosPagados, setMontosPagados] = useState({});
 
   const contar = (estado) => solicitudes.filter((s) => s.estado === estado).length;
 
@@ -98,8 +103,16 @@ export default function SolicitudesAdminScreen({
 
   const entregar = async (solicitud) => {
     const formaPago = formasPago[solicitud.id] || FORMA_PAGO_INICIAL;
-    const entregada = await onEntregar(solicitud, codigos[solicitud.id] || '', formaPago);
-    if (entregada) setCodigos({ ...codigos, [solicitud.id]: '' });
+    const entregada = await onEntregar(
+      solicitud,
+      codigos[solicitud.id] || '',
+      formaPago,
+      montosPagados[solicitud.id] || ''
+    );
+    if (entregada) {
+      setCodigos({ ...codigos, [solicitud.id]: '' });
+      setMontosPagados({ ...montosPagados, [solicitud.id]: '' });
+    }
   };
 
   if (vista === 'volumen') {
@@ -210,6 +223,16 @@ export default function SolicitudesAdminScreen({
                     seleccionada={formasPago[item.id] || FORMA_PAGO_INICIAL}
                     onCambiar={(clave) => setFormasPago({ ...formasPago, [item.id]: clave })}
                   />
+                  {formasPago[item.id] === 'parcial' ? (
+                    <CampoTexto
+                      etiqueta={`Monto pagado (menor que ${formatearPrecio(totalSolicitud(item))})`}
+                      placeholder="0.00"
+                      value={montosPagados[item.id] || ''}
+                      onChangeText={(texto) => setMontosPagados({ ...montosPagados, [item.id]: texto })}
+                      keyboardType="decimal-pad"
+                      estilo={styles.campoCodigo}
+                    />
+                  ) : null}
                 </View>
               )}
 

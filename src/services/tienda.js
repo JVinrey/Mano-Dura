@@ -1,5 +1,6 @@
 /**
- * tienda.js — Productos, inventario y solicitudes, guardados en el servidor.
+ * tienda.js — Productos, inventario, solicitudes, clientes, cuentas y comprobantes,
+ * guardados en el servidor.
  *
  * El servidor es la ÚNICA fuente de verdad. App.js llama a estas funciones y
  * después vuelve a leer productos y solicitudes (recargar). Las reglas de
@@ -11,7 +12,15 @@
 import { Platform } from 'react-native';
 
 import { pedir } from './api';
-import { itemsParaServidor, productoDesdeServidor, solicitudDesdeServidor } from './mapeos';
+import {
+  clienteDesdeServidor,
+  cuentaDesdeServidor,
+  itemsParaServidor,
+  movimientoDesdeServidor,
+  pagoDesdeServidor,
+  productoDesdeServidor,
+  solicitudDesdeServidor,
+} from './mapeos';
 
 // Forma de pago por defecto al entregar (el backend la exige)
 export const FORMA_PAGO_POR_DEFECTO = 'efectivo';
@@ -33,18 +42,26 @@ export function tipoDeImagen(uri) {
   return 'image/jpeg';
 }
 
+/**
+ * Agrega un archivo al FormData en el campo "archivo".
+ * - Web: la URI es blob:/data:; se usa el File del selector o se convierte a Blob.
+ * - Android/iOS: se envía { uri, name, type } y fetch lee el archivo del celular.
+ */
+async function adjuntarArchivo(formulario, { uri, nombre, tipo = null, archivoWeb = null }) {
+  if (Platform.OS === 'web') {
+    const blob = archivoWeb || (await (await fetch(uri)).blob());
+    formulario.append('archivo', blob, nombre);
+    return;
+  }
+  const tipoFinal = tipo || tipoDeImagen(uri);
+  const extension = (tipoFinal.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  formulario.append('archivo', { uri, name: `${nombre}.${extension}`, type: tipoFinal });
+}
+
 // Sube la foto del producto (multipart, campo "archivo")
 async function subirImagenProducto(id, uri) {
   const formulario = new FormData();
-  if (Platform.OS === 'web') {
-    // En web la URI es blob:/data:, se convierte a Blob antes de enviarla
-    const blob = await (await fetch(uri)).blob();
-    formulario.append('archivo', blob, `producto-${id}`);
-  } else {
-    const tipo = tipoDeImagen(uri);
-    const extension = tipo.split('/')[1].replace('jpeg', 'jpg');
-    formulario.append('archivo', { uri, name: `producto-${id}.${extension}`, type: tipo });
-  }
+  await adjuntarArchivo(formulario, { uri, nombre: `producto-${id}` });
   await pedir(`/productos/${id}/imagen`, { metodo: 'POST', formulario });
 }
 
@@ -135,7 +152,99 @@ export async function avanzarEstado({ id, hacia }) {
   await pedir(`/reservas/${id}/avanzar`, { metodo: 'POST', cuerpo: { estado: hacia } });
 }
 
-// Admin: entrega con el código que dicta el cliente
-export async function entregarSolicitud({ id, codigo, formaPago = FORMA_PAGO_POR_DEFECTO }) {
-  await pedir(`/reservas/${id}/entregar`, { metodo: 'POST', cuerpo: { codigo, formaPago } });
+// Admin: entrega con el código que dicta el cliente.
+// Con formaPago 'parcial' se envía también montoPagado (0 < monto < total).
+export async function entregarSolicitud({ id, codigo, formaPago = FORMA_PAGO_POR_DEFECTO, montoPagado = null }) {
+  const cuerpo = { codigo, formaPago };
+  if (formaPago === 'parcial') cuerpo.montoPagado = montoPagado;
+  await pedir(`/reservas/${id}/entregar`, { metodo: 'POST', cuerpo });
+}
+
+// ---------------------------------------------------------------------------
+// Cuenta del cliente (deuda y movimientos)
+// ---------------------------------------------------------------------------
+
+// Cliente: su deuda, su límite y su historial (el más reciente primero)
+export async function obtenerMiCuenta() {
+  return cuentaDesdeServidor(await pedir('/cuenta'));
+}
+
+// ---------------------------------------------------------------------------
+// Pagos (comprobantes)
+// ---------------------------------------------------------------------------
+
+// Cliente: los suyos. Admin: todos.
+export async function listarPagos() {
+  const { pagos } = await pedir('/pagos');
+  return pagos.map(pagoDesdeServidor);
+}
+
+/**
+ * Cliente: sube la captura del comprobante con el monto pagado.
+ * imagen: { uri, tipo, archivoWeb } (lo que devuelve el selector de imágenes).
+ * La deuda no cambia hasta que el administrador lo aprueba.
+ */
+export async function subirComprobante({ imagen, monto, nota = '' }) {
+  const formulario = new FormData();
+  await adjuntarArchivo(formulario, {
+    uri: imagen.uri,
+    nombre: 'comprobante',
+    tipo: imagen.tipo,
+    archivoWeb: imagen.archivoWeb,
+  });
+  formulario.append('monto', String(monto));
+  if (nota) formulario.append('nota', nota);
+  const { pago } = await pedir('/pagos', { metodo: 'POST', formulario });
+  return pagoDesdeServidor(pago);
+}
+
+// Admin: aprueba el comprobante (se registra el pago y baja la deuda)
+export async function aprobarPago(id) {
+  await pedir(`/pagos/${id}/aprobar`, { metodo: 'POST' });
+}
+
+// Admin: rechaza el comprobante con un motivo (no cambia la deuda)
+export async function rechazarPago(id, motivo) {
+  await pedir(`/pagos/${id}/rechazar`, { metodo: 'POST', cuerpo: { motivo } });
+}
+
+// ---------------------------------------------------------------------------
+// Clientes (solo administrador)
+// ---------------------------------------------------------------------------
+
+// Todos los clientes con su deuda calculada
+export async function listarClientes() {
+  const { clientes } = await pedir('/clientes');
+  return clientes.map(clienteDesdeServidor);
+}
+
+// Cliente de mostrador (sin cuenta en la app). Devuelve el cliente creado.
+export async function registrarCliente({ nombre, telefono }) {
+  const { cliente } = await pedir('/clientes', { metodo: 'POST', cuerpo: { nombre, telefono } });
+  return clienteDesdeServidor(cliente);
+}
+
+// Detalle con su historial de movimientos
+export async function obtenerCliente(id) {
+  const { cliente } = await pedir(`/clientes/${id}`);
+  return clienteDesdeServidor(cliente);
+}
+
+// null vuelve al límite por defecto de la tienda
+export async function cambiarLimiteCredito(id, limiteCredito) {
+  await pedir(`/clientes/${id}/limite-credito`, { metodo: 'PATCH', cuerpo: { limiteCredito } });
+}
+
+// Cargo directo (venta fiada en mostrador)
+export async function anotarCargo(id, { monto, descripcion = '' }) {
+  const cuerpo = { monto };
+  if (descripcion) cuerpo.descripcion = descripcion;
+  const { movimiento } = await pedir(`/clientes/${id}/cargos`, { metodo: 'POST', cuerpo });
+  return movimientoDesdeServidor(movimiento);
+}
+
+// Corrección con signo (+ sube la deuda, − la baja); la descripción es obligatoria
+export async function registrarAjuste(id, { monto, descripcion }) {
+  const { movimiento } = await pedir(`/clientes/${id}/ajustes`, { metodo: 'POST', cuerpo: { monto, descripcion } });
+  return movimientoDesdeServidor(movimiento);
 }

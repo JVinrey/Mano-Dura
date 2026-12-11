@@ -13,23 +13,27 @@
  * Flujo de cada escritura:
  *   pantalla -> función de App -> validar -> tienda (servidor) -> recargar() -> props
  *
- * Hay dos roles: 'cliente' (catálogo, carrito, mis solicitudes) y 'admin'
- * (inicio, solicitudes, inventario, avisos). Cada uno ve su propio menú.
+ * Hay dos roles: 'cliente' (catálogo, carrito, mis solicitudes, mi cuenta) y
+ * 'admin' (inicio, solicitudes, inventario, clientes, avisos, API). Cada uno ve
+ * su propio menú. Los datos de la versión 2 (cuenta, clientes, comprobantes) se
+ * cargan solo para el rol que los usa.
  */
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import MenuInferior from './src/components/MenuInferior';
 import Boton from './src/components/ui/Boton';
 import EstadoVacio from './src/components/ui/EstadoVacio';
 import CarritoScreen from './src/screens/CarritoScreen';
+import ClientesAdminScreen from './src/screens/ClientesAdminScreen';
 import CuentaScreen from './src/screens/CuentaScreen';
 import CatalogoScreen from './src/screens/CatalogoScreen';
 import InicioScreen from './src/screens/InicioScreen';
 import InventarioScreen from './src/screens/InventarioScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import MiCuentaScreen from './src/screens/MiCuentaScreen';
 import NotificacionesPush from './src/screens/NotificacionesPush';
 import PublicacionesAPI from './src/screens/PublicacionesAPI';
 import SolicitudesAdminScreen from './src/screens/SolicitudesAdminScreen';
@@ -40,7 +44,8 @@ import { ES_WEB, notificarSolicitudRegistrada } from './src/services/notificacio
 import * as sesion from './src/services/sesion';
 import * as tienda from './src/services/tienda';
 import { COLORES, ESPACIO, LINEA } from './src/theme';
-import { ESTADOS, ESTADOS_ACTIVOS, SIGUIENTE_ESTADO } from './src/utils/solicitudes';
+import { ESTADOS_PAGO, validarMontoPagado } from './src/utils/cuenta';
+import { ESTADOS, ESTADOS_ACTIVOS, SIGUIENTE_ESTADO, totalSolicitud } from './src/utils/solicitudes';
 
 // Tiempo que el banner de confirmación queda visible (en milisegundos)
 const DURACION_MENSAJE = 3000;
@@ -52,8 +57,8 @@ export default function App() {
   // useState devuelve [valor, funciónParaCambiarlo].
   // Cada vez que se llama a la función "set...", React vuelve a dibujar la pantalla.
   const [usuario, setUsuario] = useState(null); // null = sin sesión | { id, nombre, rol, correo, clienteId }
-  // cliente: 'catalogo' | 'carrito' | 'misSolicitudes'
-  // admin: 'inicio' | 'solicitudes' | 'inventario' | 'avisos' | 'publicaciones'
+  // cliente: 'catalogo' | 'carrito' | 'misSolicitudes' | 'miCuenta'
+  // admin: 'inicio' | 'solicitudes' | 'inventario' | 'clientes' | 'avisos' | 'publicaciones'
   // ambos: 'cuenta' (barra superior; no es una pestaña del menú)
   const [pantallaActual, setPantallaActual] = useState('catalogo');
   const [productos, setProductos] = useState([]); // Productos del servidor
@@ -68,6 +73,19 @@ export default function App() {
   const [cargando, setCargando] = useState(true); // Restaurando la sesión o leyendo datos del servidor
   const [errorCarga, setErrorCarga] = useState(''); // Texto si no se pudo hablar con el servidor
   const [avisoLogin, setAvisoLogin] = useState(''); // Aviso en el login (por ejemplo, sesión expirada)
+  // ---- Versión 2: deuda, comprobantes y clientes ----
+  const [cuenta, setCuenta] = useState(null); // Cliente: { deuda, limiteCredito, movimientos }
+  const [comprobantes, setComprobantes] = useState([]); // Cliente: los suyos. Admin: todos
+  const [clientes, setClientes] = useState([]); // Admin: clientes con su deuda
+  const [vistaClientes, setVistaClientes] = useState('clientes'); // Admin: chip 'clientes' | 'comprobantes'
+  const [clienteAbiertoId, setClienteAbiertoId] = useState(null); // Admin: detalle abierto (null = lista)
+  const [clienteDetalle, setClienteDetalle] = useState(null); // Admin: detalle con movimientos
+  const [errorDetalle, setErrorDetalle] = useState(''); // Admin: error al leer el detalle
+
+  // recargar() necesita saber el rol y el cliente abierto sin volver a crearse en cada
+  // render: se guardan también en referencias (useRef no provoca nuevos renders).
+  const usuarioRef = useRef(null);
+  const clienteAbiertoRef = useRef(null);
 
   // El banner se oculta solo después de unos segundos.
   // useEffect se ejecuta cada vez que cambia "mensaje"; la función que devuelve
@@ -83,17 +101,47 @@ export default function App() {
    * Se llama después de CADA escritura: el servidor es la única fuente de verdad.
    */
   const recargar = useCallback(async () => {
-    const [listaProductos, listaSolicitudes] = await Promise.all([
+    const cuentaActual = usuarioRef.current;
+    const esAdmin = cuentaActual?.rol === 'admin';
+    // El cliente lee su cuenta solo si su usuario tiene un cliente asociado
+    const conCuenta = cuentaActual?.rol === 'cliente' && cuentaActual.clienteId;
+    const abierto = esAdmin ? clienteAbiertoRef.current : null;
+    const [listaProductos, listaSolicitudes, listaPagos, extra, detalle] = await Promise.all([
       tienda.listarProductos(),
       tienda.listarSolicitudes(),
+      esAdmin || conCuenta ? tienda.listarPagos() : Promise.resolve([]),
+      esAdmin ? tienda.listarClientes() : conCuenta ? tienda.obtenerMiCuenta() : Promise.resolve(null),
+      abierto ? tienda.obtenerCliente(abierto) : Promise.resolve(null),
     ]);
     setProductos(listaProductos);
     setSolicitudes(listaSolicitudes);
+    setComprobantes(listaPagos);
+    if (esAdmin) {
+      setClientes(extra);
+      if (abierto && clienteAbiertoRef.current === abierto) setClienteDetalle(detalle);
+    } else {
+      setCuenta(extra);
+    }
   }, []);
+
+  // Guarda el usuario en estado y en la referencia que usa recargar()
+  const fijarUsuario = (cuentaUsuario) => {
+    usuarioRef.current = cuentaUsuario;
+    setUsuario(cuentaUsuario);
+  };
 
   // Deja la app sin sesión y sin datos (logout o token vencido)
   const limpiarEstado = useCallback(() => {
+    usuarioRef.current = null;
+    clienteAbiertoRef.current = null;
     setUsuario(null);
+    setCuenta(null);
+    setComprobantes([]);
+    setClientes([]);
+    setVistaClientes('clientes');
+    setClienteAbiertoId(null);
+    setClienteDetalle(null);
+    setErrorDetalle('');
     setProductos([]);
     setSolicitudes([]);
     setCarrito({});
@@ -107,10 +155,10 @@ export default function App() {
   }, []);
 
   // Pasa a la pantalla inicial del rol
-  const entrar = (cuenta) => {
-    setUsuario(cuenta);
+  const entrar = (cuentaUsuario) => {
+    fijarUsuario(cuentaUsuario);
     setAvisoLogin('');
-    setPantallaActual(cuenta.rol === 'admin' ? 'inicio' : 'catalogo');
+    setPantallaActual(cuentaUsuario.rol === 'admin' ? 'inicio' : 'catalogo');
   };
 
   // Lee los datos del servidor mostrando "Cargando…" (o el error con Reintentar)
@@ -132,10 +180,11 @@ export default function App() {
     setCargando(true);
     setErrorCarga('');
     try {
-      const cuenta = await sesion.restaurarSesion();
-      if (cuenta) {
-        setUsuario(cuenta);
-        setPantallaActual(cuenta.rol === 'admin' ? 'inicio' : 'catalogo');
+      const cuentaGuardada = await sesion.restaurarSesion();
+      if (cuentaGuardada) {
+        usuarioRef.current = cuentaGuardada;
+        setUsuario(cuentaGuardada);
+        setPantallaActual(cuentaGuardada.rol === 'admin' ? 'inicio' : 'catalogo');
         await recargar();
       }
     } catch (e) {
@@ -174,6 +223,13 @@ export default function App() {
       } else if (datos.tipo === 'reserva_nueva' && usuario?.rol === 'admin') {
         setPantallaActual('solicitudes');
         recargar().catch(() => {});
+      } else if (datos.tipo === 'pago_nuevo' && usuario?.rol === 'admin') {
+        setVistaClientes('comprobantes');
+        setPantallaActual('clientes');
+        recargar().catch(() => {});
+      } else if ((datos.tipo === 'pago_aprobado' || datos.tipo === 'pago_rechazado') && usuario?.rol === 'cliente') {
+        setPantallaActual('miCuenta');
+        recargar().catch(() => {});
       }
     });
     return () => suscripcion.remove();
@@ -187,6 +243,7 @@ export default function App() {
   // (el servidor ya devuelve al cliente solo las suyas; el filtro es una protección extra)
   const misSolicitudes = usuario ? solicitudes.filter((s) => s.cliente === usuario.clienteId) : [];
   const pendientes = solicitudes.filter((s) => s.estado === ESTADOS.PENDIENTE).length;
+  const comprobantesPorAprobar = comprobantes.filter((p) => p.estado === ESTADOS_PAGO.POR_APROBAR).length;
   const totalEnCarrito = Object.values(carrito).reduce((suma, cantidad) => suma + cantidad, 0);
   const itemsCarrito = Object.keys(carrito).map((productoId) => ({
     productoId,
@@ -209,8 +266,10 @@ export default function App() {
 
   // LoginScreen ya validó la cuenta con el servidor y envía el usuario.
   // La sesión queda guardada (sesion.js): al volver a abrir la app se recupera.
-  const iniciarSesion = (cuenta) => {
-    entrar(cuenta);
+  // Si la cuenta se acaba de crear y quedó vinculada a un cliente de mostrador, se avisa.
+  const iniciarSesion = (cuentaUsuario, { clienteVinculado = false } = {}) => {
+    entrar(cuentaUsuario);
+    if (clienteVinculado) setMensaje('Tu cuenta quedó vinculada a tu historial en la tienda');
     cargarDatos();
   };
 
@@ -414,17 +473,112 @@ export default function App() {
 
   // Entrega solo si está Lista para retirar y el código escrito tiene 4 dígitos.
   // El servidor valida el código (el admin no lo ve) y registra la forma de pago.
-  const entregarSolicitud = (solicitud, codigo, formaPago) => {
+  // Con pago "parcial", montoPagadoTexto debe ser mayor que 0 y menor que el total.
+  const entregarSolicitud = (solicitud, codigo, formaPago, montoPagadoTexto = '') => {
     if (solicitud.estado !== ESTADOS.LISTA) return Promise.resolve(false);
     if (!/^\d{4}$/.test(codigo)) {
       setErrorAdmin({ solicitudId: solicitud.id, texto: 'Escribe el código de 4 dígitos' });
       return Promise.resolve(false);
     }
+    let montoPagado = null;
+    if (formaPago === 'parcial') {
+      const total = solicitud.total || totalSolicitud(solicitud);
+      const { valor, error } = validarMontoPagado(montoPagadoTexto, total);
+      if (error) {
+        setErrorAdmin({ solicitudId: solicitud.id, texto: error });
+        return Promise.resolve(false);
+      }
+      montoPagado = valor;
+    }
     return accionAdmin(
       solicitud,
-      () => tienda.entregarSolicitud({ id: solicitud.id, codigo, formaPago }),
+      () => tienda.entregarSolicitud({ id: solicitud.id, codigo, formaPago, montoPagado }),
       'Solicitud entregada'
     );
+  };
+
+  // ---------------------------------------------------------------------
+  // Versión 2: cuenta, comprobantes y clientes
+  // ---------------------------------------------------------------------
+
+  /**
+   * Ejecuta una escritura de la versión 2: valida el rol, guarda, recarga y
+   * devuelve '' si salió bien o el texto del error (la pantalla lo muestra).
+   */
+  const accionCuenta = async (rol, accion, exito) => {
+    if (usuario?.rol !== rol) return 'No tienes permiso para esta acción';
+    if (guardando) return 'Espera a que termine la operación anterior';
+    setGuardando(true);
+    try {
+      await accion();
+      if (exito) setMensaje(exito);
+    } catch (e) {
+      setGuardando(false);
+      return mensajeDeError(e);
+    }
+    try {
+      await recargar();
+    } catch (e) {
+      // Ya se guardó: solo falló la lectura posterior
+      setMensaje(`${exito || 'Guardado'}. No se pudo actualizar la lista: ${mensajeDeError(e)}`);
+    } finally {
+      setGuardando(false);
+    }
+    return '';
+  };
+
+  // Cliente: sube un comprobante (queda Por aprobar; la deuda no cambia todavía)
+  const subirComprobante = ({ imagen, monto, nota }) =>
+    accionCuenta('cliente', () => tienda.subirComprobante({ imagen, monto, nota }), 'Comprobante enviado. Queda por aprobar');
+
+  // Admin: registra un cliente de mostrador
+  const registrarCliente = ({ nombre, telefono }) =>
+    accionCuenta('admin', () => tienda.registrarCliente({ nombre, telefono }), `Cliente registrado: ${nombre}`);
+
+  // Admin: abre el detalle de un cliente dentro de la pestaña Clientes
+  const abrirCliente = async (id) => {
+    clienteAbiertoRef.current = id;
+    setClienteAbiertoId(id);
+    setClienteDetalle(null);
+    setErrorDetalle('');
+    try {
+      const detalle = await tienda.obtenerCliente(id);
+      if (clienteAbiertoRef.current === id) setClienteDetalle(detalle);
+    } catch (e) {
+      if (clienteAbiertoRef.current === id) setErrorDetalle(mensajeDeError(e));
+    }
+  };
+
+  const cerrarCliente = () => {
+    clienteAbiertoRef.current = null;
+    setClienteAbiertoId(null);
+    setClienteDetalle(null);
+    setErrorDetalle('');
+  };
+
+  // Admin: límite de crédito del cliente abierto (null = valor por defecto)
+  const cambiarLimite = (limite) =>
+    accionCuenta('admin', () => tienda.cambiarLimiteCredito(clienteAbiertoId, limite), 'Límite de crédito actualizado');
+
+  // Admin: cargo directo (venta fiada en mostrador)
+  const anotarCargo = ({ monto, descripcion }) =>
+    accionCuenta('admin', () => tienda.anotarCargo(clienteAbiertoId, { monto, descripcion }), 'Cargo anotado');
+
+  // Admin: ajuste con signo (corrección)
+  const registrarAjuste = ({ monto, descripcion }) =>
+    accionCuenta('admin', () => tienda.registrarAjuste(clienteAbiertoId, { monto, descripcion }), 'Ajuste registrado');
+
+  // Admin: aprueba o rechaza un comprobante
+  const aprobarComprobante = (comprobante) =>
+    accionCuenta('admin', () => tienda.aprobarPago(comprobante.id), 'Comprobante aprobado');
+
+  const rechazarComprobante = (comprobante, motivo) =>
+    accionCuenta('admin', () => tienda.rechazarPago(comprobante.id, motivo), 'Comprobante rechazado');
+
+  // Inicio -> Clientes, chip Comprobantes
+  const verComprobantes = () => {
+    setVistaClientes('comprobantes');
+    setPantallaActual('clientes');
   };
 
   // ---------------------------------------------------------------------
@@ -515,6 +669,7 @@ export default function App() {
           { clave: 'inicio', texto: 'Inicio', icono: 'home' },
           { clave: 'solicitudes', texto: 'Solicitudes', icono: 'clipboard', contador: pendientes },
           { clave: 'inventario', texto: 'Inventario', icono: 'cube' },
+          { clave: 'clientes', texto: 'Clientes', icono: 'people', contador: comprobantesPorAprobar },
           { clave: 'avisos', texto: 'Avisos', icono: 'notifications' },
           { clave: 'publicaciones', texto: 'API', icono: 'cloud-download' },
         ]
@@ -522,6 +677,7 @@ export default function App() {
           { clave: 'catalogo', texto: 'Catálogo', icono: 'storefront' },
           { clave: 'carrito', texto: 'Solicitud', icono: 'cart', contador: totalEnCarrito },
           { clave: 'misSolicitudes', texto: 'Mis solicitudes', icono: 'receipt' },
+          { clave: 'miCuenta', texto: 'Mi cuenta', icono: 'wallet' },
         ];
 
   // Navegación simple: según pantallaActual decidimos qué pantalla mostrar
@@ -556,12 +712,43 @@ export default function App() {
           onCerrarMensaje={() => setMensaje('')}
         />
       );
+    } else if (pantallaActual === 'clientes') {
+      pantalla = (
+        <ClientesAdminScreen
+          vista={vistaClientes}
+          onCambiarVista={setVistaClientes}
+          clientes={clientes}
+          comprobantes={comprobantes}
+          clienteAbiertoId={clienteAbiertoId}
+          clienteDetalle={clienteDetalle}
+          errorDetalle={errorDetalle}
+          guardando={guardando}
+          mensaje={mensaje}
+          onCerrarMensaje={() => setMensaje('')}
+          onAbrirCliente={abrirCliente}
+          onCerrarCliente={cerrarCliente}
+          onReintentarDetalle={() => abrirCliente(clienteAbiertoId)}
+          onRegistrarCliente={registrarCliente}
+          onCambiarLimite={cambiarLimite}
+          onAnotarCargo={anotarCargo}
+          onRegistrarAjuste={registrarAjuste}
+          onAprobarComprobante={aprobarComprobante}
+          onRechazarComprobante={rechazarComprobante}
+        />
+      );
     } else if (pantallaActual === 'avisos') {
       pantalla = <NotificacionesPush />;
     } else if (pantallaActual === 'publicaciones') {
       pantalla = <PublicacionesAPI />;
     } else {
-      pantalla = <InicioScreen solicitudes={solicitudes} productos={productos} />;
+      pantalla = (
+        <InicioScreen
+          solicitudes={solicitudes}
+          productos={productos}
+          comprobantesPorAprobar={comprobantesPorAprobar}
+          onVerComprobantes={verComprobantes}
+        />
+      );
     }
   } else if (pantallaActual === 'carrito') {
     pantalla = (
@@ -580,6 +767,17 @@ export default function App() {
         onGuardarEdicion={guardarEdicion}
         onCancelarEdicion={cancelarEdicion}
         onVerCatalogo={() => setPantallaActual('catalogo')}
+      />
+    );
+  } else if (pantallaActual === 'miCuenta') {
+    pantalla = (
+      <MiCuentaScreen
+        cuenta={cuenta}
+        comprobantes={comprobantes}
+        onSubirComprobante={subirComprobante}
+        guardando={guardando}
+        mensaje={mensaje}
+        onCerrarMensaje={() => setMensaje('')}
       />
     );
   } else if (pantallaActual === 'misSolicitudes') {

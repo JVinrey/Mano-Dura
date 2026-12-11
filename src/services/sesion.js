@@ -105,6 +105,25 @@ export async function iniciarSesion(correo, clave) {
 }
 
 /**
+ * Crea una cuenta de cliente (POST /auth/registro) y deja la sesión abierta.
+ * Si la tienda ya había registrado a esa persona por teléfono (cliente de
+ * mostrador), el servidor la vincula y hereda su historial.
+ * Devuelve { usuario, clienteVinculado }.
+ */
+export async function registrarCuenta({ nombre, correo, telefono, clave }) {
+  const datos = await pedir('/auth/registro', {
+    metodo: 'POST',
+    cuerpo: { nombre: nombre.trim(), correo: correo.trim().toLowerCase(), telefono: telefono.trim(), clave },
+    autenticado: false,
+  });
+  const usuario = usuarioDesdeServidor(datos.usuario);
+  fijarToken(datos.token);
+  await guardar(datos.token, usuario);
+  registrarPushEnServidor();
+  return { usuario, clienteVinculado: Boolean(datos.clienteVinculado) };
+}
+
+/**
  * Recupera la sesión guardada al abrir la app.
  * Devuelve el usuario, o null si no había sesión o el token ya no sirve.
  * Si no hay conexión lanza el error, para que la app ofrezca "Reintentar".

@@ -1,0 +1,115 @@
+/**
+ * ImagenComprobante — Muestra la captura privada de un comprobante.
+ *
+ * El archivo es privado: el servidor solo lo entrega con el token de la sesión.
+ * - Android/iOS: primero pregunta el tipo (HEAD) y luego usa <Image> con el
+ *   encabezado Authorization.
+ * - Web: <img> no puede enviar encabezados, así que se descarga con fetch y se
+ *   muestra como URL "blob:" (se libera al salir).
+ * - PDF: no se previsualiza; se muestra la etiqueta "PDF".
+ *
+ * Props:
+ * - url: URL absoluta del archivo (o null)
+ * - tamano: alto de la vista previa (por defecto 180)
+ */
+import { useEffect, useState } from 'react';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+
+import { encabezadosArchivo, pedirArchivo } from '../services/api';
+import { COLORES, ESPACIO, RADIO, TIPO } from '../theme';
+
+const ES_WEB = Platform.OS === 'web';
+
+export default function ImagenComprobante({ url, tamano = 180 }) {
+  // Resultado de la última carga: { url, estado: 'imagen' | 'pdf' | 'error', fuente }.
+  // Mientras la URL no coincide con la del resultado, se muestra "cargando".
+  const [resultado, setResultado] = useState(null);
+  const vigenteAqui = resultado && resultado.url === url;
+  const estado = !url ? 'error' : vigenteAqui ? resultado.estado : 'cargando';
+  const fuente = vigenteAqui ? resultado.fuente : null;
+
+  useEffect(() => {
+    if (!url) return undefined;
+    let vigente = true; // evita actualizar el estado si el componente ya se desmontó
+    let urlBlob = null;
+    const terminar = (nuevoEstado, nuevaFuente = null) => {
+      if (vigente) setResultado({ url, estado: nuevoEstado, fuente: nuevaFuente });
+    };
+
+    const cargar = async () => {
+      try {
+        if (ES_WEB) {
+          const { tipo, blob } = await pedirArchivo(url);
+          if (!vigente) return;
+          if (tipo === 'application/pdf') {
+            terminar('pdf');
+            return;
+          }
+          urlBlob = URL.createObjectURL(blob);
+          terminar('imagen', { uri: urlBlob });
+        } else {
+          const { tipo } = await pedirArchivo(url, { metodo: 'HEAD' });
+          if (tipo === 'application/pdf') {
+            terminar('pdf');
+            return;
+          }
+          terminar('imagen', { uri: url, headers: encabezadosArchivo() });
+        }
+      } catch (e) {
+        console.log('No se pudo cargar el comprobante:', e);
+        terminar('error');
+      }
+    };
+    cargar();
+
+    return () => {
+      vigente = false;
+      if (urlBlob) URL.revokeObjectURL(urlBlob);
+    };
+  }, [url]);
+
+  if (estado === 'imagen' && fuente) {
+    return (
+      <Image
+        source={fuente}
+        style={[styles.marco, { height: tamano }]}
+        resizeMode="contain"
+        accessibilityLabel="Captura del comprobante"
+        onError={() => setResultado({ url, estado: 'error', fuente: null })}
+      />
+    );
+  }
+
+  const textos = {
+    cargando: 'Cargando captura…',
+    pdf: 'PDF',
+    error: 'No se pudo mostrar la captura',
+  };
+  return (
+    <View style={[styles.marco, styles.vacio, { height: estado === 'pdf' ? 72 : tamano / 2 }]}>
+      <Text style={estado === 'pdf' ? styles.textoPdf : styles.texto}>{textos[estado]}</Text>
+      {estado === 'pdf' ? <Text style={styles.texto}>Documento PDF (sin vista previa)</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  marco: {
+    width: '100%',
+    borderRadius: RADIO.sm,
+    backgroundColor: COLORES.relleno,
+    marginTop: ESPACIO.md,
+  },
+  vacio: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: ESPACIO.xs,
+  },
+  texto: {
+    ...TIPO.detalle,
+  },
+  textoPdf: {
+    ...TIPO.cuerpoFuerte,
+    letterSpacing: 2,
+  },
+});

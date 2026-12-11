@@ -1,5 +1,14 @@
 import { mensajeDeError, ErrorNegocio } from './errores';
-import { itemsParaServidor, productoDesdeServidor, solicitudDesdeServidor, usuarioDesdeServidor } from './mapeos';
+import {
+  clienteDesdeServidor,
+  cuentaDesdeServidor,
+  itemsParaServidor,
+  movimientoDesdeServidor,
+  pagoDesdeServidor,
+  productoDesdeServidor,
+  solicitudDesdeServidor,
+  usuarioDesdeServidor,
+} from './mapeos';
 
 describe('mapeos', () => {
   it('convierte el usuario del servidor a la forma de la app', () => {
@@ -89,9 +98,124 @@ describe('mensajeDeError', () => {
     expect(mensajeDeError(new ErrorNegocio('CODIGO_INCORRECTO', 'x'))).toBe('El código no coincide');
   });
 
+  it('explica el límite de crédito superado con las cifras', () => {
+    const error = new ErrorNegocio('LIMITE_CREDITO_SUPERADO', 'Tu deuda supera el límite de crédito.');
+    error.detalles = { deuda: 55.5, limiteCredito: 50 };
+    expect(mensajeDeError(error)).toBe(
+      'Tu deuda supera tu límite de crédito (deuda $55.50, límite $50.00). Sube un comprobante en Mi cuenta para volver a reservar'
+    );
+  });
+
+  it('muestra el primer detalle de VALIDACION', () => {
+    const error = new ErrorNegocio('VALIDACION', 'Los datos enviados no son válidos.');
+    error.detalles = [{ campo: 'motivo', mensaje: 'El motivo es obligatorio.' }];
+    expect(mensajeDeError(error)).toBe('El motivo es obligatorio.');
+  });
+
   it('usa el mensaje del servidor para el resto', () => {
     expect(mensajeDeError(new ErrorNegocio('STOCK_INSUFICIENTE', 'No hay stock suficiente de "Pan".'))).toBe(
       'No hay stock suficiente de "Pan".'
     );
+  });
+});
+
+// Objetos tal como los devuelve el servidor (docs/API.md del backend)
+const MOVIMIENTO = {
+  id: 5,
+  clienteId: 1,
+  tipo: 'cargo',
+  monto: 6.3,
+  efecto: 6.3,
+  origen: 'reserva',
+  referencia: '12',
+  descripcion: 'Reserva #12 entregada',
+  creadoPor: 1,
+  creadoEn: '2026-12-10T21:38:43.280Z',
+};
+const CLIENTE = {
+  id: 1,
+  nombre: 'Ana',
+  telefono: '0990000001',
+  correo: 'ana@mitienda.com',
+  tieneCuenta: true,
+  usuarioId: 2,
+  limitePersonalizado: null,
+  limiteCredito: 50,
+  deuda: 6.3,
+  creadoEn: '2026-12-11T03:16:55.436Z',
+};
+
+describe('mapeos de la versión 2', () => {
+  it('convierte el movimiento con fecha en milisegundos', () => {
+    expect(movimientoDesdeServidor(MOVIMIENTO)).toEqual({
+      id: '5',
+      clienteId: '1',
+      tipo: 'cargo',
+      monto: 6.3,
+      efecto: 6.3,
+      origen: 'reserva',
+      referencia: '12',
+      descripcion: 'Reserva #12 entregada',
+      fecha: Date.parse('2026-12-10T21:38:43.280Z'),
+    });
+  });
+
+  it('calcula el efecto si no viene (pago resta)', () => {
+    expect(movimientoDesdeServidor({ id: 1, tipo: 'pago', monto: '10.30' }).efecto).toBe(-10.3);
+    expect(movimientoDesdeServidor({ id: 2, tipo: 'ajuste', monto: -1.5 }).efecto).toBe(-1.5);
+  });
+
+  it('convierte el cliente (sin movimientos en la lista; con movimientos en el detalle)', () => {
+    expect(clienteDesdeServidor(CLIENTE)).toEqual({
+      id: '1',
+      nombre: 'Ana',
+      telefono: '0990000001',
+      correo: 'ana@mitienda.com',
+      tieneCuenta: true,
+      limitePersonalizado: null,
+      limiteCredito: 50,
+      deuda: 6.3,
+      creadoEn: Date.parse('2026-12-11T03:16:55.436Z'),
+      movimientos: [],
+    });
+    const detalle = clienteDesdeServidor({ ...CLIENTE, limitePersonalizado: '80.00', movimientos: [MOVIMIENTO] });
+    expect(detalle.limitePersonalizado).toBe(80);
+    expect(detalle.movimientos[0].id).toBe('5');
+  });
+
+  it('convierte el comprobante con la URL del archivo absoluta', () => {
+    const pago = pagoDesdeServidor({
+      id: 3,
+      clienteId: 1,
+      cliente: { id: 1, nombre: 'Ana', telefono: '0990000001' },
+      monto: 10.3,
+      estado: 'rechazado',
+      nota: null,
+      motivoRechazo: 'No se lee',
+      archivoId: 9,
+      archivoUrl: '/api/v1/archivos/9',
+      revisadoPor: 1,
+      revisadoEn: '2026-12-10T22:00:00.000Z',
+      creadoEn: '2026-12-10T21:00:00.000Z',
+    });
+    expect(pago).toMatchObject({
+      id: '3',
+      clienteId: '1',
+      clienteNombre: 'Ana',
+      monto: 10.3,
+      estado: 'rechazado',
+      nota: '',
+      motivoRechazo: 'No se lee',
+      creadoEn: Date.parse('2026-12-10T21:00:00.000Z'),
+    });
+    expect(pago.archivoUrl).toMatch(/^https?:\/\/.+\/api\/v1\/archivos\/9$/);
+  });
+
+  it('convierte la respuesta de GET /cuenta', () => {
+    const cuenta = cuentaDesdeServidor({ cliente: CLIENTE, deuda: 6.3, limiteCredito: 50, movimientos: [MOVIMIENTO] });
+    expect(cuenta.deuda).toBe(6.3);
+    expect(cuenta.limiteCredito).toBe(50);
+    expect(cuenta.cliente.nombre).toBe('Ana');
+    expect(cuenta.movimientos).toHaveLength(1);
   });
 });

@@ -65,6 +65,66 @@ export function solicitudDesdeServidor(r) {
   };
 }
 
+// Movimiento del libro de la cuenta -> { id, tipo, monto, efecto, origen, descripcion, fecha }
+// "efecto" es el impacto con signo en la deuda (pago negativo; ajuste ±).
+export function movimientoDesdeServidor(m) {
+  const monto = aNumero(m.monto);
+  return {
+    id: String(m.id),
+    clienteId: aTexto(m.clienteId),
+    tipo: m.tipo,
+    monto,
+    efecto: m.efecto != null ? aNumero(m.efecto) : m.tipo === 'pago' ? -monto : monto,
+    origen: m.origen,
+    referencia: aTexto(m.referencia),
+    descripcion: m.descripcion || '',
+    fecha: aMilisegundos(m.creadoEn),
+  };
+}
+
+// Cliente (vista del admin) -> cliente de la app. Si trae movimientos (detalle), se mapean.
+export function clienteDesdeServidor(c) {
+  return {
+    id: String(c.id),
+    nombre: c.nombre,
+    telefono: c.telefono || '',
+    correo: c.correo ?? null,
+    tieneCuenta: Boolean(c.tieneCuenta),
+    limitePersonalizado: c.limitePersonalizado == null ? null : aNumero(c.limitePersonalizado),
+    limiteCredito: aNumero(c.limiteCredito),
+    deuda: aNumero(c.deuda),
+    creadoEn: aMilisegundos(c.creadoEn),
+    movimientos: (c.movimientos || []).map(movimientoDesdeServidor),
+  };
+}
+
+// Pago (comprobante) -> comprobante de la app (URL del archivo absoluta)
+export function pagoDesdeServidor(p) {
+  return {
+    id: String(p.id),
+    clienteId: aTexto(p.clienteId),
+    clienteNombre: p.cliente?.nombre || '',
+    clienteTelefono: p.cliente?.telefono || '',
+    monto: aNumero(p.monto),
+    estado: p.estado,
+    nota: p.nota || '',
+    motivoRechazo: p.motivoRechazo || '',
+    archivoUrl: urlAbsoluta(p.archivoUrl),
+    revisadoEn: aMilisegundos(p.revisadoEn),
+    creadoEn: aMilisegundos(p.creadoEn),
+  };
+}
+
+// GET /cuenta -> { deuda, limiteCredito, cliente, movimientos }
+export function cuentaDesdeServidor(datos) {
+  return {
+    deuda: aNumero(datos.deuda),
+    limiteCredito: aNumero(datos.limiteCredito),
+    cliente: datos.cliente ? clienteDesdeServidor(datos.cliente) : null,
+    movimientos: (datos.movimientos || []).map(movimientoDesdeServidor),
+  };
+}
+
 // Productos del carrito -> cuerpo que espera el servidor (ids numéricos)
 export function itemsParaServidor(items) {
   return items.map((i) => ({ productoId: Number(i.productoId), cantidad: i.cantidad }));

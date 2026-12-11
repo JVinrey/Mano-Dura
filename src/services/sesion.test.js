@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { obtenerToken } from './api';
 import { obtenerTokenPushSiHayPermiso } from './notificaciones';
-import { cerrarSesion, iniciarSesion, restaurarSesion } from './sesion';
+import { cerrarSesion, iniciarSesion, registrarCuenta, restaurarSesion } from './sesion';
 
 jest.mock('expo-secure-store', () => ({
   isAvailableAsync: jest.fn(),
@@ -100,5 +100,41 @@ describe('sesion', () => {
     await cerrarSesion();
     expect(global.fetch.mock.calls[2][1].method).toBe('DELETE');
     expect(obtenerToken()).toBeNull();
+  });
+
+  it('crea la cuenta, deja la sesión abierta e informa si se vinculó a un cliente de mostrador', async () => {
+    global.fetch.mockResolvedValue(
+      respuestaJson(201, { token: 'jwt-nuevo', usuario: { ...USUARIO_SERVIDOR, id: 4, clienteId: 3 }, clienteVinculado: true })
+    );
+
+    const resultado = await registrarCuenta({
+      nombre: ' Ana ',
+      correo: ' Ana@Correo.com ',
+      telefono: '+593 99 000 0001',
+      clave: '123456',
+    });
+
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/auth\/registro$/);
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBeUndefined();
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({
+      nombre: 'Ana',
+      correo: 'ana@correo.com',
+      telefono: '+593 99 000 0001',
+      clave: '123456',
+    });
+    expect(resultado).toEqual({
+      usuario: { id: '4', nombre: 'Ana', rol: 'cliente', correo: 'ana@mitienda.com', clienteId: '3' },
+      clienteVinculado: true,
+    });
+    expect(obtenerToken()).toBe('jwt-nuevo');
+  });
+
+  it('el correo en uso llega como error del servidor', async () => {
+    global.fetch.mockResolvedValue(
+      respuestaJson(409, { error: { codigo: 'CORREO_EN_USO', mensaje: 'Ese correo ya está registrado.' } })
+    );
+    await expect(
+      registrarCuenta({ nombre: 'Ana', correo: 'a@b.com', telefono: '0990000001', clave: '123456' })
+    ).rejects.toMatchObject({ codigo: 'CORREO_EN_USO', message: 'Ese correo ya está registrado.' });
   });
 });

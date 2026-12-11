@@ -31,15 +31,17 @@ npm run lint       # revisar el estilo del código
 
 | Módulo | Qué permite hacer |
 |---|---|
-| **Login** | Ingresar con correo y contraseña (Mostrar/Ocultar) contra el servidor; el rol decide el menú. La sesión (JWT) queda guardada y se recupera al abrir la app. Muestra error si los campos están vacíos, no coinciden o no hay conexión. |
+| **Login** | Ingresar con correo y contraseña (Mostrar/Ocultar) contra el servidor; el rol decide el menú. Modo **Crear cuenta** (nombre, correo, teléfono, contraseña y confirmación → `POST /auth/registro`, entra directo; si la tienda ya lo registró por teléfono, se vincula su historial). La sesión (JWT) queda guardada y se recupera al abrir la app. Muestra error si los campos están vacíos, no coinciden o no hay conexión. |
 | **Barra superior** | Nombre de la tienda, botón **Cuenta** (perfil y token) y botón **Salir** (borra la sesión). |
 | **Catálogo** (cliente) | Buscar, filtrar (Todos / Disponibles / Stock bajo) y **Agregar** al carrito. "Agregar" se deshabilita al llegar al stock. |
 | **Solicitud** (cliente) | Carrito con cantidades, nota opcional y **Enviar solicitud**; también edita una solicitud Pendiente. |
 | **Mis solicitudes** (cliente) | Estado, código de retiro, ítems y total; Editar solo si está Pendiente; Cancelar (con confirmación) si está Pendiente o En preparación. |
-| **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy) y productos con stock bajo. |
-| **Solicitudes** (admin) | Chips **Operación / Volumen**. Operación: todas las solicitudes, filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago y Entregar, Cancelar con confirmación. Volumen: 100 solicitudes de prueba en memoria, primero con ScrollView y luego con FlatList. El menú muestra el número de Pendientes. |
+| **Mi cuenta** (cliente) | Deuda, límite de crédito y si las solicitudes están bloqueadas; subir comprobante (galería o cámara + monto); comprobantes propios con estado y motivo de rechazo; historial de movimientos (cargo / pago / ajuste). |
+| **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy), **Comprobantes por aprobar** (con botón Revisar) y productos con stock bajo. |
+| **Solicitudes** (admin) | Chips **Operación / Volumen**. Operación: todas las solicitudes, filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago (Efectivo / Transferencia / Crédito / **Parcial** con monto pagado) y Entregar, Cancelar con confirmación. Volumen: 100 solicitudes de prueba en memoria, primero con ScrollView y luego con FlatList. El menú muestra el número de Pendientes. |
 | **Inventario** (admin) | Chips **Lista / Contar / Sensores**. Lista: alta con **foto** y **ubicación**, stock con **− / +**. Contar: **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. Sensores: lectura cruda de GPS y de los ejes X/Y/Z. |
 | **Cuenta** (ambos roles) | Se abre desde la barra superior, sin pestaña nueva. Chips **Perfil / Token**. Perfil: nombre, correo, teléfono, dirección, cédula y foto, guardados en SQLite solo en el dispositivo. Token: login de laboratorio contra DummyJSON, token en SecureStore, consulta a `/auth/me` y prueba de token inválido. |
+| **Clientes** (admin) | Chips **Clientes / Comprobantes**. Clientes: lista con teléfono, deuda y si usa la app, búsqueda, registrar cliente de mostrador; al tocar uno se abre su detalle en la misma pestaña (límite de crédito, Anotar cargo, Ajuste con confirmación, historial). Comprobantes: filtro Por aprobar / Aprobados / Rechazados, captura privada (PDF sin vista previa), Aprobar con confirmación y Rechazar con motivo. El menú muestra los comprobantes por aprobar. |
 | **Avisos** (admin) | Permisos de notificaciones, **ExpoPushToken**, notificación local de prueba y último aviso recibido. Cada solicitud registrada dispara una notificación local. |
 | **API** (admin) | Consulta cinco publicaciones. **Reintentar** vuelve a la URL válida. **Simular falla** usa un host inexistente. El error se muestra en pantalla y queda un registro técnico con el destino, sin credenciales. |
 
@@ -79,11 +81,12 @@ camara/
     ├── utils/
     │   ├── stock.js             # Reglas de "stock bajo" / "agotado"
     │   ├── solicitudes.js       # Estados, siguiente estado, totales y código de retiro
+    │   ├── cuenta.js            # Deuda, comprobantes y validaciones v2 (monto, parcial, ajuste, registro)
     │   └── validarSolicitud.js  # Texto libre con al menos 5 caracteres (no lo usa el pedido)
     ├── services/
     │   ├── api.js               # fetch al servidor: URL, Bearer token, 70 s, errores en español
     │   ├── sesion.js            # Login / restaurar / logout (SecureStore) y registro push
-    │   ├── tienda.js            # Productos, inventario y solicitudes en el servidor
+    │   ├── tienda.js            # Productos, inventario, solicitudes, cuenta, clientes y comprobantes
     │   ├── mapeos.js            # Objetos del servidor -> forma que usan las pantallas
     │   ├── baseDatos.js         # SQLite: solo el perfil local
     │   ├── baseDatos.web.js     # Perfil en memoria para web
@@ -97,9 +100,14 @@ camara/
     │   ├── ConteoSacudidas.jsx  # Conteo con acelerómetro (usado por Inventario > Contar)
     │   ├── LecturaSensores.jsx  # GPS y acelerómetro en crudo (Inventario > Sensores)
     │   ├── FormularioPerfil.jsx # Perfil local (Cuenta > Perfil)
+    │   ├── HistorialMovimientos.jsx # Libro de la cuenta (Mi cuenta y detalle de cliente)
+    │   ├── DetalleCliente.jsx   # Clientes > detalle: límite, cargo, ajuste, historial
+    │   ├── RevisionComprobantes.jsx # Clientes > Comprobantes: aprobar / rechazar
+    │   ├── ImagenComprobante.jsx # Captura privada con token (native: headers; web: blob)
     │   └── ui/                  # Piezas reutilizables usadas por todas las pantallas
     │       ├── Boton.jsx        # Botón primario / secundario / peligro
     │       ├── CampoTexto.jsx   # Etiqueta + input + error
+    │       ├── Confirmacion.jsx # Pregunta en pantalla antes de guardar (sin Alert)
     │       ├── Chips.jsx        # Filtros de una sola opción
     │       ├── Encabezado.jsx   # Título y subtítulo de pantalla
     │       ├── Aviso.jsx        # Mensaje temporal con botón Cerrar
@@ -113,6 +121,8 @@ camara/
         ├── CatalogoScreen.jsx   # Cliente: búsqueda, filtros y Agregar al carrito
         ├── CarritoScreen.jsx    # Cliente: carrito, nota y envío / edición de solicitud
         ├── SolicitudesLocales.jsx # Cliente: Mis solicitudes (editar / cancelar)
+        ├── MiCuentaScreen.jsx   # Cliente: deuda, comprobantes e historial
+        ├── ClientesAdminScreen.jsx # Admin: clientes (con detalle) y comprobantes
         ├── InicioScreen.jsx     # Admin: contadores y stock bajo
         ├── SolicitudesAdminScreen.jsx # Admin: avanzar, entregar con código, cancelar
         ├── InventarioScreen.jsx # Admin: Lista (alta, stock) y Contar (sacudidas)
@@ -131,11 +141,11 @@ Inicio ── ¿hay sesión guardada? (GET /auth/yo) ── sí ──► menú 
   ▼
 LoginScreen ── credenciales incorrectas ──► muestra error en rojo
   │
-  ├── rol cliente ──► [Catálogo] [Solicitud] [Mis solicitudes]
-  │                    CatalogoScreen · CarritoScreen · SolicitudesLocales
+  ├── rol cliente ──► [Catálogo] [Solicitud] [Mis solicitudes] [Mi cuenta]
+  │                    CatalogoScreen · CarritoScreen · SolicitudesLocales · MiCuentaScreen
   │
-  └── rol admin ────► [Inicio] [Solicitudes] [Inventario] [Avisos]
-                       InicioScreen · SolicitudesAdminScreen · InventarioScreen · NotificacionesPush
+  └── rol admin ────► [Inicio] [Solicitudes] [Inventario] [Clientes] [Avisos] [API]
+                       InicioScreen · SolicitudesAdminScreen · InventarioScreen · ClientesAdminScreen · …
         ▲
         └── MenuInferior (siempre visible abajo, opciones según el rol)
 ```
@@ -160,7 +170,9 @@ Screens (solo muestran datos y llaman funciones)
 | Estado | Qué guarda |
 |---|---|
 | `usuario` | Cuenta en sesión (`id`, `nombre`, `rol`, `correo`, `clienteId`) o `null` |
-| `pantallaActual` | Pestaña activa (cliente: `catalogo`, `carrito`, `misSolicitudes`; admin: `inicio`, `solicitudes`, `inventario`, `avisos`) |
+| `pantallaActual` | Pestaña activa (cliente: `catalogo`, `carrito`, `misSolicitudes`, `miCuenta`; admin: `inicio`, `solicitudes`, `inventario`, `clientes`, `avisos`, `publicaciones`) |
+| `cuenta` / `comprobantes` | Cliente: su cuenta (`GET /cuenta`) y sus comprobantes. Admin: `comprobantes` = todos |
+| `clientes` / `clienteAbiertoId` / `clienteDetalle` | Admin: lista de clientes y el detalle abierto dentro de la pestaña Clientes |
 | `productos` / `solicitudes` | Lo leído del servidor; `misSolicitudes` se deriva filtrando por `usuario.clienteId` |
 | `carrito` | Productos y cantidades que el cliente está armando (en memoria) |
 | `editandoId` | Solicitud Pendiente que se está editando (o `null`) |
@@ -178,7 +190,15 @@ Screens (solo muestran datos y llaman funciones)
 | `crearSolicitud` / `editarSolicitud` | `POST /reservas` / `PUT /reservas/:id` (solo Pendiente) |
 | `avanzarEstado` | `POST /reservas/:id/avanzar` |
 | `cancelarSolicitud` | `POST /reservas/:id/cancelar` (cliente: Pendiente o En preparación; admin: cualquier activa) |
-| `entregarSolicitud` | `POST /reservas/:id/entregar` con `codigo` y `formaPago` (`efectivo` por defecto) |
+| `entregarSolicitud` | `POST /reservas/:id/entregar` con `codigo`, `formaPago` (`efectivo` por defecto) y `montoPagado` si es `parcial` |
+| `obtenerMiCuenta` | `GET /cuenta` (cliente) |
+| `listarPagos` / `subirComprobante` | `GET /pagos` / `POST /pagos` (multipart: `archivo`, `monto`, `nota`) |
+| `aprobarPago` / `rechazarPago` | `POST /pagos/:id/aprobar` / `POST /pagos/:id/rechazar` con `motivo` |
+| `listarClientes` / `registrarCliente` / `obtenerCliente` | `GET /clientes` / `POST /clientes` / `GET /clientes/:id` |
+| `cambiarLimiteCredito` | `PATCH /clientes/:id/limite-credito` (`null` = valor por defecto) |
+| `anotarCargo` / `registrarAjuste` | `POST /clientes/:id/cargos` / `POST /clientes/:id/ajustes` |
+
+`sesion.registrarCuenta` usa `POST /auth/registro`. `recargar()` lee además, según el rol, la cuenta y los comprobantes (cliente) o los clientes, los comprobantes y el detalle abierto (admin).
 
 `mapeos.js` convierte cada objeto: ids de producto a texto, `imagenUrl` a URL absoluta, fechas ISO a milisegundos y reserva → solicitud (`cliente` = `clienteId`, `clienteNombre`, `items`). El admin no recibe `codigo` (queda `null`).
 
@@ -199,7 +219,8 @@ El cliente puede editar solo mientras está **Pendiente** y cancelar mientras es
 ## Pantallas y componentes
 
 ### LoginScreen
-- **Props:** `onLogin(usuario)`, `aviso` (por ejemplo "Tu sesión expiró")
+- **Props:** `onLogin(usuario, { clienteVinculado })`, `aviso` (por ejemplo "Tu sesión expiró")
+- Botón para alternar **Ingresar / Crear cuenta** en la misma pantalla.
 - Campos de correo y contraseña. Llama a `iniciarSesion` de `src/services/sesion.js` (`POST /auth/login`); muestra "Conectando…" mientras espera.
 - Bloque "Acceso rápido (solo pruebas)": botones Admin / Ana / Luis que solo rellenan los campos (`TODO(remove)`).
 - Los errores se muestran como texto rojo debajo de los campos (funciona igual en móvil y web).
@@ -276,11 +297,11 @@ No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` 
 
 ### Pruebas
 
-`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, `validarSolicitud`, `autenticacion.js`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push). Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
+`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, `validarSolicitud`, `autenticacion.js`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
 
 ### MenuInferior
 - **Props:** `opciones` (`{ clave, texto, icono, contador }`), `actual`, `onCambiar`
-- No conoce roles: `App.js` le pasa las opciones de cada rol. Íconos Ionicons (`-outline` inactivo, relleno activo); el contador aparece como globo sobre el ícono y se oculta en 0.
+- No conoce roles: `App.js` le pasa las opciones de cada rol. Con más de 5 opciones (admin: 6) usa rótulos e íconos compactos (`TIPO.menuCompacto`) para entrar en ~360 dp. Íconos Ionicons (`-outline` inactivo, relleno activo); el contador aparece como globo sobre el ícono y se oculta en 0.
 
 ---
 
@@ -319,7 +340,7 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 - **Requiere internet:** sin conexión se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
 - **Web:** la sesión y el perfil viven en memoria (al recargar hay que entrar de nuevo); el servidor debe permitir el origen por CORS.
 - **Acceso rápido:** el bloque de `src/data/usuarios.js` debe eliminarse antes de entregar.
-- **Pago parcial:** el servidor lo admite, pero la app solo ofrece Efectivo, Transferencia y Crédito.
+- **Comprobantes:** el cliente sube solo imágenes (galería o cámara); los PDF que lleguen se muestran como "PDF" sin vista previa.
 
 ---
 

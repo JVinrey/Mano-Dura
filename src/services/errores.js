@@ -11,6 +11,9 @@
  * - CODIGO_INCORRECTO: el código de retiro no coincide
  * - NO_ENCONTRADO: la solicitud o el producto no existe (o no es del cliente)
  * - NO_AUTENTICADO: correo o clave incorrectos
+ * - LIMITE_CREDITO_SUPERADO: la deuda del cliente supera su límite (no puede reservar)
+ * - VALIDACION: datos inválidos; detalles = [{ campo, mensaje }]
+ * - PAGO_YA_REVISADO, MONTO_PAGADO_INVALIDO, CORREO_EN_USO, TELEFONO_EN_USO: mensaje del servidor
  * Códigos propios de la app:
  * - SIN_CONEXION / TIEMPO_AGOTADO: no se pudo hablar con el servidor
  * - SESION_EXPIRADA: el token ya no sirve (hay que iniciar sesión otra vez)
@@ -31,7 +34,19 @@ export function mensajeDeError(e) {
       return 'La solicitud cambió de estado. Actualiza e intenta de nuevo';
     }
     if (e.codigo === 'CODIGO_INCORRECTO') return 'El código no coincide';
-    if (e.codigo === 'NO_ENCONTRADO') return 'La solicitud o el producto ya no existe';
+    if (e.codigo === 'NO_ENCONTRADO') return e.message || 'Lo que buscas ya no existe';
+    if (e.codigo === 'LIMITE_CREDITO_SUPERADO') {
+      const { deuda, limiteCredito } = e.detalles || {};
+      const cifras =
+        deuda != null && limiteCredito != null
+          ? ` (deuda $${Number(deuda).toFixed(2)}, límite $${Number(limiteCredito).toFixed(2)})`
+          : '';
+      return `Tu deuda supera tu límite de crédito${cifras}. Sube un comprobante en Mi cuenta para volver a reservar`;
+    }
+    // Datos inválidos: el primer detalle dice qué campo corregir
+    if (e.codigo === 'VALIDACION' && Array.isArray(e.detalles) && e.detalles[0]?.mensaje) {
+      return e.detalles[0].mensaje;
+    }
     // El resto trae un mensaje en español del servidor (o de api.js)
     return e.message;
   }

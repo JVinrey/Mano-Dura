@@ -2,7 +2,7 @@
 
 > **Para cualquier persona o IA que abra este proyecto:** este documento es la fuente de verdad sobre **qué es la app, qué hace hoy, qué reglas de negocio sigue y hacia dónde queremos llevarla**. Léelo completo antes de proponer o escribir código. Las decisiones marcadas como **pendientes** NO están tomadas: pregunta al dueño del proyecto antes de asumirlas.
 >
-> Última actualización: 10 de diciembre de 2026 (conexión al backend propio: login real, productos y solicitudes en el servidor).
+> Última actualización: 10 de diciembre de 2026 (pantallas v2: Mi cuenta, Clientes y Comprobantes, Crear cuenta y pago parcial).
 
 ---
 
@@ -13,9 +13,11 @@
 - el **cliente** arma un carrito, envía una **solicitud** de pedido, la edita mientras está Pendiente y ve su estado y su código de retiro,
 - el **administrador** ve las solicitudes de todos, las avanza por su ciclo de vida y entrega validando el código,
 - el administrador gestiona el **inventario** (alta de productos con foto y ubicación del depósito, reposición de stock, conteo por sacudidas),
+- el administrador gestiona **clientes** (incluidos los de mostrador), su **deuda** (cargos y ajustes), el **límite de crédito** y **aprueba o rechaza comprobantes** de pago,
+- el cliente ve **su deuda** e historial y **sube comprobantes**; puede **crear su cuenta** desde el login,
 - ambos reciben **notificaciones** locales (y push de prueba).
 
-**Modelo de negocio: solicitar y retirar en el local ("pick-up").** Mano Dura **no es una app de delivery** y no lo será por ahora. El cliente envía una solicitud para que la tienda **le tenga el pedido listo**; luego va al local, dice su **código** de retiro, recibe el pedido y paga ahí (efectivo o transferencia) o queda debiendo (crédito, solo en la visión v2). No hay envíos, direcciones de entrega ni repartidores.
+**Modelo de negocio: solicitar y retirar en el local ("pick-up").** Mano Dura **no es una app de delivery** y no lo será por ahora. El cliente envía una solicitud para que la tienda **le tenga el pedido listo**; luego va al local, dice su **código** de retiro, recibe el pedido y paga ahí (efectivo o transferencia) o queda debiendo (crédito o pago parcial). No hay envíos, direcciones de entrega ni repartidores.
 
 Nació como proyecto académico (materia de aplicaciones híbridas: prácticas de cámara, GPS, sensores y notificaciones push), pero la intención es convertirla en una herramienta **útil de verdad** para el negocio.
 
@@ -41,7 +43,7 @@ Nació como proyecto académico (materia de aplicaciones híbridas: prácticas d
 
 El login es **real**: `LoginScreen` envía correo y clave a `POST /auth/login` (`src/services/sesion.js`). El servidor devuelve un **JWT** y el usuario (`rol` = `admin` o `cliente`). El token se guarda con `expo-secure-store` (en web, solo en memoria) y al abrir la app se recupera con `GET /auth/yo`. **Salir** borra el token. Si el servidor responde 401 (token vencido), la app vuelve al login con el aviso "Tu sesión expiró".
 
-Las cuentas las crea el backend (el administrador con `ADMIN_CORREO`/`ADMIN_CLAVE`; los clientes con `POST /auth/registro`). `src/data/usuarios.js` solo alimenta el acceso rápido: esas credenciales funcionan únicamente si existen en el servidor con la misma clave.
+Las cuentas las crea el backend (el administrador con `ADMIN_CORREO`/`ADMIN_CLAVE`; los clientes con `POST /auth/registro`). El login tiene un modo **Crear cuenta** (mismo `LoginScreen`, sin pantalla nueva): nombre, correo, teléfono, contraseña y confirmación; al crearla entra directamente. Si la tienda ya había registrado a esa persona por teléfono (cliente de mostrador), el servidor vincula la cuenta y conserva su historial; la pantalla lo explica y, al entrar, se avisa "Tu cuenta quedó vinculada…". `src/data/usuarios.js` solo alimenta el acceso rápido: esas credenciales funcionan únicamente si existen en el servidor con la misma clave.
 
 La pantalla de login incluye un bloque **"Acceso rápido (solo pruebas)"** con tres botones (Admin, Ana, Luis) que **solo rellenan** los campos; hay que presionar Ingresar. Es temporal: está marcado con `// TODO(remove): acceso rápido solo pruebas` en `LoginScreen.jsx` y **debe borrarse antes de entregar o publicar**.
 
@@ -51,9 +53,10 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 
 | Pestaña | Archivo | Qué permite |
 |---|---|---|
-| Inicio | `src/screens/InicioScreen.jsx` | Contadores: En preparación, Lista para retirar y Entregadas hoy; lista de productos con stock bajo. |
-| Solicitudes | `src/screens/SolicitudesAdminScreen.jsx` | Solicitudes de **todos** los clientes (nombre del cliente y número de solicitud), filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago (Efectivo / Transferencia / Crédito) y Entregar, Cancelar con confirmación. El admin **no ve** el código: lo valida el servidor. El menú muestra el número de Pendientes. |
+| Inicio | `src/screens/InicioScreen.jsx` | Contadores: En preparación, Lista para retirar y Entregadas hoy; **Comprobantes por aprobar** (botón Revisar abre Clientes > Comprobantes); lista de productos con stock bajo. |
+| Solicitudes | `src/screens/SolicitudesAdminScreen.jsx` | Solicitudes de **todos** los clientes (nombre del cliente y número de solicitud), filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago (Efectivo / Transferencia / Crédito / **Parcial** con monto pagado) y Entregar, Cancelar con confirmación. El admin **no ve** el código: lo valida el servidor. El menú muestra el número de Pendientes. |
 | Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar / Sensores**. Lista: alta de producto (foto, ubicación GPS, "Ver en mapa") y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`). Sensores: lectura cruda de GPS y acelerómetro (`src/components/LecturaSensores.jsx`); la suscripción se cancela al salir del chip. |
+| Clientes | `src/screens/ClientesAdminScreen.jsx` | Chips **Clientes / Comprobantes**. Clientes: lista (nombre, teléfono, deuda, "Usa la app" o "Mostrador", "Sobre el límite"), búsqueda por nombre o teléfono y **Registrar cliente** (nombre y teléfono = cliente de mostrador). Al tocar un cliente se abre su **detalle en la misma pestaña** (`src/components/DetalleCliente.jsx`, botón "‹ Clientes" para volver): deuda, límite de crédito editable (vacío = valor por defecto), **Anotar cargo** y **Ajuste** con confirmación en pantalla, e historial. Comprobantes (`src/components/RevisionComprobantes.jsx`): filtro Por aprobar / Aprobados / Rechazados, cliente, monto, fecha y captura privada (PDF = etiqueta "PDF"); **Aprobar** con confirmación y **Rechazar** con motivo obligatorio. El menú muestra el número de comprobantes Por aprobar. |
 | Avisos | `src/screens/NotificacionesPush.jsx` | Permisos, ExpoPushToken (oculto por defecto), notificación local de prueba, último aviso recibido/tocado. |
 | API | `src/screens/PublicacionesAPI.jsx` | Consulta una API pública de práctica con estados de carga, éxito y error (Práctica 3.3). |
 
@@ -63,11 +66,14 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 |---|---|---|
 | Catálogo | `src/screens/CatalogoScreen.jsx` | Buscar, filtrar (Todos / Disponibles / Stock bajo) y **Agregar** al carrito. Agregar se deshabilita cuando lo que hay en el carrito iguala al stock. |
 | Solicitud | `src/screens/CarritoScreen.jsx` | Productos del carrito con cantidad (− / +) y quitar, nota opcional, total y **Enviar solicitud**. Al editar muestra Guardar cambios / Cancelar edición. El menú muestra el total de unidades en el carrito. |
+| Mi cuenta | `src/screens/MiCuentaScreen.jsx` | Deuda actual, límite de crédito, crédito disponible y si las solicitudes están **bloqueadas** (deuda > límite). **Subir comprobante**: captura de la galería o de la cámara (`expo-image-picker`), monto y nota opcional (multipart `POST /pagos`). Lista de comprobantes propios con estado (Por aprobar / Aprobado / Rechazado + motivo) e historial de movimientos (cargo / pago / ajuste con fecha, origen, descripción y monto con signo). |
 | Mis solicitudes | `src/screens/SolicitudesLocales.jsx` | Solicitudes propias con estado, código de retiro, ítems y total; **Editar** solo mientras esté Pendiente; **Cancelar** (con confirmación) mientras esté Pendiente o En preparación. Subtítulo "N solicitudes en curso". |
 
 Un cliente solo ve sus propias solicitudes: lo hace cumplir el servidor (y la app filtra además por `clienteId`). En **web** los datos también vienen del servidor; solo la sesión y el perfil viven en memoria.
 
-La barra superior tiene, para los dos roles, el botón **Cuenta**. No agrega una sexta pestaña al menú (el administrador ya tiene cinco). Dentro hay chips **Perfil | Token**:
+El administrador tiene **seis** pestañas: con más de cinco, `MenuInferior` usa rótulos e íconos compactos (token `TIPO.menuCompacto` en `theme.js`) para entrar en un celular de ~360 dp.
+
+La barra superior tiene, para los dos roles, el botón **Cuenta** (perfil local y token). No confundir con la pestaña **Mi cuenta** del cliente (deuda y pagos). Dentro hay chips **Perfil | Token**:
 
 | Sección | Archivo | Qué permite |
 |---|---|---|
@@ -78,8 +84,8 @@ La barra superior tiene, para los dos roles, el botón **Cuenta**. No agrega una
 
 - **Lógica de negocio en `App.js`**; las pantallas reciben datos y funciones por props y no modifican datos directamente.
 - **Diseño minimalista monocromático**: tokens en `src/theme.js` (colores, tipografía, radios, espaciado, `STOCK_BAJO = 3`). Ningún color literal fuera de `theme.js`.
-- **Componentes compartidos** en `src/components/ui/`: `Boton`, `Tarjeta`, `Encabezado`, `Miniatura`, `Etiqueta`, `Chips`, `CampoTexto`, `EstadoVacio`. Toda pantalla nueva se construye con ellos; no se duplican estilos.
-- **Servidor** encapsulado en `src/services/`: `api.js` (fetch con token, tiempo máximo y errores en español), `sesion.js` (login/logout), `tienda.js` (productos, inventario y solicitudes) y `mapeos.js` (objetos del servidor → forma de la app). Las pantallas no llaman al servidor.
+- **Componentes compartidos** en `src/components/ui/`: `Boton`, `Tarjeta`, `Encabezado`, `Miniatura`, `Etiqueta`, `Chips`, `CampoTexto`, `EstadoVacio`, `Aviso`, `SelectorCantidad`, `Confirmacion` (pregunta en pantalla antes de guardar). Toda pantalla nueva se construye con ellos; no se duplican estilos.
+- **Servidor** encapsulado en `src/services/`: `api.js` (fetch con token, tiempo máximo y errores en español), `sesion.js` (login/logout), `tienda.js` (productos, inventario, solicitudes, cuenta, clientes y comprobantes) y `mapeos.js` (objetos del servidor → forma de la app). Las pantallas no llaman al servidor.
 - **Notificaciones** encapsuladas en `src/services/notificaciones.js` (en web no llaman APIs nativas).
 - **Identificadores, textos de interfaz y comentarios en español** (neutro y profesional).
 - **No usar `Alert.alert`** para errores: no funciona en web. Los errores se muestran como texto en pantalla.
@@ -103,13 +109,23 @@ Las reglas las aplica el **servidor** en transacciones; la app valida antes solo
 - Las solicitudes las crea **solo el cliente**, con uno o varios productos (carrito) y una nota opcional. Al enviar se **aparta el stock** de cada producto, todo o nada: si algún producto no alcanza, no se guarda nada y se muestra el error del servidor.
 - No se puede pedir más que el stock disponible.
 - Cada solicitud genera un **código de retiro de 4 dígitos** (lo genera el servidor). Solo el cliente dueño lo ve en Mis solicitudes; el administrador no lo recibe.
-- **Entregar** exige escribir el código correcto y una forma de pago (`efectivo` por defecto, `transferencia` o `credito`; `parcial` aún no se ofrece en la app). Solo se puede entregar desde "Lista para retirar".
+- **Entregar** exige escribir el código correcto y una forma de pago (`efectivo` por defecto, `transferencia`, `credito` o `parcial`). Con **Parcial** se escribe el monto pagado, que debe ser mayor que 0 y menor que el total (la app lo valida antes y muestra el error del servidor si lo rechaza); la diferencia queda como deuda. Solo se puede entregar desde "Lista para retirar".
 - El administrador **avanza** Pendiente → En preparación → Lista para retirar, un paso por vez (no se puede saltar ni retroceder).
 - **Cancelar** devuelve el stock y deja la solicitud visible como Cancelada. El **cliente** puede cancelar mientras esté Pendiente o En preparación; el **administrador**, en cualquier estado activo. Ambos confirman en pantalla. Entregada, Cancelada y Vencida son finales.
 - **Editar** (cliente) solo mientras la solicitud está Pendiente. El servidor ajusta el stock por la diferencia.
 - Ya **no existe "Eliminar"**: el servidor no borra solicitudes; se reemplazó por Cancelar.
 - Al registrar una solicitud se dispara una **notificación local** "Solicitud registrada" (solo si el permiso ya fue concedido; nunca si la operación falla). Tocarla abre Mis solicitudes únicamente si quien está en sesión es cliente.
 - **Push del servidor:** al iniciar sesión en un celular con el permiso ya concedido, la app registra su ExpoPushToken en `POST /push-tokens` y lo da de baja al salir. El servidor avisa "Nuevo pedido" (admin) y "Tu pedido está listo" (cliente); tocarlos abre Solicitudes o Mis solicitudes.
+
+**Cuenta, deuda y comprobantes (v2, ya en la app)**
+
+- La deuda se calcula en el servidor sumando movimientos (sección 3.3). La app solo la muestra.
+- Un cliente **no puede crear solicitudes** si su deuda **supera** su límite de crédito (deuda igual al límite todavía permite). El error `LIMITE_CREDITO_SUPERADO` se muestra en el carrito con la deuda y el límite, e invita a subir un comprobante en Mi cuenta.
+- Subir un comprobante crea un pago **Por aprobar**; la deuda no cambia hasta que el administrador lo aprueba. Rechazar exige un motivo (mínimo 3 caracteres) y no cambia la deuda.
+- El administrador anota **cargos** (monto > 0, descripción opcional) y **ajustes** (monto con signo ≠ 0, descripción obligatoria); ambos piden confirmación en pantalla. El límite de crédito vacío vuelve al valor por defecto de la tienda.
+- Las capturas son **privadas**: la app las pide con el token (Android/iOS: `Image` con encabezado `Authorization`; web: `fetch` → URL `blob:`).
+- Tras cada escritura se vuelve a leer del servidor; los datos v2 se cargan solo para el rol que los usa (cliente: `GET /cuenta` y `GET /pagos`; admin: `GET /clientes`, `GET /pagos` y el detalle abierto).
+- Tocar un aviso push `pago_nuevo` abre Clientes > Comprobantes (admin); `pago_aprobado` / `pago_rechazado` abren Mi cuenta (cliente).
 
 Ya **no hay bandera de sincronización** ni el subtítulo "Sincronización pendiente": todo se guarda directamente en el servidor.
 
@@ -128,10 +144,11 @@ Ya **no hay bandera de sincronización** ni el subtítulo "Sincronización pendi
 
 - Requiere internet: sin conexión no se ven ni guardan datos (se muestra el error con Reintentar).
 - El servidor gratuito de Render tarda 30–60 s en despertar tras un rato sin uso.
-- La app no tiene registro de clientes ni recuperación de clave (el backend sí tiene `POST /auth/registro`); el "Acceso rápido" debe eliminarse antes de entregar.
+- La app no tiene recuperación de clave; el "Acceso rápido" debe eliminarse antes de entregar.
 - En **web** la sesión y el perfil viven en memoria: al recargar la página hay que entrar de nuevo. El servidor debe permitir el origen web por CORS (`CORS_ORIGENES`).
 - Probar en el celular el registro push y la sesión persistente requiere una development build que incluya `expo-secure-store` y `expo-notifications`.
-- Cuenta, deuda, clientes de mostrador y comprobantes ya existen en el backend, pero la app todavía no tiene pantallas para ellos.
+- El cliente sube comprobantes solo como imagen (galería o cámara); los PDF se muestran como "PDF" sin vista previa.
+- No se puede vincular a mano una cuenta con un cliente de mostrador: la vinculación la hace el servidor al registrarse con el mismo teléfono.
 - No se pueden editar ni eliminar productos.
 - No hay código QR.
 
@@ -139,7 +156,7 @@ Ya **no hay bandera de sincronización** ni el subtítulo "Sincronización pendi
 
 ## 3. Visión: versión 2 — dos roles y crédito ("fiado")
 
-> Los **dos roles**, el ciclo de vida de la solicitud y el **backend compartido** ya existen (secciones 2.2 y 2.4). Lo que falta en la app son las pantallas de clientes de mostrador, deuda y comprobantes (el backend ya los soporta).
+> Los **dos roles**, el ciclo de vida de la solicitud, el **backend compartido** y las pantallas de clientes de mostrador, deuda y comprobantes ya existen (secciones 2.2 y 2.4). Falta: QR de retiro, hora de retiro en el carrito y el resumen de lo cobrado en Inicio.
 
 ### 3.1 Problema de negocio
 
@@ -263,17 +280,18 @@ Las claves privadas (cuenta de servicio de Firebase, claves de servidor) **nunca
 
 Entidades orientativas: `usuarios` (rol), `clientes` (nombre, teléfono, límite, usuario vinculado opcional), `productos`, `reservas` + `reserva_items`, `movimientos` (cargo / pago / ajuste, monto, origen), `pagos` (comprobante, estado, motivo de rechazo), `push_tokens`, `movimientos_stock`.
 
-### 3.8 Pantallas que se proponen (requieren aprobación)
+### 3.8 Pantallas de la versión 2 (aprobadas el 10/12/2026)
 
-| Rol | Pantalla | Propósito |
-|---|---|---|
-| Cliente | Catálogo (reutiliza el actual) | Reservar con carrito y hora de retiro. |
-| Cliente | Mis reservas | Estado de sus reservas y código de retiro. |
-| Cliente | Mi cuenta | Deuda actual, historial de movimientos, subir comprobante. |
-| Administrador | Clientes | Lista con deuda de cada uno, registrar cliente, anotar cargo. |
-| Administrador | Detalle de cliente | Historial, límite de crédito, vincular cuenta. |
-| Administrador | Comprobantes por aprobar | Ver captura, aprobar o rechazar con motivo. |
-| Administrador | Inicio / Resumen del día | Por entregar, cobrado, comprobantes pendientes, stock bajo. |
+| Rol | Pantalla | Propósito | Estado |
+|---|---|---|---|
+| Cliente | Catálogo (reutiliza el actual) | Reservar con carrito y hora de retiro. | **Hecha** (sin hora de retiro). |
+| Cliente | Mis reservas | Estado de sus reservas y código de retiro. | **Hecha** (Mis solicitudes; sin QR). |
+| Cliente | Mi cuenta | Deuda actual, historial de movimientos, subir comprobante. | **Hecha** (`MiCuentaScreen`, pestaña "Mi cuenta"). |
+| Cliente | Crear cuenta | Registro con vinculación por teléfono. | **Hecha** (modo dentro de `LoginScreen`). |
+| Administrador | Clientes | Lista con deuda de cada uno, registrar cliente, anotar cargo. | **Hecha** (`ClientesAdminScreen`, chip Clientes). |
+| Administrador | Detalle de cliente | Historial, límite de crédito, vincular cuenta. | **Hecha** dentro de la pestaña Clientes (`DetalleCliente`); vincular cuenta lo hace el servidor al registrarse. |
+| Administrador | Comprobantes por aprobar | Ver captura, aprobar o rechazar con motivo. | **Hecha** (chip Comprobantes, `RevisionComprobantes`). |
+| Administrador | Inicio / Resumen del día | Por entregar, cobrado, comprobantes pendientes, stock bajo. | **Parcial**: comprobantes pendientes agregado; falta "cobrado". |
 
 ---
 
@@ -302,9 +320,9 @@ Existe un lienzo de diseño con maquetas de varias de estas pantallas en el esti
 ## 5. Plan por fases sugerido
 
 1. **Backend + login con roles**, migrando productos, reservas e inventario actuales. **Hecho (10/12/2026):** la app usa el backend desplegado.
-2. **Clientes y libro de movimientos** del lado del administrador (útil aunque ningún cliente use la app).
-3. **App del cliente**: reservar y ver su deuda.
-4. **Comprobantes y aprobación** con notificaciones push desde el servidor.
+2. **Clientes y libro de movimientos** del lado del administrador (útil aunque ningún cliente use la app). **Hecho (10/12/2026).**
+3. **App del cliente**: reservar y ver su deuda. **Hecho (10/12/2026).**
+4. **Comprobantes y aprobación** con notificaciones push desde el servidor. **Hecho (10/12/2026)**; las push las envía el backend.
 5. Mejoras de la sección 4 que no se hayan cubierto.
 
 Cada fase se implementa y verifica antes de empezar la siguiente.

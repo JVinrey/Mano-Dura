@@ -1,6 +1,6 @@
 # Taller 2.3 — Notificaciones push con Expo (Android)
 
-Aplicación: **Mano Dura**. En este proyecto, el equivalente a "registrar una solicitud" es **confirmar una reserva** en el Catálogo: al confirmarla con éxito se dispara una notificación local.
+Aplicación: **Mano Poderosa**. En este proyecto, el equivalente a "registrar una solicitud" es **confirmar una reserva** en el Catálogo: al confirmarla con éxito se dispara una notificación local.
 
 ---
 
@@ -9,7 +9,7 @@ Aplicación: **Mano Dura**. En este proyecto, el equivalente a "registrar una so
 | Archivo | Función / parte | Qué hace |
 |---|---|---|
 | `src/services/notificaciones.js` | `setNotificationHandler` (al cargar el módulo) | Muestra las notificaciones aunque la app esté abierta (banner + lista + sonido). |
-| | `crearCanalAndroid()` | Crea el canal `default` ("Avisos de Mano Dura", importancia MAX). En Android 13+ debe existir **antes** de pedir el permiso. |
+| | `crearCanalAndroid()` | Crea el canal `default` ("Avisos de Mano Poderosa", importancia MAX). En Android 13+ debe existir **antes** de pedir el permiso. |
 | | `registrarParaPush()` | Canal → valida dispositivo físico → `getPermissionsAsync` → `requestPermissionsAsync` → lee `projectId` → `getExpoPushTokenAsync`. Devuelve `{ ok, token, mensaje }`. |
 | | `notificarLocal()` | Notificación local inmediata con `scheduleNotificationAsync` y `trigger: null`. |
 | | `notificarReservaExitosa()` | Aviso "Reserva registrada". Solo se muestra si el permiso ya estaba concedido; si falla, no rompe la reserva. |
@@ -58,7 +58,7 @@ En web la pantalla Avisos muestra "Disponible solo en Android" y las funciones n
    ```bash
    npx expo start --dev-client
    ```
-9. En el celular: abre Mano Dura → **Avisos** → "Solicitar permisos y obtener token" → acepta el permiso.
+9. En el celular: abre Mano Poderosa → **Avisos** → "Solicitar permisos y obtener token" → acepta el permiso.
 10. Prueba local: "Probar notificación local". Luego reserva un producto en el Catálogo y verifica el aviso "Reserva registrada".
 11. Prueba push: abre https://expo.dev/notifications, pega el token (botón "Mostrar completo" y mantener presionado para copiar), Title "Solicitud aprobada", Body "Tu solicitud fue revisada". Envía con la app **en primer plano** y luego **en segundo plano**.
 12. Alternativa por terminal (también muestra el recibo de entrega):
@@ -141,7 +141,7 @@ Antes de renombrar hay que cerrar todo lo que use la carpeta (`npx expo start`, 
 npx expo start --dev-client
 ```
 
-- Abrir la app **Mano Dura** instalada (no Expo Go: en Expo Go para Android la push remota no funciona).
+- Abrir la app **Mano Poderosa** instalada (no Expo Go: en Expo Go para Android la push remota no funciona).
 - La primera vez después de mover la carpeta, Metro puede tardar más porque reconstruye su caché.
 
 ### Cuándo hay que volver a compilar

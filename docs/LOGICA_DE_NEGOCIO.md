@@ -1,4 +1,4 @@
-# Mano Dura — Lógica de negocio, estado actual y visión
+# Mano Poderosa — Lógica de negocio, estado actual y visión
 
 > **Para cualquier persona o IA que abra este proyecto:** este documento es la fuente de verdad sobre **qué es la app, qué hace hoy, qué reglas de negocio sigue y hacia dónde queremos llevarla**. Léelo completo antes de proponer o escribir código. Las decisiones marcadas como **pendientes** NO están tomadas: pregunta al dueño del proyecto antes de asumirlas.
 >
@@ -6,9 +6,9 @@
 
 ---
 
-## 1. Qué es Mano Dura
+## 1. Qué es Mano Poderosa
 
-**Mano Dura** es una aplicación móvil híbrida (Android, iOS y web con el mismo código) para gestionar una **tienda pequeña de barrio**. Hoy tiene **dos roles** (administrador y cliente), cada uno en su celular, y los datos viven en el **servidor propio de Mano Dura** (Node.js + Express + PostgreSQL, desplegado en Render):
+**Mano Poderosa** es una aplicación móvil híbrida (Android, iOS y web con el mismo código) para gestionar una **tienda pequeña de barrio**. Hoy tiene **dos roles** (administrador y cliente), cada uno en su celular, y los datos viven en el servidor propio (Node.js + Express + PostgreSQL, desplegado en Render):
 
 - el **cliente** arma un carrito, envía una **solicitud** de pedido, la edita mientras está Pendiente y ve su estado y su código de retiro,
 - el **administrador** ve las solicitudes de todos, las avanza por su ciclo de vida y entrega validando el código,
@@ -17,7 +17,7 @@
 - el cliente ve **su deuda** e historial y **sube comprobantes**; puede **crear su cuenta** desde el login,
 - ambos reciben **notificaciones** locales (y push de prueba).
 
-**Modelo de negocio: solicitar y retirar en el local ("pick-up").** Mano Dura **no es una app de delivery** y no lo será por ahora. El cliente envía una solicitud para que la tienda **le tenga el pedido listo**; luego va al local, dice su **código** de retiro, recibe el pedido y paga ahí (efectivo o transferencia) o queda debiendo (crédito o pago parcial). No hay envíos, direcciones de entrega ni repartidores.
+**Modelo de negocio: solicitar y retirar en el local ("pick-up").** Mano Poderosa **no es una app de delivery** y no lo será por ahora. El cliente envía una solicitud para que la tienda **le tenga el pedido listo**; luego va al local, dice su **código** de retiro, recibe el pedido y paga ahí (efectivo o transferencia) o queda debiendo (crédito o pago parcial). No hay envíos, direcciones de entrega ni repartidores.
 
 Nació como proyecto académico (materia de aplicaciones híbridas: prácticas de cámara, GPS, sensores y notificaciones push), pero la intención es convertirla en una herramienta **útil de verdad** para el negocio.
 
@@ -160,7 +160,7 @@ Ya **no hay bandera de sincronización** ni el subtítulo "Sincronización pendi
 
 ### 3.1 Problema de negocio
 
-En las tiendas de barrio es habitual **vender fiado**: el cliente se lleva productos y paga después. Hoy eso se lleva en un cuaderno, sin historial confiable ni forma de que el cliente sepa cuánto debe. Mano Dura debe resolverlo.
+En las tiendas de barrio es habitual **vender fiado**: el cliente se lleva productos y paga después. Hoy eso se lleva en un cuaderno, sin historial confiable ni forma de que el cliente sepa cuánto debe. Mano Poderosa debe resolverlo.
 
 ### 3.2 Roles
 

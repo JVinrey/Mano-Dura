@@ -42,7 +42,7 @@ if (!ES_WEB) {
 export async function crearCanalAndroid() {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync('default', {
-    name: 'Avisos de Mano Dura',
+    name: 'Avisos de Mano Poderosa',
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
   });

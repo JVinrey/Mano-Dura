@@ -1,7 +1,7 @@
 /**
  * NotificacionesPush — Permisos, token Expo y prueba de notificaciones.
  *
- * Uso en Mano Dura: el empleado activa los avisos una vez. Desde entonces,
+ * Uso en Mano Poderosa: el empleado activa los avisos una vez. Desde entonces,
  * cada solicitud registrada muestra una notificación local, y el dueño puede
  * enviarle avisos remotos (push) usando el ExpoPushToken de este celular.
  *

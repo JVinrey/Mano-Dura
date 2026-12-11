@@ -1,5 +1,5 @@
 /**
- * theme.js — Valores de diseño compartidos (design tokens) de Mano Dura.
+ * theme.js — Valores de diseño compartidos (design tokens) de Mano Poderosa.
  *
  * Todas las pantallas y componentes usan estos valores en lugar de escribir
  * colores o tamaños "a mano". Así, si algo cambia, se cambia en un solo lugar.

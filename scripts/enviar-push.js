@@ -17,7 +17,7 @@ const URL_ENVIO = 'https://exp.host/--/api/v2/push/send';
 const URL_RECIBOS = 'https://exp.host/--/api/v2/push/getReceipts';
 const ESPERA_RECIBO_MS = 5000;
 
-const [token, titulo = 'Reserva lista', cuerpo = 'Tu reserva en Mano Dura está lista para retirar.'] =
+const [token, titulo = 'Reserva lista', cuerpo = 'Tu reserva en Mano Poderosa está lista para retirar.'] =
   process.argv.slice(2);
 
 const CABECERAS = {

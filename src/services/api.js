@@ -1,5 +1,5 @@
 /**
- * api.js — Cliente HTTP pequeño para el servidor de Mano Dura.
+ * api.js — Cliente HTTP pequeño para el servidor de Mano Poderosa.
  *
  * Todas las llamadas al backend pasan por aquí:
  * - Arma la URL con el prefijo /api/v1.

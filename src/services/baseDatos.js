@@ -1,5 +1,5 @@
 /**
- * baseDatos.js — Base local SQLite de Mano Dura (Android e iOS).
+ * baseDatos.js — Base local SQLite de Mano Poderosa (Android e iOS).
  *
  * Desde que existe el servidor, productos y solicitudes viven allá (ver
  * tienda.js). Aquí solo queda el PERFIL de cada cuenta, que el backend no

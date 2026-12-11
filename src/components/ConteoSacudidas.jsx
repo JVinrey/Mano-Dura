@@ -1,7 +1,7 @@
 /**
  * ConteoSacudidas — Conteo de inventario con el acelerómetro.
  *
- * Uso en Mano Dura: al hacer el conteo de inventario, el empleado sacude
+ * Uso en Mano Poderosa: al hacer el conteo de inventario, el empleado sacude
  * el celular por cada unidad que cuenta, sin tener que tocar la pantalla.
  * Al terminar, aplica el conteo al stock del producto elegido.
  * Se muestra dentro de Inventario, en el modo "Contar" (ya no es una pestaña).

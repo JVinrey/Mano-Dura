@@ -121,10 +121,10 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
         {/* ---------- Marca de la app ---------- */}
         <View style={styles.marca}>
           <View style={styles.logo}>
-            <Text style={styles.letraLogo}>MD</Text>
+            <Text style={styles.letraLogo}>MP</Text>
           </View>
           <Text style={styles.titulo} accessibilityRole="header">
-            Mano Dura
+            Mano Poderosa
           </Text>
           <Text style={styles.subtitulo}>
             {enRegistro ? 'Crea tu cuenta de cliente' : 'Gestión simple para tu tienda'}

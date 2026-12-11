@@ -1,5 +1,5 @@
 /**
- * sesion.js — Inicio y cierre de sesión contra el servidor de Mano Dura.
+ * sesion.js — Inicio y cierre de sesión contra el servidor de Mano Poderosa.
  *
  * - iniciarSesion: POST /auth/login y guarda el token (JWT) y el usuario.
  * - restaurarSesion: al abrir la app, lee el token guardado y lo confirma con GET /auth/yo.

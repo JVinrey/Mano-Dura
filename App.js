@@ -1,10 +1,10 @@
 /**
- * App.js — Componente raíz de Mano Dura.
+ * App.js — Componente raíz de Mano Poderosa.
  *
  * Aquí vive TODO el estado de la aplicación (usuario, pantalla, productos,
  * solicitudes, carrito y mensajes) y toda la lógica de la interfaz (armar el
  * carrito, enviar/editar/cancelar solicitudes, avanzar su estado, entregar con
- * código y ajustar stock). Los datos viven en el servidor de Mano Dura.
+ * código y ajustar stock). Los datos viven en el servidor de Mano Poderosa.
  *
  * Las pantallas NO modifican los datos directamente: reciben los datos y las
  * funciones por props, y llaman a esas funciones cuando el usuario presiona
@@ -809,7 +809,7 @@ export default function App() {
       {/* Barra superior: nombre de la tienda + cuenta + cerrar sesión */}
       <View style={styles.barraSuperior}>
         <Text style={styles.marca} accessibilityRole="header">
-          MANO DURA
+          MANO PODEROSA
         </Text>
         <View style={styles.accionesBarra}>
           <Boton

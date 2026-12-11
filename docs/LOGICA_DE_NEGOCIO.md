@@ -115,7 +115,7 @@ Las reglas las aplica el **servidor** en transacciones; la app valida antes solo
 - **Editar** (cliente) solo mientras la solicitud está Pendiente. El servidor ajusta el stock por la diferencia.
 - Ya **no existe "Eliminar"**: el servidor no borra solicitudes; se reemplazó por Cancelar.
 - Al registrar una solicitud se dispara una **notificación local** "Solicitud registrada" (solo si el permiso ya fue concedido; nunca si la operación falla). Tocarla abre Mis solicitudes únicamente si quien está en sesión es cliente.
-- **Push del servidor:** al iniciar sesión en un celular con el permiso ya concedido, la app registra su ExpoPushToken en `POST /push-tokens` y lo da de baja al salir. El servidor avisa "Nuevo pedido" (admin) y "Tu pedido está listo" (cliente); tocarlos abre Solicitudes o Mis solicitudes.
+- **Push del servidor:** al iniciar sesión, crear cuenta o abrir la app con la sesión guardada (ambos roles), la app pide el permiso de notificaciones si todavía no se decidió, registra su ExpoPushToken en `POST /push-tokens` y lo da de baja al salir. Si el permiso se concede después desde Avisos, el token se registra en ese momento. El servidor avisa "Nuevo pedido" (admin) y "Tu pedido está listo" (cliente); tocarlos abre Solicitudes o Mis solicitudes.
 
 **Cuenta, deuda y comprobantes (v2, ya en la app)**
 

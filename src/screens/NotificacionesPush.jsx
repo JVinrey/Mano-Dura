@@ -26,7 +26,8 @@ const ESTADOS = {
   error: { texto: 'Error', tono: 'peligro' },
 };
 
-export default function NotificacionesPush() {
+// onTokenObtenido: App.js registra el token en el servidor para recibir sus avisos
+export default function NotificacionesPush({ onTokenObtenido }) {
   const [estado, setEstado] = useState('pendiente'); // 'pendiente' | 'ok' | 'error'
   const [mensaje, setMensaje] = useState('Todavía no se pidieron permisos');
   const [cargando, setCargando] = useState(false);
@@ -66,7 +67,10 @@ export default function NotificacionesPush() {
     setCargando(false);
     setEstado(resultado.ok ? 'ok' : 'error');
     setMensaje(resultado.mensaje);
-    if (resultado.token) setToken(resultado.token);
+    if (resultado.token) {
+      setToken(resultado.token);
+      onTokenObtenido?.(resultado.token);
+    }
   };
 
   const probarLocal = async () => {

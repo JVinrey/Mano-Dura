@@ -2,7 +2,7 @@
  * notificaciones.js — Todo lo relacionado con notificaciones (locales y push).
  *
  * Se separa de las pantallas para que cualquier parte de la app pueda avisar
- * algo (por ejemplo, App.js al confirmar una solicitud) sin repetir código.
+ * algo (por ejemplo, useSolicitudesCliente al confirmar una solicitud) sin repetir código.
  *
  * Dos conceptos distintos:
  * - Notificación LOCAL: la propia app la programa en el celular. No necesita servidor.

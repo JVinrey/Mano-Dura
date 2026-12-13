@@ -26,7 +26,7 @@ const ESTADOS = {
   error: { texto: 'Error', tono: 'peligro' },
 };
 
-// onTokenObtenido: App.js registra el token en el servidor para recibir sus avisos
+// onTokenObtenido: NavegadorAdmin registra el token en el servidor para recibir sus avisos
 export default function NotificacionesPush({ onTokenObtenido }) {
   const [estado, setEstado] = useState('pendiente'); // 'pendiente' | 'ok' | 'error'
   const [mensaje, setMensaje] = useState('Todavía no se pidieron permisos');

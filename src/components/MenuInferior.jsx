@@ -1,11 +1,11 @@
 /**
  * MenuInferior — Barra de navegación fija en la parte inferior.
  *
- * Es genérica: no sabe nada de roles. App.js decide qué opciones mostrar.
+ * Es genérica: no sabe nada de roles. Cada navegador decide qué opciones mostrar.
  *
  * Props:
  * - opciones: lista de { clave, texto, icono, contador? }
- *     · clave: valor que se guarda en pantallaActual
+ *     · clave: nombre de la pantalla que abre
  *     · texto: lo que ve el usuario
  *     · icono: nombre base de Ionicons (se usa "icono-outline" cuando no está activa)
  *     · contador: número en un globo sobre el icono (no se dibuja si es 0 o no existe)

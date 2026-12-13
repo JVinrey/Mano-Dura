@@ -1,7 +1,7 @@
 /**
  * CarritoScreen — Solicitud en curso del cliente (carrito) antes de enviarla.
  *
- * También sirve para editar una solicitud Pendiente: App.js carga sus productos
+ * También sirve para editar una solicitud Pendiente: useCarrito carga sus productos
  * en el carrito y pasa "editandoId"; entonces el botón principal guarda los cambios.
  *
  * Props:

@@ -1,7 +1,7 @@
 /**
  * solicitudes.js — Reglas puras de las solicitudes (sin base de datos ni React).
  *
- * Se usa desde App.js y las pantallas para que todos hablen de los mismos
+ * Se usa desde los hooks de src/estado y las pantallas para que todos hablen de los mismos
  * estados (son los mismos nombres que usa el servidor) y calculen igual.
  */
 

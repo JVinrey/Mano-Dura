@@ -11,6 +11,7 @@
  * - guardando: true mientras se guarda (bloquea botones)
  * - onVolver: vuelve a la lista
  * - onReintentar: vuelve a pedir el detalle
+ * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  * - onCambiarLimite: (limite | null) => Promise<string> ('' = guardado, o el texto del error)
  * - onAnotarCargo: ({ monto, descripcion }) => Promise<string>
  * - onRegistrarAjuste: ({ monto, descripcion }) => Promise<string>
@@ -18,7 +19,7 @@
  * Todo cambio pide confirmación en pantalla antes de guardarse.
  */
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 import {
@@ -51,6 +52,8 @@ export default function DetalleCliente({
   guardando = false,
   onVolver,
   onReintentar,
+  refrescando = false,
+  onRefrescar,
   onCambiarLimite,
   onAnotarCargo,
   onRegistrarAjuste,
@@ -146,7 +149,11 @@ export default function DetalleCliente({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={onRefrescar} />}
+    >
       {volver}
       <Encabezado
         titulo={cliente.nombre}

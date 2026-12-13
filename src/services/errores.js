@@ -2,7 +2,7 @@
  * errores.js — Error propio para las reglas de negocio y su texto para la persona.
  *
  * api.js convierte cada respuesta con error del servidor (y las fallas de red)
- * en un ErrorNegocio. App.js usa mensajeDeError para mostrar un texto claro en
+ * en un ErrorNegocio. Los hooks usan mensajeDeError para mostrar un texto claro en
  * pantalla, en lugar de un error técnico.
  *
  * Códigos frecuentes (los define el backend, ver su docs/API.md):

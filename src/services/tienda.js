@@ -2,7 +2,7 @@
  * tienda.js — Productos, inventario, solicitudes, clientes, cuentas y comprobantes,
  * guardados en el servidor.
  *
- * El servidor es la ÚNICA fuente de verdad. App.js llama a estas funciones y
+ * El servidor es la ÚNICA fuente de verdad. Los hooks de src/estado llaman a estas funciones y
  * después vuelve a leer productos y solicitudes (recargar). Las reglas de
  * stock, estados y código de retiro las aplica el backend en transacciones.
  *

@@ -1,0 +1,107 @@
+/**
+ * FilaInventario — Un producto del inventario con su ajuste de stock.
+ *
+ * Con memo: escribir en el formulario de alta (que está en la misma pantalla)
+ * no redibuja la lista, y cambiar un stock redibuja solo su fila.
+ *
+ * Props:
+ * - producto
+ * - onSumar / onRestar: función (producto). Deben ser siempre las mismas funciones.
+ */
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
+import { abrirMapa } from '../utils/mapa';
+import { describirStock } from '../utils/stock';
+import Etiqueta from './ui/Etiqueta';
+import Miniatura from './ui/Miniatura';
+import SelectorCantidad from './ui/SelectorCantidad';
+import Tarjeta from './ui/Tarjeta';
+
+function FilaInventario({ producto, onSumar, onRestar }) {
+  const estadoStock = describirStock(producto.stock);
+  return (
+    <Tarjeta>
+      <View style={styles.filaProducto}>
+        <Miniatura imagen={producto.imagen} nombre={producto.nombre} tamano={48} />
+        <View style={styles.info}>
+          <Text style={styles.nombre} numberOfLines={2}>
+            {producto.nombre}
+          </Text>
+          <Text style={styles.detalle}>{formatearPrecio(producto.precio)}</Text>
+          {estadoStock.tono ? <Etiqueta texto={estadoStock.texto} tono={estadoStock.tono} /> : null}
+        </View>
+
+        {/* Ajuste rápido de stock: control segmentado − / cantidad / + */}
+        <SelectorCantidad
+          valor={producto.stock}
+          onMenos={() => onRestar(producto)}
+          onMas={() => onSumar(producto)}
+          rojoEnMin
+          etiqueta={producto.nombre}
+        />
+      </View>
+
+      {/* Enlace al mapa del depósito donde está guardado el producto */}
+      {producto.ubicacion && (
+        <Pressable
+          style={({ pressed }) => [styles.enlaceMapa, pressed && styles.presionado]}
+          onPress={() => abrirMapa(producto.ubicacion)}
+          accessibilityRole="link"
+          accessibilityLabel={`Ver ubicación de ${producto.nombre} en el mapa`}
+        >
+          <Text style={styles.textoEnlace}>Ver ubicación en mapa</Text>
+          <Text style={styles.coordenadasFila}>
+            {producto.ubicacion.latitud.toFixed(4)}, {producto.ubicacion.longitud.toFixed(4)}
+          </Text>
+        </Pressable>
+      )}
+    </Tarjeta>
+  );
+}
+
+export default memo(FilaInventario);
+
+const styles = StyleSheet.create({
+  filaProducto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ESPACIO.md,
+  },
+  info: {
+    flex: 1,
+    gap: 3,
+  },
+  nombre: {
+    ...TIPO.cuerpoFuerte,
+  },
+  detalle: {
+    ...TIPO.detalle,
+    fontVariant: ['tabular-nums'],
+  },
+  enlaceMapa: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    marginTop: ESPACIO.md,
+    paddingTop: ESPACIO.sm,
+    borderTopWidth: LINEA,
+    borderTopColor: COLORES.borde,
+  },
+  presionado: {
+    opacity: 0.6,
+  },
+  textoEnlace: {
+    color: COLORES.texto,
+    fontSize: 13,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  coordenadasFila: {
+    ...TIPO.detalle,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+});

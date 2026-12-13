@@ -1,7 +1,7 @@
 /**
  * Aviso — Mensaje negro tipo "toast" con botón para cerrarlo.
  *
- * App.js lo oculta solo a los pocos segundos; el botón permite cerrarlo antes.
+ * useMensaje lo oculta solo a los pocos segundos; el botón permite cerrarlo antes.
  *
  * Props:
  * - texto: mensaje a mostrar ('' o undefined = no se dibuja nada)

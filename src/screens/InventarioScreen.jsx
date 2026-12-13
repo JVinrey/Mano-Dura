@@ -6,20 +6,22 @@
  * (lectura cruda de GPS y acelerómetro).
  *
  * Props:
- * - productos: lista de productos (viene del estado de App.js)
+ * - productos: lista de productos
  * - onAgregar: función que agrega un producto (nombre, precio, stock, imagen, ubicacion);
  *   devuelve una promesa con true si el servidor lo guardó
  * - onSumarStock: función que suma 1 al stock de un producto
  * - onRestarStock: función que resta 1 al stock de un producto (mínimo 0)
  * - onAjustarStock: función (productoId, nuevoStock) para aplicar un conteo físico
+ * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  * - mensaje / onCerrarMensaje: aviso de la última acción (por ejemplo, un error del servidor)
  */
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useState } from 'react';
-import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import ConteoSacudidas from '../components/ConteoSacudidas';
+import FilaInventario from '../components/FilaInventario';
 import LecturaSensores from '../components/LecturaSensores';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
@@ -27,23 +29,13 @@ import CampoTexto from '../components/ui/CampoTexto';
 import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
-import Etiqueta from '../components/ui/Etiqueta';
-import Miniatura from '../components/ui/Miniatura';
-import SelectorCantidad from '../components/ui/SelectorCantidad';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
-import { describirStock, esStockBajo } from '../utils/stock';
+import { COLORES, ESPACIO, RADIO, TIPO } from '../theme';
+import { abrirMapa } from '../utils/mapa';
+import { esStockBajo } from '../utils/stock';
 
 // Errores vacíos de cada campo del formulario
 const SIN_ERRORES = { nombre: '', precio: '', stock: '' };
-
-/**
- * Abre la ubicación en Google Maps (app o navegador, según el dispositivo).
- */
-const abrirMapa = (ubicacion) => {
-  const url = `https://www.google.com/maps/search/?api=1&query=${ubicacion.latitud},${ubicacion.longitud}`;
-  Linking.openURL(url).catch((e) => console.log('No se pudo abrir el mapa:', e));
-};
 
 // Modos de la pantalla (los muestran los Chips)
 const MODOS = [
@@ -60,6 +52,8 @@ export default function InventarioScreen({
   onAjustarStock,
   mensaje,
   onCerrarMensaje,
+  refrescando = false,
+  onRefrescar,
 }) {
   const [modo, setModo] = useState('lista'); // 'lista' | 'contar'
   // Estado local del formulario. Los inputs siempre guardan texto (string),
@@ -200,7 +194,7 @@ export default function InventarioScreen({
   };
 
   /**
-   * Valida el formulario y envía el producto nuevo a App.js.
+   * Valida el formulario y envía el producto nuevo con onAgregar.
    */
   const guardar = async () => {
     if (agregando) return;
@@ -209,7 +203,7 @@ export default function InventarioScreen({
     // Object.values devuelve los mensajes; some revisa si al menos uno no está vacío
     if (Object.values(nuevos).some((texto) => texto)) return;
 
-    // Enviamos el producto a App.js; solo si el servidor lo guardó limpiamos y cerramos
+    // Solo si el servidor lo guardó limpiamos y cerramos
     setAgregando(true);
     const guardado = await onAgregar(nombre.trim(), precioNumero, stockNumero, imagen, ubicacion);
     setAgregando(false);
@@ -413,6 +407,8 @@ export default function InventarioScreen({
           ListHeaderComponent dibuja el formulario arriba de la lista.
           keyboardShouldPersistTaps permite tocar botones con el teclado abierto. */}
       <FlatList
+        refreshing={refrescando}
+        onRefresh={onRefrescar}
         data={productos}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={formulario}
@@ -424,47 +420,9 @@ export default function InventarioScreen({
             detalle="Agrega el primero con el formulario de arriba."
           />
         }
-        renderItem={({ item }) => {
-          const estadoStock = describirStock(item.stock);
-          return (
-            <Tarjeta>
-              <View style={styles.filaProducto}>
-                <Miniatura imagen={item.imagen} nombre={item.nombre} tamano={48} />
-                <View style={styles.info}>
-                  <Text style={styles.nombre} numberOfLines={2}>
-                    {item.nombre}
-                  </Text>
-                  <Text style={styles.detalle}>{formatearPrecio(item.precio)}</Text>
-                  {estadoStock.tono ? <Etiqueta texto={estadoStock.texto} tono={estadoStock.tono} /> : null}
-                </View>
-
-                {/* Ajuste rápido de stock: control segmentado − / cantidad / + */}
-                <SelectorCantidad
-                  valor={item.stock}
-                  onMenos={() => onRestarStock(item)}
-                  onMas={() => onSumarStock(item)}
-                  rojoEnMin
-                  etiqueta={item.nombre}
-                />
-              </View>
-
-              {/* Enlace al mapa del depósito donde está guardado el producto */}
-              {item.ubicacion && (
-                <Pressable
-                  style={({ pressed }) => [styles.enlaceMapa, pressed && styles.presionado]}
-                  onPress={() => abrirMapa(item.ubicacion)}
-                  accessibilityRole="link"
-                  accessibilityLabel={`Ver ubicación de ${item.nombre} en el mapa`}
-                >
-                  <Text style={styles.textoEnlace}>Ver ubicación en mapa</Text>
-                  <Text style={styles.coordenadasFila}>
-                    {item.ubicacion.latitud.toFixed(4)}, {item.ubicacion.longitud.toFixed(4)}
-                  </Text>
-                </Pressable>
-              )}
-            </Tarjeta>
-          );
-        }}
+        renderItem={({ item }) => (
+          <FilaInventario producto={item} onSumar={onSumarStock} onRestar={onRestarStock} />
+        )}
       />
     </View>
   );
@@ -577,44 +535,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  filaProducto: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: ESPACIO.md,
-  },
-  info: {
-    flex: 1,
-    gap: 3,
-  },
-  nombre: {
-    ...TIPO.cuerpoFuerte,
-  },
   detalle: {
     ...TIPO.detalle,
-    fontVariant: ['tabular-nums'],
-  },
-  enlaceMapa: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 44,
-    marginTop: ESPACIO.md,
-    paddingTop: ESPACIO.sm,
-    borderTopWidth: LINEA,
-    borderTopColor: COLORES.borde,
-  },
-  presionado: {
-    opacity: 0.6,
-  },
-  textoEnlace: {
-    color: COLORES.texto,
-    fontSize: 13,
-    fontWeight: '600',
-    textDecorationLine: 'underline',
-  },
-  coordenadasFila: {
-    ...TIPO.detalle,
-    fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
 });

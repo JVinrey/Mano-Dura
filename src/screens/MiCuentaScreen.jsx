@@ -10,6 +10,7 @@
  *   '' si se guardó o el texto del error
  * - guardando: true mientras se envía (bloquea el botón)
  * - mensaje / onCerrarMensaje: aviso de la última acción
+ * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  *
  * Reglas (las aplica el servidor):
  * - Un comprobante no es un pago hasta que la tienda lo aprueba: la deuda no cambia antes.
@@ -17,7 +18,7 @@
  */
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import HistorialMovimientos from '../components/HistorialMovimientos';
 import Aviso from '../components/ui/Aviso';
@@ -43,7 +44,16 @@ import { formatearFechaHora } from '../utils/solicitudes';
 const TAMANO_MAXIMO = 5 * 1024 * 1024;
 const OPCIONES_IMAGEN = { mediaTypes: ['images'], quality: 0.6 };
 
-export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobante, guardando = false, mensaje, onCerrarMensaje }) {
+export default function MiCuentaScreen({
+  cuenta,
+  comprobantes,
+  onSubirComprobante,
+  guardando = false,
+  mensaje,
+  onCerrarMensaje,
+  refrescando = false,
+  onRefrescar,
+}) {
   // Formulario "Subir comprobante"
   const [imagen, setImagen] = useState(null); // { uri, tipo, archivoWeb }
   const [monto, setMonto] = useState('');
@@ -119,7 +129,11 @@ export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobant
   const lista = ordenarComprobantes(comprobantes);
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={onRefrescar} />}
+    >
       <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
       <Encabezado titulo="Mi cuenta" subtitulo="Tu deuda con la tienda y tus pagos" />
 
@@ -224,7 +238,7 @@ export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobant
       {cuenta ? (
         <HistorialMovimientos movimientos={cuenta.movimientos} />
       ) : (
-        <EstadoVacio titulo="No se pudo leer tu cuenta" detalle="Vuelve a abrir esta pestaña en un momento." />
+        <EstadoVacio titulo="No se pudo leer tu cuenta" detalle="Desliza hacia abajo para intentar de nuevo." />
       )}
     </ScrollView>
   );

@@ -2,7 +2,7 @@
  * LoginScreen — Pantalla de inicio de sesión.
  *
  * El correo y la clave se validan contra el servidor (POST /auth/login, ver
- * services/sesion.js). Si son correctos, el token queda guardado y se avisa a App.js.
+ * services/sesion.js). Si son correctos, el token queda guardado y se avisa con onLogin.
  *
  * Tiene dos modos (sin cambiar de pantalla): "Ingresar" y "Crear cuenta".
  * Crear cuenta llama a POST /auth/registro (sesion.registrarCuenta) y deja la
@@ -12,7 +12,7 @@
  * Props:
  * - onLogin: función (usuario, { clienteVinculado }) que recibe el usuario
  *   { id, nombre, rol, correo, clienteId } cuando el servidor acepta las
- *   credenciales o crea la cuenta. App.js guarda ese usuario y su rol.
+ *   credenciales o crea la cuenta. useSesion guarda ese usuario y su rol.
  * - aviso: texto opcional para mostrar al abrir (por ejemplo, "Tu sesión expiró")
  */
 import { useRef, useState } from 'react';

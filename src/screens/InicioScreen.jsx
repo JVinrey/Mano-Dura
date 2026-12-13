@@ -2,16 +2,19 @@
  * InicioScreen — Resumen del día para el administrador.
  *
  * Props:
- * - solicitudes: todas las solicitudes (viene del estado de App.js)
+ * - solicitudes: todas las solicitudes
  * - productos: todos los productos (para avisar los de stock bajo)
  * - comprobantesPorAprobar: cantidad de comprobantes de pago que esperan revisión
  * - onVerComprobantes: abre la pestaña Clientes en el chip "Comprobantes"
+ * - mensaje / onCerrarMensaje: aviso de la última acción
+ * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  *
  * Muestra cuántas solicitudes están En preparación, Listas para retirar y
  * Entregadas hoy, los comprobantes por aprobar y la lista de productos por reponer.
  */
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
 import Encabezado from '../components/ui/Encabezado';
 import Etiqueta from '../components/ui/Etiqueta';
@@ -20,7 +23,16 @@ import { COLORES, ESPACIO, LINEA, TIPO } from '../theme';
 import { ESTADOS, esHoy } from '../utils/solicitudes';
 import { describirStock, esStockBajo } from '../utils/stock';
 
-export default function InicioScreen({ solicitudes, productos, comprobantesPorAprobar = 0, onVerComprobantes }) {
+export default function InicioScreen({
+  solicitudes,
+  productos,
+  comprobantesPorAprobar = 0,
+  onVerComprobantes,
+  mensaje,
+  onCerrarMensaje,
+  refrescando = false,
+  onRefrescar,
+}) {
   // filter devuelve solo las solicitudes que cumplen la condición; length las cuenta
   const enPreparacion = solicitudes.filter((s) => s.estado === ESTADOS.EN_PREPARACION).length;
   const listas = solicitudes.filter((s) => s.estado === ESTADOS.LISTA).length;
@@ -42,7 +54,11 @@ export default function InicioScreen({ solicitudes, productos, comprobantesPorAp
   ];
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={onRefrescar} />}
+    >
+      <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
       <Encabezado titulo="Inicio" subtitulo="Resumen de la tienda" />
 
       <Tarjeta style={styles.resumen}>

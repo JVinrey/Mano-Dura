@@ -3,7 +3,7 @@
 App móvil híbrida para una tienda de barrio. El cliente arma un pedido desde su celular y lo retira en el local con un código. La tienda prepara los pedidos, controla el inventario y lleva el crédito ("fiado") de cada cliente.
 
 - **App:** React Native con Expo SDK <!--d:versiones.expo-->57.0.34<!--/d--> (este repositorio).
-- **Backend:** API REST propia en Laravel <!--d:versiones.laravel-->13.46.0<!--/d--> con PostgreSQL <!--d:versiones.postgresql-->17<!--/d--> (repositorio aparte: <!--d:enlaces.repoBackend-->[COMPLETAR: enlace público al repositorio del backend]<!--/d-->).
+- **Backend:** API REST propia en Laravel <!--d:versiones.laravel-->13.46.0<!--/d--> con PostgreSQL <!--d:versiones.postgresql-->17<!--/d--> (repositorio aparte: <!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (privado; rama feat/entrega-final)<!--/d-->).
 - **Proyecto académico:** Aplicaciones Móviles Híbridas, Uleam, Séptimo "A".
 
 | Estado al cerrar esta documentación | |
@@ -157,8 +157,8 @@ La carpeta `android/` es generada (no se versiona). Ese APK lleva la firma de de
 
 ## Enlaces
 
-- Repositorio de la app: <!--d:enlaces.repoApp-->[COMPLETAR: enlace público al repositorio de la app]<!--/d-->
-- Repositorio del backend: <!--d:enlaces.repoBackend-->[COMPLETAR: enlace público al repositorio del backend]<!--/d-->
+- Repositorio de la app: <!--d:enlaces.repoApp-->https://github.com/JVinrey/Mano-Dura (rama feat/entrega-final)<!--/d-->
+- Repositorio del backend: <!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (privado; rama feat/entrega-final)<!--/d-->
 - API publicada: <!--d:enlaces.api-->[COMPLETAR: dirección del backend publicado en Render]<!--/d-->
 - APK: <!--d:enlaces.apk-->[COMPLETAR: enlace de descarga del APK generado con EAS]<!--/d-->
 - Datos de productos: [Open Food Facts](https://world.openfoodfacts.org) (datos ODbL, fotos CC BY-SA)

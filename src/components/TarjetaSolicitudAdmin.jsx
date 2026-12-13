@@ -42,6 +42,9 @@ const FORMAS_PAGO = [
 ];
 const FORMA_PAGO_INICIAL = 'efectivo';
 
+// Botón que avanza la solicitud, según el estado al que pasa. Corto: comparte la fila con Cancelar
+const TEXTO_AVANZAR = { [ESTADOS.EN_PREPARACION]: 'Preparar', [ESTADOS.LISTA]: 'Marcar lista' };
+
 // Nombre del cliente que viene con la solicitud (o su número si no llegó)
 const nombreCliente = (solicitud) => solicitud.clienteNombre || `Cliente ${solicitud.cliente ?? ''}`.trim();
 
@@ -145,7 +148,8 @@ function TarjetaSolicitudAdmin({
             />
           ) : (
             <Boton
-              texto={`Pasar a ${siguiente}`}
+              texto={TEXTO_AVANZAR[siguiente]}
+              accessibilityLabel={`${TEXTO_AVANZAR[siguiente]} la solicitud ${solicitud.id}`}
               onPress={() => onAvanzar(solicitud)}
               disabled={guardando}
               compacto

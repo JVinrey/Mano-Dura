@@ -304,10 +304,10 @@ describe('administrador', () => {
     await abrirComo(ADMIN, { solicitudes: [crearSolicitud()] });
     await pestana('Solicitudes, 1');
     tienda.listarSolicitudes.mockResolvedValue([crearSolicitud({ estado: ESTADOS.EN_PREPARACION })]);
-    await tocar('Pasar a En preparación');
+    await tocar('Preparar la solicitud 7');
 
     expect(tienda.avanzarEstado).toHaveBeenCalledWith({ id: 7, hacia: ESTADOS.EN_PREPARACION });
-    expect(boton('Pasar a Lista para retirar')).toBeOnTheScreen();
+    expect(boton('Marcar lista la solicitud 7')).toBeOnTheScreen();
   });
 
   it('entrega con código y pago parcial, y muestra los errores en la tarjeta', async () => {

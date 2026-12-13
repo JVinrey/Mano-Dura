@@ -1,5 +1,7 @@
 # Taller 2.3 — Notificaciones push con Expo (Android)
 
+> **Documento del taller, anterior a la versión final.** Algunos nombres cambiaron: el aviso local hoy se llama "Solicitud registrada" (`notificarSolicitudRegistrada`, llamada desde `src/navegacion/NavegadorCliente.jsx`), la pestaña es Mis solicitudes y las push las envía el backend Laravel. Los pasos de EAS y Firebase (sección 2) siguen vigentes.
+
 Aplicación: **Mano Poderosa**. En este proyecto, el equivalente a "registrar una solicitud" es **confirmar una reserva** en el Catálogo: al confirmarla con éxito se dispara una notificación local.
 
 ---

@@ -42,15 +42,17 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
   const [erroresRegistro, setErroresRegistro] = useState(SIN_ERRORES_REGISTRO);
   // useRef guarda una referencia al input de contraseña para pasarle el foco
   const campoClave = useRef(null);
+  const ocupado = useRef(false); // Corta un segundo toque antes de que el botón se apague
 
   const iniciarSesion = async () => {
-    if (enviando) return;
+    if (ocupado.current) return;
     // 1. Validar que no haya campos vacíos (trim quita los espacios)
     if (!correo.trim() || !clave.trim()) {
       setError('Ingrese correo y contraseña');
       return;
     }
     // 2. Preguntar al servidor (el correo no distingue mayúsculas)
+    ocupado.current = true;
     setEnviando(true);
     setError('');
     try {
@@ -58,23 +60,26 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
       onLogin(usuario, { clienteVinculado: false });
     } catch (e) {
       setError(e.codigo === 'NO_AUTENTICADO' ? 'Correo o contraseña incorrectos' : mensajeDeError(e));
+      ocupado.current = false;
       setEnviando(false);
     }
   };
 
   // Crea la cuenta de cliente y entra directamente
   const crearCuenta = async () => {
-    if (enviando) return;
+    if (ocupado.current) return;
     const errores = validarRegistro({ nombre, correo, telefono, clave, confirmacion });
     setErroresRegistro(errores);
     setError('');
     if (hayErrores(errores)) return;
+    ocupado.current = true;
     setEnviando(true);
     try {
       const { usuario, clienteVinculado } = await registrarCuenta({ nombre, correo, telefono, clave });
       onLogin(usuario, { clienteVinculado });
     } catch (e) {
       setError(mensajeDeError(e));
+      ocupado.current = false;
       setEnviando(false);
     }
   };

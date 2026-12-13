@@ -185,6 +185,27 @@ describe('sesion', () => {
     expect(obtenerToken()).toBe('jwt-luis');
   });
 
+  it('la cuenta que entra después registra el mismo token push para ella', async () => {
+    registrarParaPush.mockResolvedValue({ ok: true, token: 'ExponentPushToken[abcdefghijkl]' });
+    const entrar = async (token, id) => {
+      global.fetch
+        .mockResolvedValueOnce(respuestaJson(200, { token, usuario: { ...USUARIO_SERVIDOR, id } }))
+        .mockResolvedValueOnce(respuestaJson(201, { pushToken: { id } }));
+      await iniciarSesion('x@mitienda.com', '123456');
+      await new Promise((listo) => setTimeout(listo, 0));
+    };
+    await entrar('jwt-ana', 2);
+    global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
+    await cerrarSesion();
+    await entrar('jwt-luis', 3);
+
+    const [url, { method, headers }] = global.fetch.mock.lastCall;
+    expect([method, url.endsWith('/push-tokens'), headers.Authorization]).toEqual(['POST', true, 'Bearer jwt-luis']);
+
+    global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
+    await cerrarSesion(); // Deja el módulo sin token para la prueba siguiente
+  });
+
   it('crea la cuenta, deja la sesión abierta e informa si se vinculó a un cliente de mostrador', async () => {
     global.fetch.mockResolvedValue(
       respuestaJson(201, { token: 'jwt-nuevo', usuario: { ...USUARIO_SERVIDOR, id: 4, clienteId: 3 }, clienteVinculado: true })

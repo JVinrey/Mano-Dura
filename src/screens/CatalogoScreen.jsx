@@ -24,6 +24,7 @@ import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import { CENTRADO, ESPACIO, TIPO } from '../theme';
+import { simplificar } from '../utils/productos';
 import { esStockBajo } from '../utils/stock';
 
 export default function CatalogoScreen({
@@ -48,11 +49,11 @@ export default function CatalogoScreen({
     { clave: 'bajo', texto: 'Stock bajo', cantidad: productos.filter((p) => esStockBajo(p.stock)).length },
   ];
 
-  // Aplicamos búsqueda (sin distinguir mayúsculas) y filtro.
+  // Aplicamos búsqueda (sin distinguir mayúsculas ni tildes: "cafe" encuentra "Café") y filtro.
   // No se guarda en el estado: se calcula de nuevo en cada dibujo a partir de los datos.
-  const texto = busqueda.trim().toLowerCase();
+  const texto = simplificar(busqueda);
   const visibles = productos.filter((p) => {
-    if (texto && !p.nombre.toLowerCase().includes(texto)) return false;
+    if (texto && !simplificar(p.nombre).includes(texto)) return false;
     if (filtro === 'disponibles') return p.stock > 0;
     if (filtro === 'bajo') return esStockBajo(p.stock);
     return true;

@@ -250,6 +250,13 @@ describe('cliente', () => {
     expect(tienda.crearSolicitud).not.toHaveBeenCalled();
   });
 
+  it('la búsqueda del catálogo no distingue tildes', async () => {
+    await abrirComo(ANA, { productos: [crearProducto({ nombre: 'Café molido' }), crearProducto({ id: '2', nombre: 'Leche' })] });
+    await fireEvent.changeText(screen.getByLabelText('Buscar producto'), 'CAFE');
+    expect(screen.getByText('Café molido')).toBeOnTheScreen();
+    expect(screen.queryByText('Leche')).toBeNull();
+  });
+
   it('no deja pedir más que el stock', async () => {
     await abrirComo(ANA);
     await tocar('Agregar Leche a la solicitud');

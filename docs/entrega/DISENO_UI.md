@@ -1,0 +1,132 @@
+# Diseño de interfaz — Mano Poderosa
+
+Cómo está hecha la interfaz y por qué. Cada afirmación remite al código o a una captura de [`capturas/`](capturas/).
+
+## 1. Principios
+
+1. **Para la tienda de barrio, no para un experto.** Textos cortos en español neutro, sin términos técnicos: "Solicitud", "Por enviar", "Lista para retirar".
+2. **El color comunica estados, no decora.** La interfaz es monocromática; el negro marca la acción principal y el verde, ámbar y rojo se reservan para éxito, aviso y error.
+3. **Nunca dejar a la persona sin saber qué pasa.** Cada lista tiene estado de carga, vacío y error, y cada escritura dice si se guardó, si falló o si no se sabe.
+4. **Sin conexión también se trabaja.** La banda dice qué se ve y qué se puede hacer, en vez de bloquear la pantalla.
+
+## 2. Sistema de diseño
+
+Todos los valores viven en `src/theme.js`; ninguna pantalla escribe colores ni tamaños a mano.
+
+### Color
+
+| Token | Valor | Uso |
+|---|---|---|
+| `texto` / `primario` | `#0A0A0A` | Texto principal, botones principales, pestaña activa |
+| `textoSuave` | `#6B6B6B` | Detalles, rótulos y placeholders (4,85:1 sobre `relleno`) |
+| `textoTenue` | `#8A8A8A` | Solo bordes y adornos, nunca texto |
+| `fondo` / `superficie` / `relleno` | `#FAFAFA` / `#FFFFFF` / `#F4F4F5` | Pantalla, tarjetas, campos y botones secundarios |
+| `borde` | `#EBEBEB` | Líneas de 1 píxel físico en vez de sombras |
+| `exito` | `#15803D` sobre `#F0FDF4` | Entregada, producto agregado, "Usa la app" |
+| `aviso` | `#B45309` sobre `#FFFBEB` | Stock bajo, banda sin conexión, "Sin confirmar" |
+| `peligro` | `#B91C1C` sobre `#FEF2F2` | Errores, Cancelar, Agotado, No aceptada |
+
+### Tipografía y espacio
+
+| Token | Tamaño | Uso |
+|---|---|---|
+| `display` | 34, peso 800 | Nombre en el login |
+| `titulo` | 26, peso 700 | Título de cada pantalla |
+| `cuerpo` / `cuerpoFuerte` | 15 | Texto y nombres |
+| `precio` | 17, cifras de ancho fijo | Precios y totales, para que no "bailen" |
+| `caption` | 12, mayúsculas espaciadas | Rótulos de sección ("NOTA · OPCIONAL") |
+| `numeroGrande` | 40 | Contadores de Inicio y deuda |
+
+Espacios en una sola escala (`ESPACIO`: 4, 8, 12, 16, 20, 28) y radios de 10, 14 y 20 o píldora.
+
+### Componentes
+
+`src/components/ui/` tiene las piezas que usan todas las pantallas: `Boton` (primario, secundario, peligro y fantasma, con estado de carga), `CampoTexto` (etiqueta, campo y error debajo), `Tarjeta`, `Encabezado`, `Chips` (filtros de una sola opción), `Etiqueta` (estado), `Aviso` (mensaje temporal), `EstadoVacio`, `Confirmacion` (pregunta en pantalla, en lugar de `Alert`, que no funciona en web), `SelectorCantidad` y `Miniatura` (foto o inicial). Arriba de ellas: filas con `memo` (`FilaCatalogo`, `FilaInventario`, `FilaCliente`), tarjetas de solicitud, `BandaConexion`, `PorEnviar`, `EscanerCodigo` y `FormularioProducto`.
+
+## 3. Navegación
+
+Navegación propia por rol (`src/navegacion/`), sin librería: cada navegador guarda el camino de pantallas (`useHistorial`) y el botón Atrás de Android vuelve por ese camino (`useBotonAtras`).
+
+```
+Abrir la app ── ¿sesión guardada? ── no ──► Login ◄──► Crear cuenta
+                     │ sí                     │
+                     ▼                        ▼
+            ┌──── según el rol ──────────────────────────────┐
+            │                                                 │
+   Cliente: Catálogo · Solicitud · Mis solicitudes · Mi cuenta
+            │            └ Por enviar (cola sin conexión)
+            │
+   Admin:   Inicio · Solicitudes · Inventario · Clientes · Avisos
+                          │             ├ Lista ─► Nuevo / Editar producto ─► Escáner
+                          │             ├ Contar (acelerómetro)
+                          │             └ Sensores (GPS y ejes)
+                          │                           Clientes ─► Detalle
+                          │                           Comprobantes
+   Ambos:   barra superior ─► Cuenta (perfil local) · Salir
+```
+
+- Menú inferior con ícono y rótulo; el número sobre el ícono avisa lo pendiente (pedidos pendientes, comprobantes por aprobar, unidades en el carrito, pedidos por enviar).
+- Tocar una notificación abre su pantalla (`useToqueDeAviso`).
+- Un formulario con cambios sin guardar pregunta antes de salir, tanto con Atrás como con el menú o Salir.
+
+## 4. Estados de cada pantalla
+
+| Estado | Cómo se ve | Captura |
+|---|---|---|
+| Cargando | "Cargando…" o "Conectando… la primera vez puede tardar hasta un minuto" | — |
+| Vacío | Título, explicación y qué hacer ("Agrega productos desde el Catálogo") | 16 |
+| Error al cargar | Motivo, Reintentar y Salir | 17 |
+| Error de validación | Mensaje rojo debajo de cada campo; se borra al corregir | 04, 22 |
+| Error del servidor | Mensaje en español en el lugar de la acción (por ejemplo, stock insuficiente en el carrito) | 15 |
+| Sin conexión | Banda ámbar con la fecha de la copia y qué se puede hacer | 11 a 13 |
+| Éxito | Aviso que se cierra solo ("Solicitud registrada. Código 6553") | 14, 26 |
+| Confirmación | Pregunta en pantalla antes de cancelar, eliminar, aprobar o ajustar | 28 |
+
+## 5. Accesibilidad
+
+- **Zonas táctiles de 44 px o más** (`ZONA_TACTIL`) en todo control, medido por script a 320 y 768 px.
+- **Contraste AA:** el texto secundario quedó en 4,85:1 (antes 4,31:1 sobre relleno y 2,29:1 en los placeholders).
+- **Lectores de pantalla:** botones con `accessibilityLabel` que dicen la acción completa ("Agregar Arroz flor 2 kg a la solicitud"), filtros como `radiogroup` con su opción seleccionada, títulos con `accessibilityRole="header"` y mensajes con `accessibilityLiveRegion` para que se lean al aparecer. Las capturas automáticas usan esas mismas etiquetas para tocar los controles.
+- **No depende solo del color:** cada estado lleva texto ("Agotado", "No aceptada", "Sin conexión").
+- **Sin probar:** TalkBack en un celular real, y tamaños de letra grandes del sistema. [COMPLETAR: resultado de la prueba con TalkBack, si se hace]
+
+## 6. Responsividad
+
+- **Celular:** diseñada a 360–390 px de ancho; probada en el navegador a 320, 375 y 390 px sin desbordes ni textos cortados (los filtros que no entran se deslizan de costado).
+- **Tableta y web:** el contenido queda en una columna centrada de 680 px (`CENTRADO`) y el login en 420 px (capturas 36 y 37).
+- **Android real:** el contenido debajo de las barras del sistema y el teclado que tapa campos se corrigen con márgenes seguros y `KeyboardAvoidingView` en ambas plataformas; esa corrección está <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->. Las capturas actuales son de antes.
+
+## 7. Prototipado y uso responsable de IA
+
+### Prototipos
+
+No hay bocetos en papel ni prototipos en Figma en el repositorio, y este documento no inventa ninguno. La interfaz se construyó directamente en código, con el sistema de tokens de `theme.js`, y se iteró mirando la app en el navegador. `docs/LOGICA_DE_NEGOCIO.md` menciona un lienzo de diseño privado con maquetas: no está en el repositorio y no se pudo revisar. [COMPLETAR: enlace al lienzo de diseño, si existe, o quitar esta mención]
+
+### Cómo se usó la IA
+
+Se usó un asistente de programación con IA (Claude Code) en buena parte del proyecto:
+
+| Para qué | Ejemplos |
+|---|---|
+| Código | Backend Laravel completo, hooks de estado, modo sin conexión, CRUD de productos, escáner y Open Food Facts |
+| Pruebas | Pruebas de Jest y PHPUnit, prueba de concurrencia y colección de Postman |
+| Revisión | Revisión independiente de cada tarea y una revisión final del conjunto |
+| Documentación | Esta documentación, el informe en PDF, las capturas automáticas y los gráficos de la tienda |
+
+[COMPLETAR: qué partes hizo el equipo sin IA, por ejemplo la idea del negocio, las prácticas previas o el diseño inicial, y quién tomó cada decisión]
+
+### Controles que se aplicaron
+
+- **Plan escrito antes de programar** (`docs/superpowers/plans/`), con reglas fijas: nada de claves en el código, español neutro, commits pequeños.
+- **Pruebas antes del código** en las partes críticas (base local, cola, sesión, código de barras, idempotencia): primero fallaban y después pasaban.
+- **Revisión independiente** de cada tarea del backend y una revisión final de app y backend, con hallazgos registrados en [`INCIDENCIAS.md`](INCIDENCIAS.md).
+- **Verificación con ejecución real**, no solo lectura: suites completas, Newman, concurrencia con varios procesos y recorridos en el navegador contra PostgreSQL.
+- **Honestidad en la documentación:** lo que no se probó (celular, APK, push, publicación) se dice así, y lo que solo el equipo sabe queda marcado como [COMPLETAR].
+
+### Lo que debe revisar el equipo
+
+- **Entender cada parte antes de la sustentación.** La guía permite ajustar la nota de quien no pueda explicar su aporte. El [guion](GUION_SUSTENTACION.md) tiene preguntas probables con su respuesta y el archivo donde mirar.
+- **Probar en un celular** todo lo marcado "pendiente en celular" en el [plan de pruebas](PLAN_DE_PRUEBAS.md): la IA no tuvo un Android.
+- **Revisar los textos de la interfaz** con usuarios reales de la tienda.
+- **Licencias:** los datos y fotos de Open Food Facts exigen atribución (ya está en la app); `LICENSE` es la plantilla de Expo y conviene reemplazarla por la licencia que el equipo elija.
+- **Datos ficticios:** las personas, teléfonos y comprobantes de la demostración son inventados y así deben presentarse.

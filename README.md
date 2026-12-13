@@ -15,7 +15,7 @@ App móvil híbrida para una tienda de barrio. El cliente arma un pedido desde s
 
 ## Capturas
 
-Tomadas con el APK en un emulador Android 16 (API 36) contra el backend Laravel y PostgreSQL locales, con datos ficticios de demostración. Las <!--d:cifras.capturasAndroid-->26<!--/d--> elegidas están en [`docs/entrega/capturas/android/`](docs/entrega/capturas/android/); las de los fallos corregidos, en [`incidencias/`](docs/entrega/capturas/android/incidencias/). Las de la versión web siguen en [`docs/entrega/capturas/`](docs/entrega/capturas/) para lo que no tiene equivalente en Android. Las capturas en un celular físico están pendientes.
+Tomadas con el APK en un emulador Android 16 (API 36) contra el backend Laravel y PostgreSQL locales, con datos ficticios de demostración. Las <!--d:cifras.capturasAndroid-->28<!--/d--> elegidas están en [`docs/entrega/capturas/android/`](docs/entrega/capturas/android/); las de los fallos corregidos, en [`incidencias/`](docs/entrega/capturas/android/incidencias/). Las de la versión web siguen en [`docs/entrega/capturas/`](docs/entrega/capturas/) para lo que no tiene equivalente en Android. Las capturas en un celular físico están pendientes.
 
 | Catálogo | Sin conexión | Escáner | Push |
 |---|---|---|---|

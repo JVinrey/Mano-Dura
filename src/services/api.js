@@ -138,6 +138,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
   const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
 
   let respuesta;
+  let datos;
   try {
     respuesta = await fetch(`${URL_SERVIDOR}${PREFIJO}${ruta}`, {
       method: metodo,
@@ -145,6 +146,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
       body,
       signal: control.signal,
     });
+    datos = await leerCuerpo(respuesta); // dentro del tiempo máximo: el cuerpo también puede demorarse
   } catch (e) {
     if (e?.name === 'AbortError') {
       throw new ErrorNegocio('TIEMPO_AGOTADO', 'El servidor tardó demasiado en responder. Intenta de nuevo');
@@ -154,7 +156,6 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
     clearTimeout(temporizador);
   }
 
-  const datos = await leerCuerpo(respuesta);
   if (!respuesta.ok) {
     // Token vencido o inválido: la sesión ya no sirve
     if (respuesta.status === 401 && tokenUsado) {
@@ -166,6 +167,11 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
       throw new ErrorNegocio('SESION_EXPIRADA', 'Tu sesión expiró. Inicia sesión de nuevo');
     }
     throw errorDesdeRespuesta(respuesta.status, datos);
+  }
+  // Un "200" que no es JSON no viene de la tienda (por ejemplo, la página de
+  // acceso de un Wi-Fi público) o llegó cortado: no se puede dar por hecho nada
+  if (datos === null && respuesta.status !== 204) {
+    throw new ErrorNegocio('RESPUESTA_INVALIDA', 'No se entendió la respuesta del servidor. Revisa tu internet e intenta de nuevo');
   }
   return datos;
 }

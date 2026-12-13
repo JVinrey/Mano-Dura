@@ -124,14 +124,19 @@ export async function listarSolicitudes() {
 
 /**
  * Crea una solicitud Pendiente (el servidor aparta el stock y genera el código).
- * items: [{ productoId, cantidad }]. Devuelve { id, codigo }.
+ * items: [{ productoId, cantidad }].
+ *
+ * claveIdempotencia (UUID) permite repetir el envío sin duplicar: si el servidor
+ * ya la conoce, devuelve la solicitud original en su estado ACTUAL, que puede
+ * ser Vencida o Cancelada. Por eso se devuelve { id, codigo, estado, total }.
  */
-export async function crearSolicitud({ items, nota = '' }) {
+export async function crearSolicitud({ items, nota = '', claveIdempotencia }) {
   const { reserva } = await pedir('/reservas', {
     metodo: 'POST',
-    cuerpo: { items: itemsParaServidor(items), nota: nota || null },
+    cuerpo: { items: itemsParaServidor(items), nota: nota || null, claveIdempotencia },
   });
-  return { id: reserva.id, codigo: reserva.codigo };
+  const { id, codigo, estado, total } = reserva;
+  return { id, codigo, estado, total: total == null ? undefined : Number(total) };
 }
 
 // Edita una solicitud Pendiente propia (el servidor ajusta el stock por diferencia)

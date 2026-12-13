@@ -41,6 +41,16 @@ describe('tienda', () => {
     expect(cuerpoEnviado(0)).toEqual({ items: [{ productoId: 1, cantidad: 2 }], nota: null });
   });
 
+  it('envía la clave de idempotencia e informa el estado actual de la solicitud', async () => {
+    global.fetch.mockResolvedValue(
+      respuestaJson(200, { reserva: { id: 9, codigo: '0042', estado: 'Vencida', total: '3.50' } })
+    );
+    await expect(
+      crearSolicitud({ items: [{ productoId: '1', cantidad: 2 }], nota: 'x', claveIdempotencia: 'clave' })
+    ).resolves.toEqual({ id: 9, codigo: '0042', estado: 'Vencida', total: 3.5 });
+    expect(cuerpoEnviado(0).claveIdempotencia).toBe('clave');
+  });
+
   it('lista las reservas como solicitudes', async () => {
     global.fetch.mockResolvedValue(
       respuestaJson(200, { reservas: [{ id: 1, clienteId: 4, estado: 'Pendiente', items: [], creadaEn: '2026-12-10T00:00:00Z' }] })

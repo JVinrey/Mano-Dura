@@ -133,6 +133,12 @@ describe('api', () => {
     await expect(pedir('/push-tokens', { metodo: 'DELETE', cuerpo: { token: 'x' } })).resolves.toBeNull();
   });
 
+  it('un 200 que no es JSON (por ejemplo, el acceso de un Wi-Fi público) no cuenta como éxito', async () => {
+    const html = { ok: true, status: 200, json: async () => JSON.parse('<html>') };
+    global.fetch.mockResolvedValue(html);
+    await expect(pedir('/reservas', { metodo: 'POST', cuerpo: {} })).rejects.toMatchObject({ codigo: 'RESPUESTA_INVALIDA' });
+  });
+
   it('arma URLs absolutas para las imágenes', () => {
     expect(urlAbsoluta('/api/v1/archivos/7')).toBe('https://mano-dura-api-laravel.onrender.com/api/v1/archivos/7');
     expect(urlAbsoluta('https://cdn.ejemplo.com/a.png')).toBe('https://cdn.ejemplo.com/a.png');

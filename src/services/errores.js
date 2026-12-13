@@ -16,6 +16,7 @@
  * - PAGO_YA_REVISADO, MONTO_PAGADO_INVALIDO, CORREO_EN_USO, TELEFONO_EN_USO: mensaje del servidor
  * Códigos propios de la app:
  * - SIN_CONEXION / TIEMPO_AGOTADO: no se pudo hablar con el servidor
+ * - RESPUESTA_INVALIDA: respondió algo que no es de la tienda, o la respuesta llegó cortada
  * - SESION_EXPIRADA: el token ya no sirve (hay que iniciar sesión otra vez)
  * - DATOS_INVALIDOS: validación local (perfil)
  */

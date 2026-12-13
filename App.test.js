@@ -657,6 +657,25 @@ describe('avisos', () => {
     expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
   });
 
+  it('un aviso del servidor con la app abierta trae el pedido nuevo a la pantalla', async () => {
+    await abrirComo(ADMIN);
+    await pestana('Solicitudes');
+    const Notifications = jest.requireMock('expo-notifications');
+    const recibir = (tipo) =>
+      act(async () => {
+        Notifications.addNotificationReceivedListener.mock.calls.forEach(([oyente]) =>
+          oyente({ request: { content: { data: { tipo } } } })
+        );
+      });
+    const lecturas = tienda.listarSolicitudes.mock.calls.length;
+    await recibir('prueba'); // Lo publicó la propia app: no hay nada que releer
+    expect(tienda.listarSolicitudes).toHaveBeenCalledTimes(lecturas);
+
+    tienda.listarSolicitudes.mockResolvedValue([crearSolicitud()]);
+    await recibir('reserva_nueva');
+    expect(await screen.findByRole('button', { name: 'Preparar la solicitud 7' })).toBeOnTheScreen();
+  });
+
   it('avisa que la cuenta nueva quedó vinculada cuando termina de cargar', async () => {
     await abrirComo(null);
     sesion.registrarCuenta.mockResolvedValue({ usuario: ANA, clienteVinculado: true });

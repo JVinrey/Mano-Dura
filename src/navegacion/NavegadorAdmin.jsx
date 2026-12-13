@@ -28,6 +28,7 @@ import { ESTADOS_PAGO } from '../utils/cuenta';
 import { ESTADOS } from '../utils/solicitudes';
 import MarcoPrincipal from './MarcoPrincipal';
 import { useSalidaCuidada } from './salidaCuidada';
+import useAvisoRecibido from './useAvisoRecibido';
 import useBotonAtras from './useBotonAtras';
 import useConfirmarSalida from './useConfirmarSalida';
 import useHistorial from './useHistorial';
@@ -87,6 +88,7 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     ir('clientes');
   };
 
+  useAvisoRecibido(recargar);
   useToqueDeAviso(({ tipo }) => {
     if (tipo === 'reserva_nueva') salirHacia(() => ir('solicitudes'));
     else if (tipo === 'pago_nuevo') salirHacia(verComprobantes);

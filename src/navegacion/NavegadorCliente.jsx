@@ -28,6 +28,7 @@ import { notificarSolicitudRegistrada } from '../services/notificaciones';
 import { sigueActiva, textoResumen } from '../utils/cola';
 import MarcoPrincipal from './MarcoPrincipal';
 import { useSalidaCuidada } from './salidaCuidada';
+import useAvisoRecibido from './useAvisoRecibido';
 import useBotonAtras from './useBotonAtras';
 import useConfirmarSalida from './useConfirmarSalida';
 import useHistorial from './useHistorial';
@@ -87,6 +88,7 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
     return volver();
   });
 
+  useAvisoRecibido(recargar);
   useToqueDeAviso(({ pantalla, tipo }) => {
     if (pantalla === 'misSolicitudes' || tipo === 'reserva_lista') cuidado.salirHacia(() => ir('misSolicitudes'));
     else if (tipo === 'pago_aprobado' || tipo === 'pago_rechazado') cuidado.salirHacia(() => ir('miCuenta'));

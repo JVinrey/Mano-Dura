@@ -2,13 +2,13 @@
 
 Errores reales encontrados durante el desarrollo, con su causa, la corrección y cómo se comprobó. Salen de los informes de cada etapa, de la revisión final independiente y de los commits de los dos repositorios. Los commits de la app son de este repositorio; los del backend, del repositorio Laravel.
 
-**Columnas.** *Prueba* dice qué comprueba que no vuelva a pasar: "Jest" o "PHPUnit" (prueba automática que fallaba antes del arreglo), "Navegador" (recorrido real), "Docker" (imagen del contenedor) o "—" (sin prueba específica).
+**Columnas.** *Prueba* dice qué comprueba que no vuelva a pasar: "Jest" o "PHPUnit" (prueba automática que fallaba antes del arreglo), "Navegador" (recorrido real), "Docker" (imagen del contenedor), "Emulador" (APK en un emulador Android) o "—" (sin prueba específica).
 
 ## 1. App
 
 | N.º | Problema | Causa | Corrección | Commit | Prueba |
 |---|---|---|---|---|---|
-| A1 | En Android no se podía subir ninguna foto de producto ni comprobante | El `fetch` del SDK 57 rechaza el objeto `{ uri, name, type }` dentro de un `FormData` | Se leen los bytes con `expo-file-system` y se envían como archivo | `8089616` | Jest con la función real de Expo. Deducido del código de Expo: **no visto en un celular** |
+| A1 | En Android no se podía subir ninguna foto de producto ni comprobante | El `fetch` del SDK 57 rechaza el objeto `{ uri, name, type }` dentro de un `FormData` | Se leen los bytes con `expo-file-system` y se envían como archivo | `8089616` | Jest con la función real de Expo; en el emulador se subieron fotos de producto y comprobantes |
 | A2 | En el celular, un tiempo agotado se informaba como "sin conexión" | El `fetch` de Expo no rechaza con un `AbortError` | Se pregunta a la señal de cancelación, no al tipo de error | `8089616` | Jest |
 | A3 | Si la respuesta de un pedido se perdía, reintentar podía duplicarlo | La petición no tenía forma de reconocerse al repetirse | Cada pedido lleva una `claveIdempotencia` (UUID) guardada antes del primer envío; el servidor devuelve el original | `cb737b5`, backend `2b8a842` | Jest, PHPUnit, Navegador (tres envíos, una reserva) |
 | A4 | Una respuesta tardía de la cuenta anterior cerraba la sesión de la cuenta nueva | El 401 no comprobaba con qué token se había pedido | Solo cierra la sesión si el token es el actual | `cd31267` | Jest (`05013b0`) |
@@ -28,7 +28,39 @@ Errores reales encontrados durante el desarrollo, con su causa, la corrección y
 | A18 | En tableta el contenido se estiraba de borde a borde | Sin ancho máximo | Columna centrada de 680 px | `d98d7f4` | Navegador (capturas 36 y 37) |
 | A19 | Los textos de Inicio se cortaban a mitad de palabra a 320 px | Filas sin ajuste | Textos que pasan de línea | `c3942d0` | Navegador, 320 px |
 
-## 2. Backend
+## 2. Fallos que solo aparecieron en Android
+
+Encontrados en el emulador Android 16 con el APK de prueba (rondas 1 a 3, ver [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md)). Ninguno se veía en Jest ni en el navegador: son la razón por la que la prueba en Android era imprescindible. Las capturas de antes y después están en [`capturas/android/incidencias/`](capturas/android/incidencias/) y [`capturas/android/`](capturas/android/).
+
+| N.º | Problema | Causa | Corrección | Commit | Verificación |
+|---|---|---|---|---|---|
+| AN1 | **Grave.** El administrador nunca veía la captura de un comprobante: "No se pudo mostrar la captura"; Reintentar no ayudaba | `ImagenComprobante.jsx` pasaba `{ uri, headers }` como objeto, y `Image` de React Native 0.86.3 en Android solo copia los encabezados si la fuente es una lista. La imagen se pedía sin `Authorization` y el servidor respondía 404 (un `HEAD` con el token daba 200) | La fuente se pasa como lista: `[{ uri, headers }]` | `21badb8` | Emulador: la petición lleva el token (200) y se ven PNG y foto de cámara; Jest |
+| AN2 | **Importante.** Con "Precisión de ubicación" de Google apagada, tras "No, gracias" la app decía "No se pudo obtener la ubicación actual" aunque el GPS y el permiso estuvieran bien | `getCurrentPositionAsync` pedía mostrar el diálogo de ajustes de Google y fallaba con `ERR_LOCATION_SETTINGS_UNSATISFIED` al rechazarlo. El mismo código estaba copiado en el alta de producto y en Sensores | Un servicio común (`src/services/ubicacion.js`) que no pide ese diálogo y reintenta; lo usan las dos pantallas | `d5ec7f0` | Emulador: ubicación obtenida en producto y en Sensores; Jest |
+| AN3 | El teclado tapaba el botón Ingresar del login y campos del registro (hallazgo I2 de la revisión, confirmado en la ronda 1) | El contenido no se desplazaba al abrir el teclado y no respetaba las barras del sistema | Márgenes seguros y un contenedor común para el teclado; el login ya no pasa por detrás de la hora al desplazar | `fb467f6`, `a08ad57`, `8385a39` | Emulador con gestos y con tres botones; Jest (`pantalla.test.js`) |
+| AN4 | En el escáner, al cerrar el teclado con Atrás la cámara no volvía; había que cerrar y reabrir | El campo conservaba el foco y la cámara solo volvía en `onBlur` | Se escucha el cierre del teclado y se quita el foco | `3a0c781` | Emulador |
+| AN5 | Los avisos locales salían por el canal de respaldo de Expo, no por el canal "Avisos de Mano Poderosa" | La notificación inmediata (`trigger: null`) no indicaba `channelId` | Se publica en el canal `default` de la app | `a845011` | Emulador: canal `default` |
+| AN6 | La push con la app en segundo plano llegaba sin banner | El servidor no indicaba el canal y Android usaba `fcm_fallback_notification_channel` | `channelId: default` en `AvisosServicio` | backend `d6d21b4` | Emulador: banner en segundo plano y con la app cerrada |
+| AN7 | La app no pedía el permiso de notificaciones ni obtenía el token en un emulador, aunque tuviera servicios de Google | Un corte con `Device.isDevice` de `expo-device` | Se quitó el corte y la dependencia | `4611a95` | Emulador: token registrado en `push_tokens` y push recibida |
+| AN8 | El botón "Pasar a En preparación" se cortaba ("Pasar a En prepara…") | Texto largo para el ancho del botón | Rótulos cortos: Preparar, Marcar lista | `825308a` | Emulador (captura 13) |
+| AN9 | Mientras se enviaba un pedido, Solicitud mostraba "Tu solicitud está vacía" con el botón girando | El carrito se vaciaba antes de terminar el envío | Se vacía al terminar | `61b57af` | Emulador |
+| AN10 | El APK declaraba permisos que la app no usa: `SYSTEM_ALERT_WINDOW`, `ACTIVITY_RECOGNITION`, `USE_BIOMETRIC`, `USE_FINGERPRINT` | Plantilla de Expo y librerías | `blockedPermissions` en `app.json` | `15bc2f6` | `aapt2 dump permissions` sobre el APK; el conteo por sacudidas sigue funcionando |
+| AN11 | Con Solicitudes abierta, una push no actualizaba la lista: había que cambiar de pestaña | Solo se releía al volver a la pestaña o a la app | La lista se relee al llegar un aviso | `7be718e` | **Solo Jest**: no se repitió en el emulador |
+| AN12 | Avisos decía "Todavía no se pidieron permisos" aunque el permiso ya se había concedido al entrar | El estado inicial de la pantalla no consultaba el permiso | Se consulta al abrir la pantalla | `d6fbd72` | **Solo Jest**: no se repitió en el emulador |
+| AN13 | Salir sin red cierra la sesión en el celular, pero el token sigue válido en el servidor | `POST /auth/logout` no llega y no se reintenta | **Sin corregir: limitación conocida.** El token vence a los 7 días (`config/sanctum.php`) | — | Emulador + consulta a la base |
+
+Además, tocar el **grupo** de avisos de Android solo abre la app (comportamiento del sistema); tocar un aviso individual abre su pantalla.
+
+### Antes y después
+
+| Fallo | Antes | Después |
+|---|---|---|
+| AN1 Comprobante | `incidencias/comprobante-antes.png` | `23-admin-ve-comprobante.png` |
+| AN2 GPS | `incidencias/gps-antes.png` | `22-sensores.png` |
+| AN3 Teclado en el login | `incidencias/i2-antes-login-teclado.png` | `incidencias/i2-despues-login-teclado.png` |
+| AN4 Escáner | `incidencias/escaner-antes.png` | `18-escaner-camara.png` |
+| AN6 Canal de la push | `incidencias/push-canal-antes.png` (sin banner) | `24-push-segundo-plano.png` |
+
+## 3. Backend
 
 | N.º | Problema | Causa | Corrección | Commit | Prueba |
 |---|---|---|---|---|---|
@@ -47,37 +79,40 @@ Errores reales encontrados durante el desarrollo, con su causa, la corrección y
 | B13 | Los decimales perdían cifras al convertirse a JSON en el contenedor | `serialize_precision` del `php.ini` | `precision` y `serialize_precision` en -1 | `ee5c2c6` | Docker |
 | B14 | El README decía que la app debía incluir `/api/v1` en la dirección | Error de documentación | Corregido | `30482ee` | — |
 
-## 3. Al preparar la entrega
+## 4. Al preparar la entrega
 
 | N.º | Problema | Causa | Corrección | Prueba |
 |---|---|---|---|---|
 | E1 | La versión web exportada seguía apuntando a otro servidor | Metro reutilizó su caché con el valor anterior de `EXPO_PUBLIC_API_URL` | Exportar con una caché limpia (`--clear`); anotado en `scripts/capturas.js` | Se buscó la dirección en el paquete exportado |
 | E2 | La dirección por defecto de la app (`mano-dura-api-laravel.onrender.com`) responde 404 | El backend no está publicado | **Pendiente del equipo**: publicar en Render y Neon | Revisión final (C1) |
+| E3 | Con `php artisan serve` en Windows cada petición tardaba 2,5 s y un registro superó los 30 s de PHP (500 "Ocurrió un error inesperado") | Entorno: PHP sin opcache | Activar opcache y ejecutar `config:cache` y `route:cache`: unos 0,1 s por petición. Anotado en el README del backend (plan B en la PC) | Emulador |
+| E4 | En el backend local de Windows ninguna push salía ("cURL error 60") | Entorno: PHP sin `curl.cainfo` ni `openssl.cafile` | Indicar el archivo de autoridades en `php.ini` (README del backend). El pedido no se ve afectado | Emulador |
+| E5 | `DemoSeeder` falla si falta `DEMO_CLAVE` | Comportamiento previsto: no inventa claves | `ADMIN_CORREO`, `ADMIN_CLAVE` y `DEMO_CLAVE` se pasan como variables al sembrar (README del backend) | Emulador |
 
-## 4. Revisión final independiente
+## 5. Revisión final independiente
 
-Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta documentación. "En integración" significa que la corrección está <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->.
+Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta documentación. Las correcciones están <!--d:estado.correcciones-->integradas en la rama feat/entrega-final<!--/d--> y se verificaron en el emulador salvo donde se indica.
 
 | Hallazgo | Riesgo | Estado |
 |---|---|---|
-| C1. El backend no está publicado | Con un APK no se puede entrar | **Pendiente del equipo** |
-| C2. No hay APK ni prueba en un celular | Criterio 9 en 0 y criterio 10 limitado | **Pendiente del equipo** |
-| I1. Contenido debajo de las barras del sistema en Android | Tocar una pestaña puede activar Atrás | En integración: márgenes seguros |
-| I2. El teclado tapa los campos en Android | Registro, código de retiro y nota ocultos | En integración |
-| I3. Un APK release no acepta `http://` (sin plan B local) | Sin respaldo si Render falla | En integración: perfil EAS `demo` |
-| I4. Push depende de pasos externos | Sin la variable de Firebase el APK sale sin push | **Pendiente del equipo** |
-| I5. Cerrar sesión no revoca el token ni borra el perfil local | Token válido hasta 7 días; datos personales en el celular | En integración: `POST /auth/logout`, borrado del perfil al salir y `allowBackup: false` |
+| C1. El backend no está publicado | Con el APK definitivo no se puede entrar | **Pendiente del equipo** |
+| C2. No hay APK ni prueba en un celular | Criterio 9 en 0 y criterio 10 limitado | **Parcial**: APK de prueba compilado y probado en un emulador Android 16. Falta el APK de EAS y el celular físico |
+| I1. Contenido debajo de las barras del sistema en Android | Tocar una pestaña puede activar Atrás | **Corregido** y verificado con gestos y tres botones |
+| I2. El teclado tapa los campos en Android | Registro, código de retiro y nota ocultos | **Corregido** (AN3) |
+| I3. Un APK release no acepta `http://` (sin plan B local) | Sin respaldo si Render falla | **Corregido**: perfil EAS `demo`; el APK del emulador es de ese tipo |
+| I4. Push depende de pasos externos | Sin la variable de Firebase el APK sale sin push | **Parcial**: push de punta a punta en el emulador; falta cargar `GOOGLE_SERVICES_JSON` y la clave FCM V1 en EAS |
+| I5. Cerrar sesión no revoca el token ni borra el perfil local | Token válido hasta 7 días; datos personales en el celular | **Corregido** con red: `POST /auth/logout`, borrado del perfil y `allowBackup: false`. Sin red el token no se revoca (AN13) |
 | I6. Credenciales en el historial de Git | Descuento por claves expuestas | **Pendiente del equipo**: restringir o rotar la clave de Firebase |
 | I7. Repositorios sin publicar | No se puede entregar el enlace | **Pendiente del equipo** |
-| I8. 20 intentos de acceso por IP cada 15 minutos | En el aula todos comparten la IP | En integración: límite por correo e IP (backend `848cfa8`) |
-| Menor 1. Restar stock lee y después fija | Una reserva simultánea podía perderse en el conteo | En integración: `POST /productos/{id}/salida` |
-| Menor 9. Comentarios que dicen "JWT" | Pregunta probable en la sustentación | Corregido en la documentación; el token es de Sanctum |
-| Menor 10. Sin `versionCode` | Ficha de tienda incompleta | Pendiente: lo asigna EAS al compilar |
-| Menor 11. Vulnerabilidades de npm | Ninguna alta ni crítica tras `npm audit fix` (informe A3); quedan 27 moderadas en herramientas de Expo, no en la app compilada | Sin cambios: el arreglo propuesto baja a Expo 52 |
+| I8. 20 intentos de acceso por IP cada 15 minutos | En el aula todos comparten la IP | **Corregido**: 10 rechazos por correo e IP y 300 intentos por IP (backend `848cfa8`). Falta comprobar la IP real detrás de Render |
+| Menor 1. Restar stock lee y después fija | Una reserva simultánea podía perderse en el conteo | **Corregido**: `POST /productos/{id}/salida` |
+| Menor 9. Comentarios que dicen "JWT" | Pregunta probable en la sustentación | **Corregido**: el token es de Sanctum |
+| Menor 10. Sin `versionCode` | Ficha de tienda incompleta | **Corregido**: `versionCode` 1 en `app.json`, confirmado en el APK |
+| Menor 11. Vulnerabilidades de npm | Ninguna alta ni crítica tras `npm audit fix`; quedan moderadas en herramientas de Expo, no en la app compilada | Sin cambios: el arreglo propuesto baja a Expo 52 |
 
-Los demás menores (búsqueda sin tildes en el Catálogo, foto perdida si Android cierra la app con la cámara abierta, sin Abrir ajustes en Mi cuenta, sin reintento en la imagen de un comprobante, "Deuda total" distinta de "Por cobrar", detalle de cliente que descarta lo escrito) quedan como mejoras futuras.
+Los demás menores también se corrigieron: búsqueda sin tildes (`69a749d`), foto recuperada si Android cierra la app con la cámara abierta (`390efd7`), Abrir ajustes en todos los permisos bloqueados y Reintentar en la imagen de un comprobante (`3ca5493`), "Deuda total" igual a "Por cobrar" y aviso antes de perder lo escrito en el detalle de un cliente (`2769815`).
 
-## 5. Optimizaciones medidas
+## 6. Optimizaciones medidas
 
 | Optimización | Antes | Después | Cómo se midió |
 |---|---|---|---|
@@ -86,8 +121,10 @@ Los demás menores (búsqueda sin tildes en el Catálogo, foto perdida si Androi
 | Filas redibujadas al sumar 1 al stock | 10 | 1 | Ídem |
 | Filas redibujadas al escribir un código de 4 dígitos | 40 | 4 | Ídem |
 | Registro de un error de base con un archivo | 2,97 MB (archivo de 1,1 MB) | 17 KB (archivo de 4 MB) | `ErroresBaseDatosTest` e imagen Docker |
-| Peso de las 37 capturas de la entrega | 3,4 MB | 1,4 MB | `scripts/optimizar-png.py` |
+| Peso de las 37 capturas del navegador | 3,4 MB | 1,4 MB | `scripts/optimizar-png.py` |
+| Peso de las 32 capturas de Android (720 × 1600) | 5,6 MB | 2,6 MB | Ídem |
+| Tiempo de cada petición al backend local en Windows | 2,5 s | ~0,1 s | Opcache y cachés de configuración y rutas (E3) |
 | Consultas a Open Food Facts | Una por código | Lo ya consultado no se repite; tope propio de 10 por minuto (el de ellos es 15) | Jest |
-| Memoria del contenedor (512 MB disponibles) | — | 70 MiB en reposo; pico de 105 MB con 20 subidas de 4 MB a la vez | `docker stats` (informe de la tarea 11) |
+| Memoria del contenedor (512 MB disponibles) | — | 70 MiB en reposo; pico de 105 MB con 20 subidas de 4 MB a la vez | `docker stats` |
 
-Los redibujos se cuentan en Jest, no son tiempos en un celular. Tiempos de arranque, fluidez y batería en Android: **sin medir**.
+Referencia en el emulador (no es un celular: GPU por software): arranque en frío con mediana de 710 ms en 5 intentos y 119.550 KB de memoria (PSS) en el Catálogo ([PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md), sección 7). Batería y tiempos en un celular físico: **sin medir**.

@@ -1,6 +1,6 @@
 # Ficha simulada de Google Play — Mano Poderosa
 
-Publicación **simulada**: la app no se subió a Google Play ni a ninguna otra tienda. Esta ficha reúne lo que pediría Play Console, con datos tomados de la configuración real del proyecto (`app.json`, `app.config.js`, `eas.json` y los manifiestos de las librerías).
+Publicación **simulada**: la app no se subió a Google Play ni a ninguna otra tienda. Esta ficha reúne lo que pediría Play Console, con datos tomados de la configuración real del proyecto (`app.json`, `app.config.js`, `eas.json`) y del APK compilado.
 
 ## 1. Datos de la ficha
 
@@ -13,11 +13,11 @@ Publicación **simulada**: la app no se subió a Google Play ni a ninguna otra t
 | Clasificación de contenido | Apta para todo público (estimada: no tiene violencia, contenido sexual, apuestas, compras dentro de la app ni chat entre usuarios). La clasificación real la asigna el cuestionario IARC de Play Console |
 | Precio | Gratis, sin anuncios ni compras dentro de la app |
 | Paquete | `com.manodura.tienda` |
-| Versión | <!--d:versiones.app-->1.0.0<!--/d--> (código de versión: <!--d:versiones.versionCode-->[COMPLETAR: versionCode que asigne EAS al compilar]<!--/d-->) |
+| Versión | <!--d:versiones.app-->1.0.0<!--/d--> (código de versión: <!--d:versiones.versionCode-->1<!--/d-->) |
 | Plataforma | Android. El mismo código corre en iOS y web, pero solo se prepara el APK de Android |
 | Correo de contacto | [COMPLETAR: correo del equipo para la ficha] |
 | Política de privacidad | Sección 5 de este documento; dirección pública: [COMPLETAR: dirección donde se publique] |
-| APK | <!--d:estado.apk-->No. El APK todavía no existe: falta compilarlo con EAS (perfil preview), instalarlo y probarlo en un celular.<!--/d--> |
+| APK | <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d--> |
 
 ## 2. Descripción larga
 
@@ -47,20 +47,20 @@ Publicación **simulada**: la app no se subió a Google Play ni a ninguna otra t
 |---|---|---|
 | Ícono de la tienda | [`tienda/icono-512.png`](tienda/icono-512.png) | 512 × 512, PNG de 32 bits, sale de `assets/icon.png` |
 | Gráfico destacado | [`tienda/grafico-destacado-1024x500.png`](tienda/grafico-destacado-1024x500.png) | 1024 × 500, PNG de 24 bits, con dos capturas reales |
-| Capturas de teléfono | [`capturas/`](capturas/) (390 × 844 a escala 2: 780 × 1688) | Del navegador. Para la ficha conviene usar las del celular: [COMPLETAR: capturas tomadas en el celular] |
+| Capturas de teléfono | [`capturas/android/`](capturas/android/) (720 × 1600) | Del APK en un emulador Android 16, con datos ficticios. Google Play pide que el lado largo no supere el doble del corto: para subirlas habría que recortarlas a 9:16. Las del celular físico están pendientes: [COMPLETAR: capturas tomadas en el celular] |
 | Capturas de tableta | `capturas/36-tableta-catalogo.png`, `capturas/37-tableta-solicitudes.png` | 820 × 1180 a escala 1,5 |
 
-Los dos gráficos se regeneran con `scripts/graficos-tienda.js`. El ícono de la app en Android es adaptable: fondo `#0A0A0A` con las letras "MP" (`assets/android-icon-*.png`).
+Los dos gráficos se regeneran con `scripts/graficos-tienda.js`; el gráfico destacado usa dos capturas de la versión web. El ícono de la app en Android es adaptable: fondo `#0A0A0A` con las letras "MP" (`assets/android-icon-*.png`).
 
 ## 4. Permisos de Android
 
-Lista armada con `npx expo config --type introspect` y los manifiestos de las librerías instaladas. El manifiesto final solo se ve en el APK: al tenerlo, confirmarla con `aapt dump permissions <apk>` o con Ajustes > Apps > Mano Poderosa > Permisos.
+Lista **leída del APK compilado** con `aapt2 dump permissions` (Android SDK Build-Tools 36.0.0) sobre el APK de prueba del commit `4611a95`, el mismo que se probó en el emulador. La configuración de permisos no cambió después. Al compilar el APK de EAS conviene repetir la lectura (`aapt2 dump permissions <apk>` o Ajustes > Apps > Mano Poderosa > Permisos).
 
 ### Los que pide al usuario
 
 | Permiso | Para qué lo usa la app | Cuándo se pide |
 |---|---|---|
-| `CAMERA` | Fotografiar productos y comprobantes, y leer códigos de barras | Al tocar Tomar foto o Escanear. Si se niega, se puede elegir de la galería o escribir el código |
+| `CAMERA` | Fotografiar productos y comprobantes, y leer códigos de barras | Al tocar Tomar foto, Cámara o Escanear. Si se niega, se puede elegir de la galería o escribir el código |
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Registrar en qué parte del depósito está un producto (solo el administrador) | Al tocar Registrar ubicación. Solo con la app abierta, nunca en segundo plano |
 | `POST_NOTIFICATIONS` (Android 13 o posterior) | Avisos de pedido nuevo, pedido listo y comprobante revisado | Al iniciar sesión, si todavía no se decidió |
 | Fotos (selector del sistema) | Elegir la foto de un producto o de un comprobante | Al tocar Galería. En Android 13 o posterior el selector no necesita permiso |
@@ -71,24 +71,31 @@ Lista armada con `npx expo config --type introspect` y los manifiestos de las li
 |---|---|---|
 | `INTERNET` | App | Hablar con el backend, Open Food Facts y el servicio de avisos |
 | `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | `expo-network` | Saber cuándo vuelve la red para enviar los pedidos en espera |
-| `VIBRATE` | Plantilla de Expo, `expo-notifications` | Vibración de los avisos |
+| `VIBRATE` | `expo-notifications` | Vibración de los avisos |
 | `RECEIVE_BOOT_COMPLETED` | `expo-notifications` | Conservar los avisos programados tras reiniciar |
-| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` (solo hasta Android 12) | `expo-image-picker`, `expo-file-system` | Leer la foto elegida en versiones antiguas de Android |
+| `WAKE_LOCK`, `com.google.android.c2dm.permission.RECEIVE` | Firebase Cloud Messaging | Recibir las push |
+| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` (solo hasta Android 12, `maxSdkVersion` 32) | `expo-image-picker`, `expo-file-system` | Leer la foto elegida en versiones antiguas de Android |
+| `com.manodura.tienda.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX | Permiso propio de la app: protege sus receptores internos |
+| `BIND_GET_INSTALL_REFERRER_SERVICE` | `expo-application` (Install Referrer de Google Play) | Consulta de origen de instalación; la app no la usa |
+| Permisos de globos de ícono (`READ_APP_BADGE` y los de Samsung, HTC, Sony, Huawei, OPPO y otros lanzadores) | `expo-notifications` | Mostrar el número sobre el ícono en esos lanzadores. No dan acceso a datos |
 
-### Revisar antes de publicar
+### Bloqueados en `app.json`
 
-| Permiso | Situación | Recomendación |
+`blockedPermissions` quita del manifiesto final cinco permisos que las librerías declaran y la app no usa. El APK confirma que no aparecen:
+
+| Permiso | Lo declaraba | Por qué se bloquea |
 |---|---|---|
-| `RECORD_AUDIO` | Bloqueado en `app.json` (`blockedPermissions`); el escáner no graba audio | Ninguna |
-| `ACTIVITY_RECOGNITION` | Lo declara `expo-sensors` (podómetro); la app solo usa el acelerómetro, que no necesita permiso | Agregarlo a `blockedPermissions` |
-| `SYSTEM_ALERT_WINDOW` | Aparece en la plantilla de manifiesto de Expo; la app no dibuja sobre otras apps | Agregarlo a `blockedPermissions` y confirmar en el APK |
+| `RECORD_AUDIO` | Plugins de `expo-camera` y `expo-image-picker` | El escáner no graba audio |
+| `ACTIVITY_RECOGNITION` | `expo-sensors` (podómetro) | La app solo usa el acelerómetro, que no necesita permiso. El conteo por sacudidas funciona sin él en el emulador |
+| `SYSTEM_ALERT_WINDOW` | Plantilla nativa de Expo (origen no confirmado en las librerías) | La app no dibuja sobre otras apps |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | Una dependencia nativa (origen no confirmado) | La app no usa huella ni biometría |
 
 ## 5. Seguridad de los datos (formulario de Play Console)
 
 | Pregunta | Respuesta |
 |---|---|
 | ¿Recopila o comparte datos? | Recopila. No los vende ni los comparte con fines publicitarios |
-| ¿Datos cifrados en tránsito? | Sí: HTTPS con el backend publicado. Un APK de tipo release no permite `http://` |
+| ¿Datos cifrados en tránsito? | Sí: HTTPS con el backend publicado. El APK `preview` no permite `http://`; solo el perfil `demo`, para el plan B en una red local, lo acepta |
 | ¿Se puede pedir el borrado? | Sí, por correo a [COMPLETAR: correo de contacto]. La app no tiene un botón para borrar la cuenta |
 
 | Tipo de dato | Qué | Obligatorio | Para qué |
@@ -113,7 +120,7 @@ Vigente desde: [COMPLETAR: fecha de publicación]. Responsable: [COMPLETAR: nomb
 **Dónde se guardan.** En el servidor de la tienda (API en Render, región Oregón, Estados Unidos; base PostgreSQL en Neon, región [COMPLETAR: región elegida en Neon]) y, en parte, en tu celular:
 - El token de sesión, cifrado con el almacén seguro del sistema.
 - Una copia de tus datos, para verlos sin conexión, y los pedidos que esperan red. Al cerrar sesión se borra la copia; los pedidos en espera quedan en el celular hasta que vuelvas a entrar con tu cuenta.
-- El perfil de la pantalla Cuenta (incluida la cédula, si la escribes) queda **solo en el celular** y nunca se envía al servidor. Borrarlo al cerrar sesión y excluirlo de las copias de seguridad de Android es una corrección <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->.
+- El perfil de la pantalla Cuenta (incluida la cédula, si la escribes) queda **solo en el celular** y nunca se envía al servidor. Se borra al cerrar sesión y no se incluye en las copias de seguridad de Android.
 
 **Con quién se comparten.**
 - **Expo y Firebase Cloud Messaging** (Google): reciben el token de tu celular y el texto de cada aviso, para entregarlo. El aviso de pedido nuevo incluye el nombre del cliente y el total.

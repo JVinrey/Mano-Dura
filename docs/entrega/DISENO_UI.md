@@ -1,6 +1,6 @@
 # Diseño de interfaz — Mano Poderosa
 
-Cómo está hecha la interfaz y por qué. Cada afirmación remite al código o a una captura de [`capturas/`](capturas/).
+Cómo está hecha la interfaz y por qué. Cada afirmación remite al código o a una captura: [`capturas/android/`](capturas/android/) (APK en un emulador Android 16) o, donde no hay equivalente, [`capturas/`](capturas/) (versión web, rotuladas "web").
 
 ## 1. Principios
 
@@ -74,13 +74,13 @@ Abrir la app ── ¿sesión guardada? ── no ──► Login ◄──► C
 | Estado | Cómo se ve | Captura |
 |---|---|---|
 | Cargando | "Cargando…" o "Conectando… la primera vez puede tardar hasta un minuto" | — |
-| Vacío | Título, explicación y qué hacer ("Agrega productos desde el Catálogo") | 16 |
-| Error al cargar | Motivo, Reintentar y Salir | 17 |
-| Error de validación | Mensaje rojo debajo de cada campo; se borra al corregir | 04, 22 |
-| Error del servidor | Mensaje en español en el lugar de la acción (por ejemplo, stock insuficiente en el carrito) | 15 |
-| Sin conexión | Banda ámbar con la fecha de la copia y qué se puede hacer | 11 a 13 |
-| Éxito | Aviso que se cierra solo ("Solicitud registrada. Código 6553") | 14, 26 |
-| Confirmación | Pregunta en pantalla antes de cancelar, eliminar, aprobar o ajustar | 28 |
+| Vacío | Título, explicación y qué hacer ("Agrega productos desde el Catálogo") | web 16 |
+| Error al cargar | Motivo, Reintentar y Salir | web 17 |
+| Error de validación | Mensaje rojo debajo de cada campo; se borra al corregir | Android 02; web 04 y 22 |
+| Error del servidor | Mensaje en español en el lugar de la acción (por ejemplo, código de retiro incorrecto) | web 15 |
+| Sin conexión | Banda ámbar con la fecha de la copia y qué se puede hacer | Android 09, 10 y 26 |
+| Éxito | Aviso que se cierra solo, o notificación local ("Solicitud registrada") | Android 07 |
+| Confirmación | Pregunta en pantalla antes de cancelar, eliminar, aprobar, ajustar o perder cambios | Android 17 |
 
 ## 5. Accesibilidad
 
@@ -88,13 +88,13 @@ Abrir la app ── ¿sesión guardada? ── no ──► Login ◄──► C
 - **Contraste AA:** el texto secundario quedó en 4,85:1 (antes 4,31:1 sobre relleno y 2,29:1 en los placeholders).
 - **Lectores de pantalla:** botones con `accessibilityLabel` que dicen la acción completa ("Agregar Arroz flor 2 kg a la solicitud"), filtros como `radiogroup` con su opción seleccionada, títulos con `accessibilityRole="header"` y mensajes con `accessibilityLiveRegion` para que se lean al aparecer. Las capturas automáticas usan esas mismas etiquetas para tocar los controles.
 - **No depende solo del color:** cada estado lleva texto ("Agotado", "No aceptada", "Sin conexión").
-- **Sin probar:** TalkBack en un celular real, y tamaños de letra grandes del sistema. [COMPLETAR: resultado de la prueba con TalkBack, si se hace]
+- **Sin probar:** TalkBack (ni en el emulador ni en un celular) y tamaños de letra grandes del sistema. [COMPLETAR: resultado de la prueba con TalkBack, si se hace]
 
 ## 6. Responsividad
 
-- **Celular:** diseñada a 360–390 px de ancho; probada en el navegador a 320, 375 y 390 px sin desbordes ni textos cortados (los filtros que no entran se deslizan de costado).
+- **Celular:** diseñada a 360–390 px de ancho; probada en el navegador a 320, 375 y 390 px sin desbordes, y en el emulador Android a 1080 × 2400 px. Los filtros que no entran se deslizan de costado.
 - **Tableta y web:** el contenido queda en una columna centrada de 680 px (`CENTRADO`) y el login en 420 px (capturas 36 y 37).
-- **Android real:** el contenido debajo de las barras del sistema y el teclado que tapa campos se corrigen con márgenes seguros y `KeyboardAvoidingView` en ambas plataformas; esa corrección está <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->. Las capturas actuales son de antes.
+- **Android:** el contenido respeta las barras del sistema (`ZonaSegura`, con márgenes de `react-native-safe-area-context`) y el teclado no tapa los campos (`ContenedorTeclado`). Verificado en el emulador con navegación por gestos y con tres botones: login, registro, nota del pedido, código de retiro, alta de producto y límite de crédito (capturas Android 03, 05 y 16). La prueba en el emulador obligó a acortar el botón "Pasar a En preparación", que se cortaba: ahora dice "Preparar" (captura 13).
 
 ## 7. Prototipado y uso responsable de IA
 
@@ -120,13 +120,13 @@ Se usó un asistente de programación con IA (Claude Code) en buena parte del pr
 - **Plan escrito antes de programar** (`docs/superpowers/plans/`), con reglas fijas: nada de claves en el código, español neutro, commits pequeños.
 - **Pruebas antes del código** en las partes críticas (base local, cola, sesión, código de barras, idempotencia): primero fallaban y después pasaban.
 - **Revisión independiente** de cada tarea del backend y una revisión final de app y backend, con hallazgos registrados en [`INCIDENCIAS.md`](INCIDENCIAS.md).
-- **Verificación con ejecución real**, no solo lectura: suites completas, Newman, concurrencia con varios procesos y recorridos en el navegador contra PostgreSQL.
-- **Honestidad en la documentación:** lo que no se probó (celular, APK, push, publicación) se dice así, y lo que solo el equipo sabe queda marcado como [COMPLETAR].
+- **Verificación con ejecución real**, no solo lectura: suites completas, Newman, concurrencia con varios procesos, recorridos en el navegador y tres rondas con el APK en un emulador Android, comprobando cada acción en PostgreSQL. Esas rondas encontraron fallos que las pruebas automáticas no veían ([`INCIDENCIAS.md`](INCIDENCIAS.md), sección 2).
+- **Honestidad en la documentación:** lo que no se probó (celular físico, APK de EAS, publicación) se dice así, y lo que solo el equipo sabe queda marcado como [COMPLETAR].
 
 ### Lo que debe revisar el equipo
 
 - **Entender cada parte antes de la sustentación.** La guía permite ajustar la nota de quien no pueda explicar su aporte. El [guion](GUION_SUSTENTACION.md) tiene preguntas probables con su respuesta y el archivo donde mirar.
-- **Probar en un celular** todo lo marcado "pendiente en celular" en el [plan de pruebas](PLAN_DE_PRUEBAS.md): la IA no tuvo un Android.
+- **Probar en un celular** la [lista del plan de pruebas](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular): el asistente solo tuvo un emulador, que simula el GPS, las sacudidas y la escena de la cámara.
 - **Revisar los textos de la interfaz** con usuarios reales de la tienda.
 - **Licencias:** los datos y fotos de Open Food Facts exigen atribución (ya está en la app); `LICENSE` es la plantilla de Expo y conviene reemplazarla por la licencia que el equipo elija.
 - **Datos ficticios:** las personas, teléfonos y comprobantes de la demostración son inventados y así deben presentarse.

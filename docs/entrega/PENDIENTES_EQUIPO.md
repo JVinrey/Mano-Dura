@@ -20,16 +20,10 @@ python scripts/generar-informe.py --paginas <carpeta>   # además, cada página 
 | Estado del backend, del APK, del celular y de las correcciones | `estado` |
 | Cifras de pruebas, Newman, capturas e incidencias | `cifras` |
 | Versión y `versionCode` | `versiones` |
-| Endpoints: al integrar `fix/revision-final`, cambiar `"en integración"` por `"integrado"` | `endpoints` |
+| Endpoints (todos integrados) | `endpoints` |
 | Tabla de verificación de la guía (sección 7) | `verificacion` (`si`, `no`, `parcial` o `equipo`) |
 
-Al integrar las correcciones de `fix/revision-final`:
-
-1. Cambiar `estado.correcciones` (por ejemplo: "integradas en la versión entregada").
-2. Pasar los dos endpoints nuevos a `"integrado"`: los totales se recalculan solos.
-3. Volver a correr las pruebas y actualizar `cifras`. Guardar las salidas nuevas en `evidencias/` y apuntar `evidencias.newman` a la nueva.
-4. Regenerar las capturas (los márgenes de Android cambian la interfaz): ver el comentario inicial de `scripts/capturas.js`.
-5. Revisar en `INCIDENCIAS.md` (sección 4) los hallazgos que pasan a "Corregido".
+**Ya hecho (no repetir):** las correcciones de `fix/revision-final` están integradas en `feat/entrega-final`; las pruebas se volvieron a correr y sus salidas están en `evidencias/`; el APK de prueba se compiló y se probó en un emulador Android 16 (tres rondas) y sus capturas están en `capturas/android/`. Lo que sigue es lo que solo el equipo puede hacer.
 
 ## 2. Datos del equipo
 
@@ -55,15 +49,16 @@ Al integrar las correcciones de `fix/revision-final`:
 
 - [ ] Cargar `GOOGLE_SERVICES_JSON` y la clave FCM V1 en EAS.
 - [ ] Compilar el APK con `--profile preview` contra el backend publicado → `enlaces.apk`, `estado.apk`, `versiones.versionCode`.
-- [ ] Compilar también el perfil `demo` (plan B con un backend local), cuando esté integrado.
-- [ ] Recorrer la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y anotar el resultado → `estado.pruebaCelular` y la columna "Obtenido" del plan.
+- [ ] Compilar también el perfil `demo` con EAS (plan B con un backend local) e instalarlo antes de la presentación. Un APK local equivalente ya se probó en el emulador.
+- [ ] Recorrer la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y anotar el resultado → `estado.pruebaCelular`. La columna "Obtenido" ya tiene los resultados del emulador: agregar los del celular. Prestar atención a lo que en el emulador solo se simuló (GPS, sacudidas, cámara) y a lo probado solo en Jest (lista que se actualiza al llegar una push; Avisos con el permiso ya concedido).
 - [ ] Capturas en el celular, en `capturas/celular/` → `evidencias.capturasCelular`. Revisar que no muestren claves, tokens completos ni datos personales reales.
-- [ ] Confirmar los permisos finales del APK (`aapt dump permissions` o Ajustes) contra `FICHA_TIENDA.md`, sección 4.
-- [ ] Demostrar la recepción de una push con dos celulares (bono) → `estado.push` y el punto 14 de `verificacion`.
+- [ ] Confirmar que los permisos del APK de EAS son los mismos que se leyeron del APK de prueba (`FICHA_TIENDA.md`, sección 4).
+- [ ] Demostrar la recepción de una push en celulares físicos (bono) → `estado.push`. En el emulador ya funcionó de punta a punta.
 - [ ] Prueba con TalkBack, si se hace → `DISENO_UI.md`, sección 5.
 
 ## 5. Sustentación
 
+- [ ] Dejar listo el respaldo: backend en la PC con opcache, `curl.cainfo`/`openssl.cafile` y las variables de sembrado (README del backend, "Plan B en una PC") y el emulador con el APK `demo`.
 - [ ] Sembrar la demostración dos o tres días antes (las solicitudes activas vencen a los 8 días).
 - [ ] Consultar antes el producto de Open Food Facts que se va a escanear y llevarlo.
 - [ ] Ensayar con reloj; cada integrante responde las preguntas de su parte (`GUION_SUSTENTACION.md`, sección 4).

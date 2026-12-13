@@ -2,7 +2,7 @@
 
 > **Para cualquier persona o IA que abra este proyecto:** este documento es la fuente de verdad sobre **qué es la app, qué hace hoy, qué reglas de negocio sigue y hacia dónde queremos llevarla**. Léelo completo antes de proponer o escribir código. Las decisiones marcadas como **pendientes** NO están tomadas: pregunta al dueño del proyecto antes de asumirlas.
 >
-> Última actualización: 13 de diciembre de 2026 (backend Laravel, sin conexión, CRUD de productos, escáner y Open Food Facts).
+> Última actualización: 13 de diciembre de 2026 (backend Laravel, sin conexión, CRUD de productos, escáner, Open Food Facts y prueba del APK en un emulador Android).
 
 ---
 
@@ -33,15 +33,15 @@ Es el proyecto final de la materia Aplicaciones Móviles Híbridas, pero la inte
 | Navegación | Manual, en `src/navegacion/`: `NavegadorAdmin`, `NavegadorCliente` e historial propio (`useHistorial`) con botón Atrás de Android. No usa Expo Router. |
 | Estado | Hooks por tema en `src/estado/` mantienen en memoria lo que se muestra, pero **la fuente de verdad es el servidor**: productos, inventario y solicitudes (el backend las llama "reservas"). Tras cada operación se vuelve a leer del servidor (`recargar`). |
 | Backend | Laravel 13 + PostgreSQL, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Dirección prevista: `https://mano-dura-api-laravel.onrender.com`, **todavía sin publicar**. Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`, ver `.env.example`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
-| Módulos nativos | `expo-camera` (escáner), `expo-file-system` (subir fotos), `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (copia local, cola, carrito y perfil), `expo-network`, `expo-crypto`, `expo-secure-store` (token de sesión), `@expo/vector-icons` (íconos del menú) |
+| Módulos nativos | `expo-camera` (escáner), `expo-file-system` (subir fotos), `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (copia local, cola, carrito y perfil), `expo-network`, `expo-crypto`, `expo-secure-store` (token de sesión), `@expo/vector-icons` (íconos del menú) |
 | Pruebas | Jest + `jest-expo` y React Native Testing Library para los flujos completos. Comando: `npm test` (`jest --runInBand`). |
-| Build | EAS Build: perfil `development` (development build) y `preview` (APK de distribución interna). **El APK todavía no se generó.** Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
+| Build | EAS Build: perfil `development` (development build), `preview` (APK de distribución interna) y `demo` (igual a `preview`, acepta `http://` para un backend local). **El APK de EAS todavía no se generó**; un APK local del perfil `demo` se probó en un emulador Android 16. Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
 | Gestor de paquetes | **Solo npm** (`package-lock.json`). Instalar siempre con `npx expo install <paquete>`. |
 | Paquete Android | `com.manodura.tienda` |
 
 ### 2.2 Roles, cuentas de prueba y pantallas
 
-El login es **real**: `LoginScreen` envía correo y clave a `POST /auth/login` (`src/services/sesion.js`). El servidor devuelve un **token opaco de Laravel Sanctum** (no es un JWT: no lleva datos y el servidor puede revocarlo) y el usuario (`rol` = `admin` o `cliente`). El token se guarda con `expo-secure-store` (en web, solo en memoria) y al abrir la app se recupera con `GET /auth/yo`. **Salir** llama a `POST /auth/logout` con `{ pushToken }` (revoca el token y da de baja el aviso push), borra el token y el perfil local de esa cuenta sin esperar al servidor; si no hay red, invalida el registro push del celular. Si el servidor responde 401 (token vencido), la app vuelve al login con el aviso "Tu sesión expiró".
+El login es **real**: `LoginScreen` envía correo y clave a `POST /auth/login` (`src/services/sesion.js`). El servidor devuelve un **token opaco de Laravel Sanctum** (no es un JWT: no lleva datos y el servidor puede revocarlo) y el usuario (`rol` = `admin` o `cliente`). El token se guarda con `expo-secure-store` (en web, solo en memoria) y al abrir la app se recupera con `GET /auth/yo`. **Salir** llama a `POST /auth/logout` con `{ pushToken }` (revoca el token y da de baja el aviso push), borra el token y el perfil local de esa cuenta sin esperar al servidor; si no hay red, invalida el registro push del celular, pero el token de sesión sigue válido en el servidor hasta que vence (7 días): es una limitación conocida. Si el servidor responde 401 (token vencido), la app vuelve al login con el aviso "Tu sesión expiró".
 
 Las cuentas las crea el backend (el administrador con `ADMIN_CORREO`/`ADMIN_CLAVE`; los clientes con `POST /auth/registro`). El login tiene un modo **Crear cuenta** (mismo `LoginScreen`, sin pantalla nueva): nombre, correo, teléfono, contraseña y confirmación; al crearla entra directamente. Si la tienda ya había registrado a esa persona por teléfono (cliente de mostrador), el servidor vincula la cuenta y conserva su historial; la pantalla lo explica y, al entrar, se avisa "Tu cuenta quedó vinculada…".
 
@@ -132,7 +132,7 @@ Sin conexión, las solicitudes nuevas esperan en una cola local con una clave ú
 - Stock entero ≥ 0. Precio > 0 (acepta coma o punto).
 - **Stock bajo** = 1 a 3 unidades (`STOCK_BAJO`); **agotado** = 0.
 - El conteo por sacudida reemplaza el stock del producto elegido por las unidades contadas.
-- Sumar stock usa `POST /productos/:id/reposicion`; restar 1 y el conteo usan `POST /productos/:id/conteo`. La resta en una sola operación (`POST /productos/:id/salida`) está en la rama `fix/revision-final`, todavía sin integrar.
+- Sumar stock usa `POST /productos/:id/reposicion`, restar usa `POST /productos/:id/salida` (una sola operación, 409 si no alcanza) y el conteo usa `POST /productos/:id/conteo`.
 - Los ids de producto son enteros en el servidor; la app los maneja como texto y los convierte al enviar.
 - La foto del producto se sube con `POST /productos/:id/imagen` (multipart) después de crearlo; si falla, el producto queda creado sin foto y se avisa. Se muestra `imagenUrl` como URL absoluta.
 
@@ -142,7 +142,8 @@ Sin conexión, las solicitudes nuevas esperan en una cola local con una clave ú
 - El backend todavía no está publicado. Cuando lo esté, el plan gratuito de Render tardará 30–60 s en despertar tras un rato sin uso.
 - La app no tiene recuperación de clave.
 - En **web** la sesión y el perfil viven en memoria: al recargar la página hay que entrar de nuevo. El backend Laravel acepta cualquier origen por CORS (`config/cors.php`).
-- Probar en el celular el registro push y la sesión persistente requiere una development build que incluya `expo-secure-store` y `expo-notifications`.
+- Cerrar sesión sin red no revoca el token en el servidor: sigue válido hasta que vence (7 días).
+- Probar en un dispositivo el registro push y la sesión persistente requiere una development build o un APK, no Expo Go. Se comprobaron en un emulador Android 16 con servicios de Google; falta un celular físico.
 - El cliente sube comprobantes solo como imagen (galería o cámara); los PDF se muestran como "PDF" sin vista previa.
 - No se puede vincular a mano una cuenta con un cliente de mostrador: la vinculación la hace el servidor al registrarse con el mismo teléfono.
 - No hay código QR.

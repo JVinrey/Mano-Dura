@@ -7,10 +7,15 @@ Qué se probó, cómo y con qué resultado. Las cifras salen de [`datos.json`](d
 | Forma | Qué significa | Entorno |
 |---|---|---|
 | **Automática** | Prueba que corre sola y falla si algo cambia | Jest + React Native Testing Library (app); PHPUnit con PostgreSQL real (backend); Newman (colección de Postman) |
-| **Navegador** | Recorrido real de la versión web de la app contra Laravel y PostgreSQL, con los datos ficticios de `DemoSeeder` | Microsoft Edge sin ventana, 390 × 844; servidor de PHP local y base propia. Repetible con `scripts/capturas.js` |
-| **Pendiente en celular** | No se pudo comprobar sin un Android con el APK | Ver la [lista de comprobación](#8-lista-de-comprobación-en-el-celular) |
+| **Emulador** | El APK instalado en un emulador Android, contra Laravel y PostgreSQL locales, comprobando cada acción en la base | <!--d:estado.emulador-->emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)<!--/d-->. Tres rondas; la última con la app `4611a95` y el backend `d6d21b4` |
+| **Navegador** | Recorrido real de la versión web contra Laravel y PostgreSQL, con los datos ficticios de `DemoSeeder` | Microsoft Edge sin ventana, 390 × 844. Repetible con `scripts/capturas.js`. Solo para lo que no se repitió en el emulador |
+| **Pendiente en celular** | Nada se probó todavía en un celular físico | Ver la [lista de comprobación](#8-lista-de-comprobación-en-el-celular) |
 
-El navegador no reemplaza al celular: la cámara, el acelerómetro, SQLite nativo, SecureStore, el botón Atrás y las notificaciones solo existen en Android. En el navegador la app guarda en `localStorage` y la falta de red se simula con el modo sin conexión de Edge.
+**APK probado:** <!--d:estado.apkPrueba-->APK universal de 106.002.427 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 6 min 7 s desde el commit 4611a95<!--/d-->. Es el perfil `demo` (acepta `http://`) con firma de depuración: no es el APK de EAS que se entregará.
+
+**Lo que el emulador no reemplaza:** la cámara muestra una escena virtual (pero el escáner leyó un código real dentro de ella), el GPS y las sacudidas se simularon con las herramientas del emulador, y la red se cortó apagando Wi-Fi y datos. Rendimiento, batería y la recepción de push en un celular real quedan pendientes.
+
+**Después de la ronda 3** se integraron dos commits: la lista se relee sola al llegar una push con la app abierta (`7be718e`) y Avisos muestra el permiso ya concedido (`d6fbd72`). Están probados en Jest, **no en el emulador**.
 
 ## 2. Resumen de resultados
 
@@ -18,16 +23,14 @@ Corridas del <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d--> sobre
 
 | Conjunto | Resultado | Evidencia |
 |---|---|---|
-| App, `npm test` | <!--d:cifras.pruebasApp-->327<!--/d--> pruebas en <!--d:cifras.suitesApp-->19<!--/d--> archivos, todas correctas | [`jest-2026-12-13.txt`](evidencias/jest-2026-12-13.txt) |
-| App, `npm run lint` | Sin errores | — |
-| Backend, `php artisan test` | <!--d:cifras.pruebasBackend-->561<!--/d--> pruebas y <!--d:cifras.comprobacionesBackend-->3105<!--/d--> comprobaciones en <!--d:cifras.archivosPruebaBackend-->20<!--/d--> archivos, 0 fallas | [`phpunit-2026-12-13.txt`](evidencias/phpunit-2026-12-13.txt) |
-| Backend, Pint (estilo) | Sin errores | — |
-| Postman con Newman | <!--d:cifras.newmanPeticiones-->47<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->84<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas | [`newman-2026-12-13.txt`](evidencias/newman-2026-12-13.txt) |
+| App, `npm test` | <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en <!--d:cifras.suitesApp-->24<!--/d--> archivos, todas correctas | [`jest-2026-12-13.txt`](evidencias/jest-2026-12-13.txt) |
+| App, `npm run lint` | Sin errores | Ídem |
+| Backend, `php artisan test` | <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas y <!--d:cifras.comprobacionesBackend-->3373<!--/d--> comprobaciones en <!--d:cifras.archivosPruebaBackend-->20<!--/d--> archivos, 0 fallas | [`phpunit-2026-12-13.txt`](evidencias/phpunit-2026-12-13.txt) |
+| Postman con Newman | <!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas (38 endpoints) | [`newman-2026-12-13.txt`](evidencias/newman-2026-12-13.txt) |
 | Concurrencia con 5 servidores | Los dos casos correctos | [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12-13.txt) |
-| Recorrido en el navegador | <!--d:cifras.capturas-->37<!--/d--> capturas sin errores de la página | [`capturas/`](capturas/) |
-| Celular Android | **Sin hacer**: no hay APK | [Lista de la sección 8](#8-lista-de-comprobación-en-el-celular) |
-
-Las correcciones de la revisión final (cierre de sesión en el servidor, salida de stock, límite por correo e IP, márgenes y teclado en Android) están <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->. Las cifras de este documento son de antes de integrarlas.
+| Emulador Android | Tres rondas; <!--d:cifras.capturasEmulador-->77<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Trece hallazgos que solo aparecieron en Android: diez corregidos y verificados, dos corregidos y probados solo en Jest, y una limitación conocida ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->26<!--/d--> elegidas) |
+| Recorrido en el navegador | <!--d:cifras.capturas-->37<!--/d--> capturas sin errores de la página (antes de las correcciones de Android) | [`capturas/`](capturas/) |
+| Celular físico | **Sin hacer** | [Lista de la sección 8](#8-lista-de-comprobación-en-el-celular) |
 
 ## 3. Pruebas unitarias y de integración
 
@@ -37,12 +40,15 @@ Las correcciones de la revisión final (cierre de sesión en el servidor, salida
 |---|---|---|
 | `src/utils/*.test.js` | Unitaria | Stock bajo y agotado, estados y totales de solicitudes, códigos de barras (EAN-8, EAN-13, UPC-A, UPC-E, dígito verificador), validaciones de cuenta y producto |
 | `src/services/api.test.js` | Unitaria | Token Bearer, errores del servidor, sin red, tiempo agotado, 401 tardío de otra cuenta, respuesta que no es JSON |
-| `src/services/mapeos.test.js`, `tienda.test.js`, `sesion.test.js` | Unitaria con `fetch` simulado | Conversión de datos, cada operación contra el servidor, sesión guardada, registro push |
+| `src/services/mapeos.test.js`, `tienda.test.js`, `sesion.test.js` | Unitaria con `fetch` simulado | Conversión de datos, cada operación contra el servidor, sesión guardada, cierre de sesión en el servidor, registro push |
+| `src/services/ubicacion.test.js`, `archivos.test.js` | Unitaria | GPS cuando se rechaza la precisión de Google; lectura de la foto que se sube |
 | `src/services/openFoodFacts.test.js` | Unitaria | Producto encontrado, no encontrado, sin nombre, HTML en vez de JSON, tiempo agotado, límite de consultas, códigos internos |
 | `src/services/baseDatos.test.js` | Integración con SQLite de Node | Copia, cola, carrito y perfil por cuenta; la misma batería para la versión nativa y la web |
 | `src/services/sincronizacion.test.js` | Integración | Envío de la cola de a una, reintentos con espera creciente, rechazos, respuesta perdida |
 | `src/pruebas/sinConexion.test.js` | Integración de la app completa | Pedir sin red, reconexión, respuesta perdida, cierre a mitad del envío, 401, dos cuentas en el mismo celular |
-| `App.test.js`, `src/pruebas/inventario.test.js`, `src/screens/LoginScreen.test.js` | Interfaz (React Native Testing Library) | Entrar y salir, enviar, editar, entregar, CRUD de productos, escáner con cada permiso, botón Atrás, deslizar para actualizar, doble toque |
+| `App.test.js`, `src/pruebas/inventario.test.js`, `src/screens/LoginScreen.test.js` | Interfaz (React Native Testing Library) | Entrar y salir, enviar, editar, entregar, CRUD de productos, escáner con cada permiso, botón Atrás, deslizar para actualizar, doble toque, lista que se relee al llegar un aviso |
+| `src/pruebas/pantalla.test.js`, `src/components/permisosYReintentos.test.js` | Interfaz | Márgenes de las barras del sistema y del teclado; Abrir ajustes con permisos bloqueados; encabezados de la imagen de un comprobante |
+| `app.config.test.js` | Configuración | Perfil `demo` con `http://`, aviso sin `google-services.json`, sin copia de seguridad |
 | `src/pruebas/rendimiento.test.js` | Rendimiento | Cuenta los redibujos de las filas (sección 7) |
 
 Ninguna prueba de la app sale a internet: el servidor y Open Food Facts se simulan.
@@ -53,93 +59,102 @@ Todas usan PostgreSQL real en una base aparte que se vacía en cada corrida. Des
 
 | Archivo | Qué cubre |
 |---|---|
-| `AuthTest` | Registro, login, roles, límite de intentos, mismo costo con correo inexistente |
-| `ProductosTest`, `CodigoBarrasTest` | CRUD, stock que no baja de 0, código único entre productos activos |
+| `AuthTest` | Registro, login, cierre de sesión, roles, límite de intentos por correo e IP, mismo costo con correo inexistente |
+| `ProductosTest`, `CodigoBarrasTest` | CRUD, reposición, salida y conteo de stock, stock que no baja de 0, código único entre productos activos |
 | `ReservasTest`, `EntregasTest` | Ciclo de vida, código de retiro, formas de pago, deuda que cuadra con los movimientos |
 | `ReservasIdempotentesTest` | La misma `claveIdempotencia` devuelve la reserva original y descuenta una vez |
 | `ReservasConcurrenciaTest`, `PagosConcurrenciaTest`, `ReservasIdempotentesConcurrenciaTest` | Bloqueo de filas con transacciones simultáneas |
 | `ArchivosTest`, `PagosTest` | Tipos y tamaños permitidos, archivos privados, aprobar y rechazar |
+| `PushTest` | Registro y baja de tokens, avisos por el canal `default` |
 | `ErroresBaseDatosTest`, `InfraestructuraTest`, `EsquemaTest` | Registros sin datos personales, CORS, restricciones de la base |
 | `PostmanTest` | La colección cubre las mismas rutas que `route:list` |
 
 ## 4. Casos de prueba funcionales
 
-Resultado obtenido el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->, salvo donde se indica otro informe. "Captura" remite a [`capturas/`](capturas/).
+"Obtenido" es el resultado en el emulador, salvo donde dice otra cosa. "Captura" remite a [`capturas/android/`](capturas/android/); "captura web" a [`capturas/`](capturas/).
 
 ### Sesión y registro
 
 | ID | Caso | Pasos | Esperado | Obtenido | Cómo |
 |---|---|---|---|---|---|
-| S1 | Login correcto | Correo y clave de una cuenta demo, Ingresar | Entra al menú de su rol | Correcto (cliente y administrador) | Navegador, Automática |
-| S2 | Clave incorrecta | Correo válido, clave equivocada | "Correo o contraseña incorrectos", sigue en el login | Correcto (captura 02) | Navegador, Automática (Newman 401) |
-| S3 | Registro con datos inválidos | Correo sin dominio, teléfono de 3 dígitos, clave de 3, confirmación distinta | Un mensaje bajo cada campo, nada se envía | Correcto (captura 04) | Navegador, Automática |
-| S4 | Registro correcto | Datos válidos, Crear cuenta | Entra como cliente sin solicitudes | Correcto (capturas 03 y 16) | Navegador |
-| S5 | Sesión guardada | Cerrar y abrir la app | Entra sin pedir la clave, con la copia local | Correcto en Jest | Automática; **pendiente en celular** |
-| S6 | Cerrar sesión | Salir | Vuelve al login y borra la copia de esa cuenta | Correcto en Jest | Automática; revocar el token en el servidor: <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d--> |
-| S7 | Rol sin permiso | Un cliente intenta crear un producto | 403 `PROHIBIDO` | Correcto | Automática (Newman, PHPUnit) |
+| S1 | Login correcto | Correo y clave de una cuenta demo, Ingresar | Entra al menú de su rol | Correcto, cliente y administrador (capturas 01, 04 y 12) | Emulador, Automática |
+| S2 | Clave incorrecta | Correo válido, clave equivocada | "Correo o contraseña incorrectos", sigue en el login | Correcto (captura web 02) | Navegador, Automática (Newman 401) |
+| S3 | Registro con datos inválidos | Claves distintas; correo sin dominio, teléfono corto | Un mensaje bajo cada campo, nada se envía | Correcto: "Las contraseñas no coinciden" (captura 02); el resto en captura web 04 | Emulador, Navegador, Automática |
+| S4 | Registro correcto | Datos válidos, Crear cuenta | Entra como cliente sin solicitudes | Correcto: cuenta ficticia creada y catálogo abierto (capturas 03 y 04) | Emulador |
+| S5 | Sesión guardada | Cerrar la app a la fuerza y abrirla | Entra sin pedir la clave | Correcto tras 5 cierres forzados (SecureStore) | Emulador, Automática |
+| S6 | Cerrar sesión | Salir | Vuelve al login; el token se borra del celular y del servidor | Correcto: el token desaparece de `personal_access_tokens`; el administrador queda con 0 tokens de sesión y 0 `push_tokens` | Emulador + consulta a la base |
+| S7 | Cerrar sesión sin red | Salir con Wi-Fi y datos apagados | Sale en el celular | Sale, pero el token **sigue válido en el servidor** hasta que vence (7 días). Limitación conocida | Emulador + consulta a la base |
+| S8 | Salir con perfil guardado | Salir con datos en Cuenta | Avisa y borra el perfil local | Correcto: pregunta, borra el perfil y revoca el token | Emulador |
+| S9 | Rol sin permiso | Un cliente intenta crear un producto | 403 `PROHIBIDO` | Correcto | Automática (Newman, PHPUnit) |
 
 ### Cliente
 
 | ID | Caso | Pasos | Esperado | Obtenido | Cómo |
 |---|---|---|---|---|---|
-| C1 | Catálogo | Entrar como cliente | 15 productos con foto, precio y disponibles | Correcto (captura 05) | Navegador |
-| C2 | Enviar solicitud | Agregar 1 arroz y 2 atunes, nota, Enviar | Pendiente con código de 4 dígitos, total $5.30; stock descontado | Correcto: reserva 11 en PostgreSQL con su `clave_idempotencia` (capturas 06 y 07) | Navegador + consulta a la base |
+| C1 | Catálogo | Entrar como cliente; buscar "cafe" | Productos con foto, precio y disponibles; búsqueda sin tildes | Correcto: "cafe" encuentra "Café molido" (captura 04) | Emulador |
+| C2 | Enviar solicitud | Agregar productos, nota con el teclado abierto, Enviar | Pendiente con código; stock descontado; aviso local | Correcto: una reserva nueva en PostgreSQL, aviso "Solicitud registrada" que abre Mis solicitudes (capturas 05 a 07) | Emulador + consulta a la base |
 | C3 | Editar y cancelar | Editar una Pendiente; cancelar | Stock ajustado o devuelto | Correcto | Automática (Jest, PHPUnit, Newman) |
 | C4 | Límite de crédito | Cliente con deuda mayor al límite pide | 409 `LIMITE_CREDITO_SUPERADO`, mensaje en el carrito | Correcto | Automática |
-| C5 | Mi cuenta | Abrir Mi cuenta como María | Deuda $36.70 de $40, comprobante por aprobar, movimientos | Correcto (capturas 08 y 09) | Navegador |
-| C6 | Subir comprobante | Elegir foto, monto, Enviar | Queda "Por aprobar"; la deuda no cambia | Correcto por API | Automática (Newman, PHPUnit); **foto desde la galería: pendiente en celular** |
+| C5 | Mi cuenta | Abrir Mi cuenta como María | Deuda $36.70 de $40, comprobantes y movimientos | Correcto (captura 08) | Emulador |
+| C6 | Subir comprobante | Galería o cámara, monto, Enviar | Queda "Por aprobar"; la deuda no cambia | Correcto con la galería y con la cámara: fila en `pagos` y archivo privado (JPEG de 52.476 bytes) | Emulador + consulta a la base |
+| C7 | Permiso de cámara negado | Negar dos veces en Mi cuenta | Mensaje; luego "bloqueado" con Abrir ajustes | Correcto: Abrir ajustes abre la ficha de la app | Emulador |
 
 ### Administrador
 
 | ID | Caso | Pasos | Esperado | Obtenido | Cómo |
 |---|---|---|---|---|---|
-| A1 | Inicio | Entrar como administrador | Contadores, comprobantes por aprobar, valor del inventario, stock bajo | Correcto (captura 18) | Navegador |
-| A2 | Avanzar y entregar | Pendiente → En preparación → Lista; código incorrecto; código correcto con pago parcial | 409 `CODIGO_INCORRECTO`; luego Entregada, cargo y pago registrados | Correcto | Automática (Newman, PHPUnit); formulario en navegador (captura 20) |
-| A3 | Crear producto con datos inválidos | Código con dígito verificador malo, sin nombre, precio 0 | Mensaje en cada campo | Correcto (captura 22) | Navegador |
-| A4 | Crear producto | Código 5449000000996, nombre y foto sugeridos, precio 0.75, stock 24 | Producto con código y foto subida | Correcto: fila en `productos` con `imagen_url` en `/api/v1/archivos/…` (capturas 24 a 26) | Navegador + consulta a la base |
-| A5 | Editar producto | Cambiar precio a 0.80 | Un solo PATCH con el precio | Correcto: precio 0.80 en la base (captura 27) | Navegador + consulta a la base |
-| A6 | Eliminar producto | Eliminar, confirmar | Baja lógica: `activo = false`; las solicitudes lo conservan | Correcto (capturas 28 y 29) | Navegador + consulta a la base |
-| A7 | Código repetido | Crear otro producto con un código en uso | 409 `CODIGO_BARRAS_EN_USO` en el campo | Correcto | Automática (Newman, PHPUnit, Jest); navegador en el informe A4 |
-| A8 | Clientes y detalle | Abrir Clientes y a María | Deuda, límite, cargo y ajuste | Correcto (capturas 32 y 33) | Navegador |
-| A9 | Aprobar y rechazar comprobantes | Aprobar uno; rechazar otro con motivo | Aprobado baja la deuda; rechazado guarda el motivo | Correcto | Automática (Newman, PHPUnit); pantalla en navegador (captura 34) |
-| A10 | Stock con − y + | Tocar − dos veces rápido | Se aplican las dos | Correcto en Jest | Automática; **pendiente en celular** |
+| A1 | Inicio | Entrar como administrador | Contadores, comprobantes por aprobar, valor del inventario, stock bajo | Correcto (captura 12) | Emulador |
+| A2 | Avanzar y entregar | Pendiente → En preparación → Lista; código incorrecto; correcto con pago parcial | 409 `CODIGO_INCORRECTO`; luego Entregada, cargo y pago registrados | Correcto: una entrega en efectivo y otra parcial (1.00 y el resto a crédito); reservas y movimientos correctos (capturas 13 y 14) | Emulador + consulta a la base, Automática |
+| A3 | Crear producto con datos inválidos | Dígito verificador malo, sin nombre, precio 0 | Mensaje en cada campo | Correcto (captura web 22) | Navegador, Automática |
+| A4 | Crear producto | Nombre, precio, stock, foto y ubicación | Producto con foto y coordenadas | Correcto: foto JPEG de 71.755 bytes, pública, y coordenadas; el teclado no tapa los campos (captura 16) | Emulador + consulta a la base |
+| A5 | Editar producto | Cambiar el precio; Atrás con cambios | Un PATCH con el precio; pregunta antes de perder cambios | Correcto (precio 5.25 en la base) | Emulador + consulta a la base |
+| A6 | Eliminar producto | Eliminar, confirmar | Baja lógica: `activo = false` | Correcto (captura 17) | Emulador + consulta a la base |
+| A7 | Código repetido | Crear otro producto con un código en uso | 409 `CODIGO_BARRAS_EN_USO` en el campo | Correcto | Automática (Newman, PHPUnit, Jest) |
+| A8 | Clientes, límite y cargo | Cambiar el límite a 45; anotar un cargo de 2.25 | Límite guardado; la deuda sube; aviso de cambios sin guardar | Correcto: límite 40 → 45; deuda 39.25 → 41.50 en PostgreSQL | Emulador + consulta a la base |
+| A9 | Revisar comprobantes | Ver PNG, foto de cámara y PDF; aprobar uno; rechazar otro con motivo | Imagen visible; aprobado baja la deuda; rechazado guarda el motivo | Correcto: PNG y JPEG visibles, PDF como etiqueta; pago de 15.00 aprobado; "Captura borrosa" guardado (captura 23) | Emulador + consulta a la base |
+| A10 | Stock con − y + | Sumar y restar | Movimientos de stock correctos | Correcto en `movimientos_stock`; dos toques rápidos, en Jest | Emulador, Automática |
+| A11 | Administrador sin conexión | Cortar la red y tratar de guardar | Consulta todo; las escrituras avisan y no cambian nada | Correcto: sin cambios en PostgreSQL; la banda se retira sola al volver la red (captura 26) | Emulador + consulta a la base |
 
 ### Capacidades nativas y API de terceros
 
 | ID | Caso | Pasos | Esperado | Obtenido | Cómo |
 |---|---|---|---|---|---|
-| N1 | Escáner con cámara | Escanear un código real | Abre el producto o el alta con el código | Solo con cámara simulada en Jest. En el navegador la cámara estaba bloqueada y la app lo explicó (captura 23) | Automática; **pendiente en celular** |
-| N2 | Permiso de cámara denegado | Negar el permiso | Explica y ofrece Abrir ajustes o escribir el código | Correcto en Jest | Automática; **pendiente en celular** |
-| N3 | Open Food Facts encuentra el producto | Código 5449000000996 | Propone "Coca-Cola Original 330 ml" y su foto | Correcto, con el servicio real (captura 24) | Navegador |
-| N4 | Open Food Facts sin el producto, sin red o lento | Código inexistente; sin red; más de 8 s | Mensaje claro; el alta sigue a mano | Correcto en Jest | Automática |
-| N5 | GPS | Sensores > Obtener ubicación | Latitud, longitud y precisión | Correcto con una posición simulada de Quito (captura 31) | Navegador; **GPS real pendiente en celular** |
-| N6 | Acelerómetro | Contar sacudiendo el celular | Suma una unidad por sacudida | Correcto en Jest; en el navegador pide el permiso (captura 30) | Automática; **pendiente en celular** |
-| N7 | Notificación local | Avisos > Probar notificación local | Aparece en la barra del celular | No se puede en web (captura 35) | **Pendiente en celular** |
-| N8 | Push real | Un cliente pide; el administrador recibe "Nuevo pedido" | Llega al celular del administrador | No probado | **Pendiente en celular** (necesita el APK con Firebase) |
+| N1 | Escáner con cámara | Leer un EAN-13 | Abre el producto o el alta con el código | Correcto: el código 2000000000107, puesto en la escena virtual de la cámara, abrió "Café molido 200 g" (capturas 18 y 19) | Emulador |
+| N2 | Permiso de cámara del escáner | Abrir el escáner sin permiso | Lo pide; si se niega, Abrir ajustes o escribir el código | Correcto | Emulador, Automática |
+| N3 | Escribir el código a mano | Teclado abierto; cerrarlo con Atrás | Campo y botón visibles; al cerrar vuelve la cámara | Correcto tras la corrección (incidencia AN4) | Emulador |
+| N4 | Open Food Facts encuentra el producto | Código 3017620422003 | Propone nombre y foto | Correcto: "Nutella 400 g"; la primera vez la foto superó los 8 s y la app avisó sin romperse; al reintentar la trajo (captura 20) | Emulador, servicio real |
+| N5 | Open Food Facts sin el producto, sin red o lento | Código inexistente; sin red; más de 8 s | Mensaje claro; el alta sigue a mano | Correcto | Automática |
+| N6 | GPS | Registrar ubicación; Sensores > Obtener ubicación | Latitud, longitud y precisión | Correcto con una posición simulada de Quito (−0.1807, −78.4678, unos 12 m), también tras rechazar la precisión de Google (captura 22) | Emulador |
+| N7 | Permiso de ubicación bloqueado | Negar dos veces | Mensaje y Abrir ajustes | Correcto | Emulador |
+| N8 | Acelerómetro | Contar sacudiendo y Actualizar stock | Una unidad por sacudida | Correcto: 3 sacudidas simuladas = 3; el producto pasa de 10 a 3 en PostgreSQL, sin el permiso `ACTIVITY_RECOGNITION` (captura 21) | Emulador (sensor virtual) |
+| N9 | Notificación local | Avisos > Probar; enviar una solicitud | Aparece con banner | Correcto, en el canal `default` de la app (captura 07) | Emulador |
+| N10 | Push real | Un cliente pide; el administrador recibe "Nuevo pedido" | Llega con la app abierta, en segundo plano y cerrada; tocarla abre Solicitudes | Correcto en los tres casos, canal `default`, con banner (capturas 24 y 25) | Emulador (Laravel → Expo → Firebase) |
+| N11 | Push con la lista abierta | Llega un aviso con Solicitudes abierta | La lista se relee sola | Correcto en Jest (`7be718e`); **no probado en el emulador** | Automática |
+| N12 | Avisos con el permiso ya concedido | Abrir Avisos después de entrar | Muestra el permiso concedido | Correcto en Jest (`d6fbd72`); **no probado en el emulador** | Automática |
 
 ### Sin conexión y errores
 
 | ID | Caso | Pasos | Esperado | Obtenido | Cómo |
 |---|---|---|---|---|---|
-| O1 | Abrir sin red | Cortar la red con la sesión abierta | Banda "Sin conexión · datos del …" y la última copia | Correcto (captura 11) | Navegador |
-| O2 | Pedir sin red | Armar un pedido y enviarlo sin red | Queda "Por enviar" con su total estimado | Correcto (capturas 12 y 13) | Navegador |
-| O3 | Vuelve la red | Reconectar | Se envía sola, una sola reserva | Correcto: reserva 12 en la base con su clave (captura 14) | Navegador + consulta a la base |
-| O4 | Rechazo al sincronizar | Pedir sin red un producto que la tienda agota antes de que vuelva la red | "No aceptada" con el motivo; Pasar al carrito o Descartar | Correcto (captura 15) | Navegador |
-| O5 | Respuesta perdida | El servidor guarda pero la respuesta no llega; la app reintenta | Una sola reserva, stock descontado una vez | Correcto: tres envíos, una reserva (informe A3, con un proxy que cortaba la respuesta) | Navegador (informe A3), Automática |
-| O6 | Servidor caído al entrar | Login correcto, lecturas rechazadas | Mensaje con Reintentar y Salir | Correcto (captura 17) | Navegador |
-| O7 | Escribir sin conexión en el administrador | Editar o aprobar sin red | Explica que necesita conexión y conserva lo escrito | Correcto (informe A4) | Navegador (informe A4) |
-| O8 | Dos cuentas en el mismo celular | Salir con pedidos en cola y entrar con otra cuenta | La otra cuenta no ve ni envía la cola ajena | Correcto en Jest | Automática; **pendiente en celular** |
-| O9 | Modo avión real | Repetir O1 a O3 en un Android | Igual que en el navegador | No probado | **Pendiente en celular** |
+| O1 | Abrir sin red | Apagar Wi-Fi y datos con la sesión abierta | Banda "Sin conexión · datos del …" y la última copia | Correcto (captura 09) | Emulador |
+| O2 | Pedir sin red | Armar un pedido y enviarlo sin red | Queda "Por enviar" con su total estimado | Correcto (captura 10) | Emulador |
+| O3 | Cerrar la app sin red | Forzar el cierre y abrirla sin red | Conserva la sesión y la cola | Correcto | Emulador |
+| O4 | Vuelve la red | Encender Wi-Fi | Se envía sola, una sola reserva, stock descontado una vez | Correcto: 16 → 17 reservas, 2 s después de volver la red (captura 11) | Emulador + consulta a la base |
+| O5 | Rechazo al sincronizar | El producto se agota antes de que vuelva la red | "No aceptada" con el motivo | Correcto (captura web 15) | Navegador |
+| O6 | Respuesta perdida | El servidor guarda pero la respuesta no llega | Una sola reserva | Correcto: tres envíos, una reserva (proxy que cortaba la respuesta) | Navegador, Automática |
+| O7 | Servidor caído al entrar | Login correcto, lecturas rechazadas | Mensaje con Reintentar y Salir | Correcto (captura web 17) | Navegador |
+| O8 | Dos cuentas en el mismo celular | Salir con pedidos en cola y entrar con otra cuenta | La otra cuenta no ve ni envía la cola ajena | Correcto en Jest | Automática; **pendiente en Android** |
 
 ### Interfaz
 
 | ID | Caso | Esperado | Obtenido | Cómo |
 |---|---|---|---|---|
-| U1 | Estado vacío | Mensaje y qué hacer | Correcto (captura 16) | Navegador |
-| U2 | Pantalla ancha (820 px) | Contenido en una columna centrada de 680 px | Correcto (capturas 36 y 37) | Navegador |
-| U3 | 320 y 768 px | Sin desbordes; controles de 44 px o más | Correcto, medido por script (informe A4) | Navegador (informe A4) |
-| U4 | Botón Atrás de Android | Vuelve a la pantalla anterior; pregunta si hay cambios sin guardar | Correcto en Jest | Automática; **pendiente en celular** |
-| U5 | Barras del sistema y teclado en Android | Nada queda debajo de la barra ni del teclado | Corrección <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d--> | **Pendiente en celular** |
+| U1 | Estado vacío | Mensaje y qué hacer | Correcto (captura web 16) | Navegador |
+| U2 | Pantalla ancha (820 px) | Columna centrada de 680 px | Correcto (capturas web 36 y 37) | Navegador |
+| U3 | 320 y 768 px | Sin desbordes; controles de 44 px o más | Correcto, medido por script | Navegador |
+| U4 | Botón Atrás de Android | Cierra el teclado, vuelve, pregunta si hay cambios; desde la pantalla inicial sale | Correcto; un segundo Atrás sobre la pregunta responde "no" | Emulador |
+| U5 | Barras del sistema y teclado | Nada debajo de la barra ni del teclado, con gestos y con tres botones | Correcto en login, registro, nota, código de retiro, producto y límite (capturas 03, 05, 16) | Emulador |
+| U6 | Textos cortados | Botones completos | Correcto tras acortar "Pasar a En preparación" a "Preparar" (captura 13) | Emulador |
 
 ## 5. Concurrencia
 
@@ -161,11 +176,11 @@ Caso 2: la misma claveIdempotencia, 5 veces
   CORRECTO
 ```
 
-Salida completa: [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12-13.txt). El informe del backend registra que, al quitar el índice único, el caso 2 creó 4 reservas para la misma clave: la prueba detecta el error.
+Salida completa: [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12-13.txt). El script tiene ahora un tercer caso (reservas y salidas de stock a la vez, stock final 0); su salida no se guardó en esta carpeta. Al quitar el índice único, el caso 2 creó 4 reservas para la misma clave: la prueba detecta el error.
 
 ## 6. Postman y Newman
 
-La colección `docs/postman/ManoDura.postman_collection.json` del backend es un recorrido completo: registra un cliente ficticio, crea un producto, hace pedidos, entrega, cobra y limpia. Incluye errores esperados (401, 403, 404, 409).
+La colección `docs/postman/ManoDura.postman_collection.json` del backend recorre los 38 endpoints: registra un cliente ficticio, crea un producto, hace pedidos, entrega, cobra, cierra la sesión y limpia. Incluye errores esperados (401, 403, 404, 409).
 
 ```bash
 npx newman@6 run docs/postman/ManoDura.postman_collection.json --working-dir docs/postman \
@@ -173,11 +188,13 @@ npx newman@6 run docs/postman/ManoDura.postman_collection.json --working-dir doc
   --env-var "adminCorreo=$ADMIN_CORREO" --env-var "adminClave=$ADMIN_CLAVE"
 ```
 
-Resultado: <!--d:cifras.newmanPeticiones-->47<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->84<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas. No se importó en la aplicación de escritorio de Postman: solo se ejecutó con Newman. Los reportes `json` y `html` de Newman incluyen tokens y no se usan como evidencia.
+Resultado: <!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas. No se importó en la aplicación de escritorio de Postman: solo se ejecutó con Newman. Los reportes `json` y `html` de Newman incluyen tokens y no se usan como evidencia.
 
 ## 7. Rendimiento
 
-Medido en Jest con `src/pruebas/rendimiento.test.js` (`MEDIR=1` imprime los valores): 100 productos, contando cuántas filas se vuelven a dibujar. Son redibujos en Jest, no tiempos en un celular.
+### En Jest: redibujos
+
+`src/pruebas/rendimiento.test.js` (`MEDIR=1` imprime los valores), con 100 productos:
 
 | Acción | Antes | Después |
 |---|---|---|
@@ -186,28 +203,38 @@ Medido en Jest con `src/pruebas/rendimiento.test.js` (`MEDIR=1` imprime los valo
 | Sumar 1 al stock, con recarga | 10 | 1 |
 | Escribir un código de 4 dígitos | 40 | 4 |
 
-Lo logran las filas con `memo`, las funciones estables y `mantenerIguales`, que conserva los objetos que no cambiaron. Otras optimizaciones: las capturas de esta carpeta bajaron de 3,4 MB a 1,4 MB con `scripts/optimizar-png.py`. Tiempos de arranque y consumo en un celular: **sin medir**.
+Lo logran las filas con `memo`, las funciones estables y `mantenerIguales`, que conserva los objetos que no cambiaron.
+
+### En el emulador: arranque y memoria
+
+| Medida | Resultado | Cómo |
+|---|---|---|
+| Arranque en frío (5 veces) | 674, 825, 672, 710 y 922 ms; **mediana 710 ms** | Con `adb`, con la app cerrada a la fuerza antes de cada vez (ronda 3) |
+| Memoria (PSS) en el Catálogo | 119.550 KB | Con `adb` (ronda 3) |
+| Memoria tras desplazar el Catálogo | 132.017 KB | Ídem |
+
+Son cifras de un emulador x86_64 con GPU por software (SwiftShader) en una PC: sirven para comparar versiones, no representan un celular. No se informa la fluidez de los cuadros porque con GPU por software no es representativa. Batería y tiempos en un celular físico: **sin medir**.
 
 ## 8. Lista de comprobación en el celular
 
-Con el APK instalado y el backend publicado y sembrado. Marcar y guardar una captura de cada punto en `capturas/celular/`.
+Con el APK de EAS instalado y el backend publicado y sembrado. Marcar y guardar una captura de cada punto en `capturas/celular/`. Entre paréntesis, lo que ya se vio en el emulador: en el celular falta todo.
 
-- [ ] El APK se instala, muestra el ícono "MP" y abre sin errores.
+- [ ] El APK se instala, muestra el ícono "MP" y abre sin errores (emulador: sí).
 - [ ] Ajustes > Apps > Mano Poderosa muestra la versión <!--d:versiones.app-->1.0.0<!--/d-->.
-- [ ] Registro de una cuenta nueva; login; Salir.
-- [ ] Cerrar la app desde recientes y abrirla: entra sin pedir la clave.
-- [ ] Los menús y botones no quedan debajo de la barra del sistema; el teclado no tapa los campos (login, registro, código de retiro, nota).
-- [ ] Botón Atrás: vuelve a la pantalla anterior; en el formulario con cambios pregunta antes de salir.
-- [ ] Cliente: pedido con nota; aparece en el administrador.
-- [ ] Modo avión: banda "Sin conexión", pedido "Por enviar"; al quitar el modo avión se envía solo, sin duplicarse.
-- [ ] Administrador: avanzar y entregar con código y pago parcial; la deuda sube.
-- [ ] Alta de producto con foto de la cámara: la foto se ve en el catálogo del cliente.
-- [ ] Escáner: permiso pedido en español; leer el código de un producto real; si existe en Open Food Facts, propone nombre y foto.
-- [ ] Escáner con el permiso negado: ofrece Abrir ajustes y escribir el código.
-- [ ] Registrar ubicación de un producto (permiso de ubicación) y Ver en mapa.
-- [ ] Contar sacudiendo: suma unidades y actualiza el stock.
-- [ ] Cliente: subir comprobante desde la galería; el administrador lo ve y lo aprueba.
-- [ ] Avisos: notificación local de prueba.
-- [ ] Push: con dos celulares, un pedido del cliente avisa "Nuevo pedido" al administrador; "Pedido listo" llega al cliente.
-- [ ] Dos cuentas en el mismo celular: la segunda no ve los datos de la primera.
+- [ ] Registro de una cuenta nueva; login; Salir (emulador: sí).
+- [ ] Cerrar la app desde recientes y abrirla: entra sin pedir la clave (emulador: sí).
+- [ ] Los menús y botones no quedan debajo de la barra del sistema; el teclado no tapa los campos (emulador: sí, con gestos y con tres botones).
+- [ ] Botón Atrás: vuelve; en un formulario con cambios pregunta antes de salir (emulador: sí).
+- [ ] Cliente: pedido con nota; aparece en el administrador (emulador: sí).
+- [ ] Modo avión: banda "Sin conexión", pedido "Por enviar"; al quitarlo se envía solo, sin duplicarse (emulador: sí, apagando Wi-Fi y datos).
+- [ ] Administrador: avanzar y entregar con código y pago parcial (emulador: sí).
+- [ ] Alta de producto con foto de la cámara: la foto se ve en el catálogo del cliente (emulador: sí).
+- [ ] Escáner: leer el código de un producto real impreso; si existe en Open Food Facts, propone nombre y foto (emulador: código en escena virtual y escrito a mano).
+- [ ] Registrar ubicación con GPS real y Ver en mapa (emulador: posición simulada).
+- [ ] Contar sacudiendo el celular de verdad (emulador: sacudidas simuladas).
+- [ ] Cliente: subir comprobante; el administrador lo ve y lo aprueba (emulador: sí).
+- [ ] Push con dos celulares: "Nuevo pedido" al administrador y "Tu pedido está listo" al cliente (emulador: "Nuevo pedido" en un solo emulador).
+- [ ] Con Solicitudes abierta, la lista se actualiza al llegar una push (solo Jest).
+- [ ] Dos cuentas en el mismo celular: la segunda no ve los datos de la primera (solo Jest).
+- [ ] Permisos finales del APK de EAS iguales a los de [`FICHA_TIENDA.md`](FICHA_TIENDA.md), sección 4.
 - [ ] Anotar resultados y fallos en [`INCIDENCIAS.md`](INCIDENCIAS.md) y en [`PENDIENTES_EQUIPO.md`](PENDIENTES_EQUIPO.md).

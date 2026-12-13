@@ -23,7 +23,7 @@ npm run lint       # revisar el estilo del código
 
 **Cuentas:** las valida el servidor (`POST /auth/login`), que devuelve un token de Laravel Sanctum.
 
-**Estado:** el backend Laravel todavía no está publicado y el APK todavía no existe. Instrucciones completas para ejecutar todo desde cero: [README.md](README.md).
+**Estado:** el backend Laravel todavía no está publicado y el APK de EAS todavía no existe. Un APK de prueba se compiló localmente y se probó en un emulador Android 16 ([plan de pruebas](docs/entrega/PLAN_DE_PRUEBAS.md)); falta el celular físico. Instrucciones completas para ejecutar todo desde cero: [README.md](README.md).
 
 **Cuentas de demostración:** el administrador se configura en el backend (`ADMIN_CORREO` / `ADMIN_CLAVE`) y los clientes se registran desde la app. Para la demostración, `DemoSeeder` del backend crea cuentas y datos ficticios.
 
@@ -66,7 +66,7 @@ npm run lint       # revisar el estilo del código
 | expo-location | ~57.0.24 | GPS del depósito de cada producto |
 | expo-sensors | ~57.0.3 | Acelerómetro para contar por sacudidas |
 | expo-sqlite | ~57.0.7 | Base local: copia, cola, carrito y perfil |
-| expo-device / expo-constants | ~57.0.2 / ~57.0.22 | Detectar celular físico y leer el `projectId` de EAS |
+| expo-constants | ~57.0.22 | Leer el `projectId` de EAS |
 | expo-dev-client | ~57.0.22 | Development build (necesaria para push en Android) |
 | expo-secure-store | ~57.0.4 | Token de sesión de la tienda cifrado en el dispositivo |
 | expo-network | ~57.0.3 | Saber cuándo vuelve la red para reintentar |
@@ -275,7 +275,7 @@ La conexión que informa el celular solo sirve para decidir **cuándo** intentar
 | `agregarProducto` | `POST /productos` y, si hay foto, `POST /productos/:id/imagen` (multipart) |
 | `editarProducto` | `PATCH /productos/:id` solo con lo que cambió; si cambió la foto, además `POST /productos/:id/imagen` |
 | `eliminarProducto` | `DELETE /productos/:id` (baja lógica: las solicitudes conservan el producto) |
-| `cambiarStock` | +1: `POST /productos/:id/reposicion`; −1: lee el producto y `POST /productos/:id/conteo` (la corrección con `POST /productos/:id/salida` está <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->) |
+| `cambiarStock` | +1: `POST /productos/:id/reposicion`; −1: `POST /productos/:id/salida` (una sola operación; 409 si no alcanza) |
 | `fijarStock` | `POST /productos/:id/conteo` |
 | `listarSolicitudes` | `GET /reservas` (cliente: las suyas; admin: todas) |
 | `crearSolicitud` / `editarSolicitud` | `POST /reservas` / `PUT /reservas/:id` (solo Pendiente) |
@@ -392,7 +392,7 @@ Usa `expo-sensors` para leer el **acelerómetro**, que mide la aceleración del 
 
 **Aplicación en el proyecto:** al hacer el conteo físico del inventario, el empleado **sacude el celular por cada unidad** que cuenta, sin tocar la pantalla. Se calcula la fuerza total `√(x² + y² + z²)`; si supera **1,8 g** se suma una unidad (con 1 segundo de espera para no contar la misma sacudida dos veces).
 
-**Para probarlo** se necesita un celular real (los emuladores y la web no tienen acelerómetro real).
+**Para probarlo** de verdad se necesita un celular. En el emulador Android se comprobó con sacudidas simuladas por los sensores virtuales (3 sacudidas = 3 unidades); en la web no hay acelerómetro.
 
 ### Cuenta (barra superior)
 
@@ -404,7 +404,7 @@ No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` 
 
 ### Pruebas
 
-`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`): <!--d:cifras.pruebasApp-->327<!--/d--> pruebas en <!--d:cifras.suitesApp-->19<!--/d--> archivos, todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. Plan y resultados: [docs/entrega/PLAN_DE_PRUEBAS.md](docs/entrega/PLAN_DE_PRUEBAS.md). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). `App.test.js` prueba los flujos completos con React Native Testing Library: entrar y salir, enviar, editar, entregar, botón Atrás, deslizar para actualizar, respuestas tardías y fallas. `src/pruebas/sinConexion.test.js` prueba la app sin red sobre un SQLite real (el de Node): cola, reconexión, respuesta perdida, cierre a mitad del envío, 401, dos cuentas. `baseDatos.test.js` aplica la misma batería a la versión nativa y a la web. `src/pruebas/inventario.test.js` cubre crear, buscar, editar, eliminar, salir con cambios, el escáner (cámara simulada y cada permiso) y las respuestas de Open Food Facts; `LoginScreen.test.js`, el ingreso y el registro. Ninguna prueba sale a internet. Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
+`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`): <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en <!--d:cifras.suitesApp-->24<!--/d--> archivos, todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. Plan y resultados: [docs/entrega/PLAN_DE_PRUEBAS.md](docs/entrega/PLAN_DE_PRUEBAS.md). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). `App.test.js` prueba los flujos completos con React Native Testing Library: entrar y salir, enviar, editar, entregar, botón Atrás, deslizar para actualizar, respuestas tardías y fallas. `src/pruebas/sinConexion.test.js` prueba la app sin red sobre un SQLite real (el de Node): cola, reconexión, respuesta perdida, cierre a mitad del envío, 401, dos cuentas. `baseDatos.test.js` aplica la misma batería a la versión nativa y a la web. `src/pruebas/inventario.test.js` cubre crear, buscar, editar, eliminar, salir con cambios, el escáner (cámara simulada y cada permiso) y las respuestas de Open Food Facts; `LoginScreen.test.js`, el ingreso y el registro. Ninguna prueba sale a internet. Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
 
 ### MenuInferior
 - **Props:** `opciones` (`{ clave, texto, icono, contador }`), `actual`, `onCambiar`
@@ -446,7 +446,8 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 
 ## Limitaciones actuales (MVP)
 
-- **Sin publicar:** el backend Laravel todavía no está en Render y no hay APK; nada se probó aún en un celular.
+- **Sin publicar:** el backend Laravel todavía no está en Render y no hay APK de EAS. La app se probó con un APK local en un emulador Android 16, no en un celular físico.
+- **Cerrar sesión sin red:** la app sale, pero el token sigue válido en el servidor hasta que vence (7 días).
 - **Primera vez con internet:** sin una copia guardada se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
 - **Segundo plano:** con la app cerrada no se envía la cola; se envía al abrirla.
 - **Development build:** `expo-network`, `expo-crypto`, `expo-camera` y `expo-file-system` son nativos: hay que generar una build nueva.

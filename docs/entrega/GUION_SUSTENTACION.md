@@ -6,9 +6,10 @@ Preparación, demostración paso a paso, plan B y preguntas probables. La demost
 
 ### Una semana antes
 
-- [ ] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado: la dirección por defecto de la app no responde.<!--/d-->
-- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->No. El APK todavía no existe: falta compilarlo con EAS (perfil preview), instalarlo y probarlo en un celular.<!--/d-->
+- [ ] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.<!--/d-->
+- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d-->
 - [ ] APK instalado en **dos celulares**: uno con la cuenta del administrador y otro con una cuenta de cliente (para mostrar las push).
+- [ ] Dejar listo el **respaldo en el emulador** (sección 3): el APK del perfil `demo` instalado en un emulador Android 16 de la PC, con el backend local sembrado. Ya se probó así en tres rondas.
 - [ ] Recorrer completa la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y guardar las capturas.
 - [ ] Repartir las partes entre los integrantes (sección 5) y ensayar una vez con reloj.
 
@@ -48,7 +49,7 @@ php artisan db:seed --class=DemoSeeder --force
 | 3 | | Salir y volver a entrar con la cuenta demo de María | "El token se guarda cifrado con SecureStore. Salir lo borra" | G2 |
 | 4 | [COMPLETAR] | Cliente: Catálogo, agregar productos, nota, Enviar. Ver Mis solicitudes con el código de 4 dígitos | "Al enviar, el servidor aparta el stock en una transacción" | G3, G4 |
 | 5 | | En PostgreSQL: `select id, estado, codigo is not null from reservas order by id desc limit 3;` | "Esto es la base real, no datos en la app" | G4, G5 |
-| 6 | [COMPLETAR] | Celular del administrador: llega el aviso push "Nuevo pedido" | "Laravel lo envía con la API de Expo, que lo entrega por Firebase" | Bono |
+| 6 | [COMPLETAR] | Celular del administrador: llega el aviso push "Nuevo pedido"; tocarlo abre Solicitudes | "Laravel lo envía con la API de Expo, que lo entrega por Firebase. Ya lo demostramos de punta a punta en un emulador" | Bono |
 | 7 | | Inicio (dashboard), Solicitudes: avanzar a En preparación y a Lista. El cliente recibe "Tu pedido está listo" | "El administrador no ve el código: se lo dicta el cliente" | G3 |
 | 8 | | Entregar con un código incorrecto (error), luego el correcto con pago Parcial | "La deuda no se guarda como número: se suman los movimientos" | G4, G8 |
 | 9 | [COMPLETAR] | Inventario > + Nuevo > Escanear la lata. Open Food Facts propone nombre y foto. Precio, stock, Registrar ubicación, Agregar | "Cámara y GPS con permisos en español. Si Open Food Facts falla, el alta sigue a mano" | G6, G8, G4 |
@@ -56,22 +57,32 @@ php artisan db:seed --class=DemoSeeder --force
 | 11 | | Inventario > Contar: sacudir el celular tres veces y Actualizar stock | "Acelerómetro: fuerza mayor a 1,8 g suma una unidad" | G6 |
 | 12 | [COMPLETAR] | Cliente: activar el modo avión. Banda "Sin conexión", armar un pedido: queda "Por enviar". Quitar el modo avión: se envía solo | "Se guarda en SQLite con una clave única; aunque se repita el envío, el servidor no lo duplica" | G7 |
 | 13 | | Mostrar en el navegador la dirección de un endpoint protegido sin token: 401 en JSON | "Rutas protegidas con Sanctum y por rol" | G5, G8 |
-| 14 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->36<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
-| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->327<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->561<!--/d--> en el backend" | G9 |
+| 14 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->38<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
+| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->366<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->576<!--/d--> en el backend" | G9 |
 | 16 | | Repositorio, README, informe PDF y ficha de la tienda | "Publicación simulada con permisos justificados y política de privacidad" | G10 |
 
 ## 3. Plan B
 
 | Si falla | Hacer | Qué se pierde |
 |---|---|---|
-| Render no responde | Esperar un minuto tras abrir `/salud`. Si sigue caído: backend en la PC, en la misma red Wi-Fi, con el APK del perfil `demo` (acepta `http://`; <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->). Llevar ese APK ya instalado | Nada, si se preparó antes |
-| El APK no abre | Versión web en la PC contra el backend (`npx expo start --web`) y explicar con capturas del celular | Cámara, acelerómetro, push y criterio 9 |
-| Open Food Facts tarda o no tiene el producto | Mostrar que la app lo explica y completar el alta a mano. Tener la captura 24 como respaldo | Solo la sugerencia |
+| Render no responde | Esperar un minuto tras abrir `/salud`. Si sigue caído: backend en la PC (ver abajo), en la misma red Wi-Fi, con el APK del perfil `demo` (acepta `http://`) ya instalado | Nada, si se preparó antes |
+| El APK no abre o no hay celular | **Emulador Android en la PC** con el APK del perfil `demo` y el backend local: es el entorno donde se hicieron las tres rondas de prueba. Proyectar la pantalla del emulador | El acelerómetro y el GPS se simulan; la cámara muestra una escena virtual |
+| Tampoco hay emulador | Versión web en la PC contra el backend (`npx expo start --web`) y las capturas de Android del informe | Cámara, acelerómetro, push y criterio 9 |
+| Open Food Facts tarda o no tiene el producto | Mostrar que la app lo explica y completar el alta a mano. Tener la captura 20 de Android como respaldo | Solo la sugerencia |
 | La cámara no lee el código | Escribir el código en el campo "O escribe el código" | Nada: es el camino previsto |
-| No llega la push | Mostrar la notificación local (Avisos > Probar notificación local) y la tabla `push_tokens` | El bono de push, si no se demuestra |
+| No llega la push | Mostrar la notificación local (Avisos > Probar notificación local), la tabla `push_tokens` y las capturas 24 y 25 del emulador | El bono de push, si no se demuestra en vivo |
 | No hay internet en el aula | Datos móviles de un celular como punto de acceso. Sin nada: el modo sin conexión es parte de la demostración | Todo lo que usa el servidor |
 | Los datos quedaron desordenados | Base de demostración nueva y `DemoSeeder` (2 minutos); nunca `migrate:fresh` sobre la base publicada | Unos minutos |
-| 429 "Demasiados intentos" | Esperar 15 minutos o usar otra red. Con la corrección en integración el límite es por correo e IP | Tiempo |
+| 429 "Demasiados intentos" | El límite es de 10 rechazos por correo e IP y 300 intentos por IP cada 15 minutos: probar con otra cuenta o esperar | Tiempo |
+
+### Backend en la PC (plan B)
+
+Probado en la PC con Windows durante las rondas en el emulador. Pasos completos en el README del backend, sección "Plan B en una PC".
+
+1. **`php.ini`:** activar opcache (sin él cada petición tardaba 2,5 s y un registro superó los 30 s) e indicar `curl.cainfo` y `openssl.cafile` con un archivo de autoridades: sin ellos ninguna push sale ("cURL error 60").
+2. **Sembrar** con las variables en la misma terminal, sin escribirlas en archivos: `ADMIN_CORREO`, `ADMIN_CLAVE` y `DEMO_CLAVE` (`DemoSeeder` falla si falta `DEMO_CLAVE`).
+3. `php artisan config:cache` y `php artisan route:cache`; luego `php artisan serve --host 0.0.0.0`.
+4. En el celular o el emulador, el APK `demo` compilado con `EXPO_PUBLIC_API_URL=http://<IP-de-la-PC>:8000` (en el emulador, `10.0.2.2` es la PC).
 
 ## 4. Preguntas probables
 
@@ -100,7 +111,7 @@ La navegación es pequeña (cuatro o cinco pestañas por rol) y necesitaba un hi
 En SecureStore (cifrado por el sistema), nunca en SQLite ni en `localStorage`. `api.js` lo envía como `Authorization: Bearer …`. Un 401 cierra la sesión y vuelve al login; si es la respuesta tardía de otra cuenta, se ignora (`api.js`, `pedir`).
 
 **¿Qué pasa al cerrar sesión?**
-La app borra el token, la copia local de esa cuenta y da de baja el celular para los avisos. Revocar el token también en el servidor (`POST /auth/logout`) y borrar el perfil local están <!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->.
+La app llama a `POST /auth/logout`, que borra el token en el servidor y da de baja el celular para los avisos; después borra el token, la copia local y el perfil de esa cuenta. Se comprobó en la base desde el emulador. **Limitación conocida:** si se sale sin red, el token no se revoca en el servidor y sigue válido hasta que vence, a los 7 días.
 
 **¿Por qué el login con un correo inexistente tarda lo mismo?**
 Para no revelar qué correos tienen cuenta: con un correo inexistente igual se calcula un hash (`AuthServicio`). Una prueba cuenta las operaciones bcrypt.
@@ -186,7 +197,13 @@ Porque la app usa módulos nativos que Expo Go no trae y, desde el SDK 53, Expo 
 ### Pruebas
 
 **¿Cómo probaron?**
-App: <!--d:cifras.pruebasApp-->327<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->561<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->84<!--/d--> comprobaciones. Además, recorridos reales en el navegador contra Laravel. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
+App: <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
+
+**¿Qué fallos aparecieron solo en Android?**
+Trece hallazgos que ni Jest ni el navegador mostraban ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2). El más grave: el administrador no veía ninguna captura de comprobante porque `Image` de React Native 0.86 en Android ignora los encabezados si la fuente no es una lista; la imagen se pedía sin token y el servidor respondía 404. Otro: el GPS fallaba si se rechazaba la precisión de Google. Por eso la prueba en un dispositivo es imprescindible.
+
+**¿Probaron en un celular?**
+En un emulador Android 16 con el APK, no en un celular físico: falta. Lo que el emulador simula (GPS, sacudidas, escena de la cámara) se dice así en el plan de pruebas.
 
 **¿Qué error les costó más?**
 [COMPLETAR: cada integrante elige uno de [INCIDENCIAS.md](INCIDENCIAS.md) que pueda explicar, por ejemplo A1 (fotos en Android), A3 (pedidos duplicados) o B4 (prueba de bloqueo que no probaba nada).]

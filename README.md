@@ -8,18 +8,18 @@ App móvil híbrida para una tienda de barrio. El cliente arma un pedido desde s
 
 | Estado al cerrar esta documentación | |
 |---|---|
-| Backend publicado | <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado: la dirección por defecto de la app no responde.<!--/d--> |
-| APK | <!--d:estado.apk-->No. El APK todavía no existe: falta compilarlo con EAS (perfil preview), instalarlo y probarlo en un celular.<!--/d--> |
-| Pruebas en celular | <!--d:estado.pruebaCelular-->No. Nada se probó todavía en un celular ni en un emulador Android.<!--/d--> |
-| Pruebas automáticas | App: <!--d:cifras.pruebasApp-->327<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->561<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. |
+| Backend publicado | <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.<!--/d--> |
+| APK | <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d--> |
+| Pruebas en celular | <!--d:estado.pruebaCelular-->Emulador sí: tres rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.<!--/d--> |
+| Pruebas automáticas | App: <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. |
 
 ## Capturas
 
-Tomadas en el navegador (versión web de la app, 390 × 844) contra el backend Laravel y PostgreSQL con los datos ficticios de demostración. Las 37 están en [`docs/entrega/capturas/`](docs/entrega/capturas/). Las capturas en un celular Android están pendientes.
+Tomadas con el APK en un emulador Android 16 (API 36) contra el backend Laravel y PostgreSQL locales, con datos ficticios de demostración. Las <!--d:cifras.capturasAndroid-->26<!--/d--> elegidas están en [`docs/entrega/capturas/android/`](docs/entrega/capturas/android/); las de los fallos corregidos, en [`incidencias/`](docs/entrega/capturas/android/incidencias/). Las de la versión web siguen en [`docs/entrega/capturas/`](docs/entrega/capturas/) para lo que no tiene equivalente en Android. Las capturas en un celular físico están pendientes.
 
-| Catálogo | Pedido | Sin conexión | Inventario |
+| Catálogo | Sin conexión | Escáner | Push |
 |---|---|---|---|
-| ![Catálogo del cliente](docs/entrega/capturas/05-catalogo.png) | ![Carrito](docs/entrega/capturas/06-carrito.png) | ![Solicitud por enviar](docs/entrega/capturas/13-por-enviar.png) | ![Inventario del administrador](docs/entrega/capturas/21-admin-inventario.png) |
+| ![Catálogo del cliente](docs/entrega/capturas/android/04-catalogo.png) | ![Pedido por enviar sin conexión](docs/entrega/capturas/android/10-por-enviar.png) | ![Escáner leyendo un código](docs/entrega/capturas/android/18-escaner-camara.png) | ![Aviso push en segundo plano](docs/entrega/capturas/android/24-push-segundo-plano.png) |
 
 ## Qué hace
 
@@ -72,7 +72,7 @@ npx expo start --web    # versión web, para revisar rápido en el navegador
 
 En un celular se usa una development build o el APK (ver [Compilar el APK](#compilar-el-apk)). Con una development build instalada: `npx expo start --dev-client`.
 
-**Dirección del servidor.** En el celular, `localhost` es el propio celular: usa la IP de tu PC en la red local (por ejemplo `http://192.168.1.10:8000`). Un APK de tipo release no acepta `http://`; para eso está el perfil `demo` (<!--d:estado.correcciones-->en la rama fix/revision-final, todavía sin integrar<!--/d-->).
+**Dirección del servidor.** En el celular, `localhost` es el propio celular: usa la IP de tu PC en la red local (por ejemplo `http://192.168.1.10:8000`). Un APK `preview` no acepta `http://`; para un backend local está el perfil `demo`.
 
 ### Variables de entorno
 
@@ -91,9 +91,9 @@ npm test          # Jest + React Native Testing Library
 npm run lint      # ESLint con la configuración de Expo
 ```
 
-`npm test` ejecuta <!--d:cifras.pruebasApp-->327<!--/d--> pruebas en <!--d:cifras.suitesApp-->19<!--/d--> archivos.
+`npm test` ejecuta <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en <!--d:cifras.suitesApp-->24<!--/d--> archivos.
 
-En el backend: `php artisan test` (<!--d:cifras.pruebasBackend-->561<!--/d--> pruebas contra PostgreSQL real) y la colección de Postman con Newman (<!--d:cifras.newmanPeticiones-->47<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->84<!--/d--> comprobaciones). Plan, resultados y salidas: [`docs/entrega/PLAN_DE_PRUEBAS.md`](docs/entrega/PLAN_DE_PRUEBAS.md).
+En el backend: `php artisan test` (<!--d:cifras.pruebasBackend-->576<!--/d--> pruebas contra PostgreSQL real) y la colección de Postman con Newman (<!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones). Plan, resultados y salidas: [`docs/entrega/PLAN_DE_PRUEBAS.md`](docs/entrega/PLAN_DE_PRUEBAS.md).
 
 ## Estructura
 
@@ -114,7 +114,7 @@ scripts/               Capturas, informe PDF y gráficos de la tienda
 
 ## Compilar el APK
 
-El APK se compila en la nube con EAS. Todavía no se generó.
+El APK de entrega se compila en la nube con EAS y **todavía no se generó**. Para las pruebas se compiló un APK local equivalente al perfil `demo` (ver más abajo).
 
 ```bash
 npx eas-cli@latest login
@@ -128,6 +128,20 @@ npx eas-cli@latest build --platform android --profile preview
 - `preview` genera un APK de distribución interna que se instala directo en el celular.
 - La dirección del backend se fija al compilar: define `EXPO_PUBLIC_API_URL` antes (en `.env` o como variable de EAS).
 - Las push necesitan además la clave FCM V1 cargada con `npx eas-cli@latest credentials`. Pasos: [`docs/TALLER_NOTIFICACIONES.md`](docs/TALLER_NOTIFICACIONES.md).
+- `demo` es igual a `preview` pero acepta `http://`: es el plan B con el backend en una PC de la misma red.
+
+### APK local para un emulador
+
+Con Android Studio (SDK y JDK) se puede compilar sin EAS. Así se generó el APK que se probó en el emulador:
+
+```bash
+# Git Bash; la URL es la de la PC vista desde el emulador
+export PERMITIR_HTTP=1 EXPO_PUBLIC_API_URL=http://10.0.2.2:8000
+npx expo prebuild --platform android --clean
+cd android && ./gradlew assembleRelease     # android/app/build/outputs/apk/release/
+```
+
+La carpeta `android/` es generada (no se versiona). Ese APK lleva la firma de depuración: sirve para probar, no para entregar. Las push necesitan además `google-services.json` en la raíz.
 
 ## Documentos de la entrega
 

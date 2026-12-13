@@ -1,6 +1,6 @@
 # Taller 2.3 — Notificaciones push con Expo (Android)
 
-> **Documento del taller, anterior a la versión final.** Algunos nombres cambiaron: el aviso local hoy se llama "Solicitud registrada" (`notificarSolicitudRegistrada`, llamada desde `src/navegacion/NavegadorCliente.jsx`), la pestaña es Mis solicitudes y las push las envía el backend Laravel. Los pasos de EAS y Firebase (sección 2) siguen vigentes.
+> **Documento del taller, anterior a la versión final.** Algunos nombres cambiaron: el aviso local hoy se llama "Solicitud registrada" (`notificarSolicitudRegistrada`, llamada desde `src/navegacion/NavegadorCliente.jsx`), la pestaña es Mis solicitudes y las push las envía el backend Laravel. Los pasos de EAS y Firebase (sección 2) siguen vigentes. Desde el commit `4611a95` ya no se exige un celular físico (se quitó `expo-device`): un emulador Android con servicios de Google también obtiene el token. Así se demostró la push de punta a punta en un emulador Android 16 ([`PLAN_DE_PRUEBAS.md`](entrega/PLAN_DE_PRUEBAS.md), caso N10); falta en un celular físico.
 
 Aplicación: **Mano Poderosa**. En este proyecto, el equivalente a "registrar una solicitud" es **confirmar una reserva** en el Catálogo: al confirmarla con éxito se dispara una notificación local.
 
@@ -12,7 +12,7 @@ Aplicación: **Mano Poderosa**. En este proyecto, el equivalente a "registrar un
 |---|---|---|
 | `src/services/notificaciones.js` | `setNotificationHandler` (al cargar el módulo) | Muestra las notificaciones aunque la app esté abierta (banner + lista + sonido). |
 | | `crearCanalAndroid()` | Crea el canal `default` ("Avisos de Mano Poderosa", importancia MAX). En Android 13+ debe existir **antes** de pedir el permiso. |
-| | `registrarParaPush()` | Canal → valida dispositivo físico → `getPermissionsAsync` → `requestPermissionsAsync` → lee `projectId` → `getExpoPushTokenAsync`. Devuelve `{ ok, token, mensaje }`. |
+| | `registrarParaPush()` | Canal → `getPermissionsAsync` → `requestPermissionsAsync` → lee `projectId` → `getExpoPushTokenAsync`. Devuelve `{ ok, token, mensaje }`. |
 | | `notificarLocal()` | Notificación local inmediata con `scheduleNotificationAsync` y `trigger: null`. |
 | | `notificarReservaExitosa()` | Aviso "Reserva registrada". Solo se muestra si el permiso ya estaba concedido; si falla, no rompe la reserva. |
 | | `ocultarToken()` | Muestra el token como `ExponentPushToken[abcd…wxyz]` para capturas. |
@@ -72,12 +72,14 @@ En web la pantalla Avisos muestra "Disponible solo en Android" y las funciones n
 
 ## 3. Evidencias a capturar
 
-- [ ] Diálogo del permiso de notificaciones en Android.
+Estado al cerrar la entrega: lo marcado se obtuvo en el emulador Android 16 (capturas en [`entrega/capturas/android/`](entrega/capturas/android/)); en un celular físico falta todo.
+
+- [x] Diálogo del permiso de notificaciones en Android.
 - [ ] Pantalla Avisos con estado "Activo" y token **oculto** (`ExponentPushToken[abcd…wxyz]`).
-- [ ] Notificación local de prueba en la barra del celular.
-- [ ] Notificación "Reserva registrada" después de reservar en el Catálogo.
-- [ ] Push remota recibida con la app en primer plano (aparece en "Último aviso").
-- [ ] Push remota recibida con la app en segundo plano.
+- [x] Notificación local de prueba en la barra (emulador).
+- [x] Notificación "Solicitud registrada" después de enviar una solicitud (emulador, captura 07).
+- [x] Push remota recibida con la app en primer plano (emulador).
+- [x] Push remota recibida con la app en segundo plano y con la app cerrada (emulador, captura 24).
 - [ ] Salida de `node scripts/enviar-push.js` con el ticket y el recibo (token recortado).
 - [ ] Registro de error (sección 5).
 
@@ -92,7 +94,7 @@ No entregar: claves privadas, token completo, `google-services.json` ni el JSON 
 | ¿Qué hace `getPermissionsAsync`? | Consulta el permiso actual **sin** mostrar ningún diálogo. |
 | ¿Y `requestPermissionsAsync`? | Muestra el diálogo del sistema. Solo se llama si el permiso todavía no estaba concedido. |
 | ¿Por qué se crea el canal antes? | En Android 13+ el diálogo de permiso solo aparece si existe al menos un canal. |
-| ¿Qué hace `getExpoPushTokenAsync`? | Pide a Expo el identificador de este dispositivo para el `projectId` del proyecto. Necesita Internet y un celular real. |
+| ¿Qué hace `getExpoPushTokenAsync`? | Pide a Expo el identificador de este dispositivo para el `projectId` del proyecto. Necesita Internet y servicios de Google: un celular o un emulador con Google Play. |
 | ¿Qué hace `scheduleNotificationAsync`? | Programa una notificación local; con `trigger: null` se muestra de inmediato. |
 | ¿Cuándo se dispara la notificación de reserva? | En `reservar()` de `App.js`, después de validar el stock y guardar la reserva. Si no hay stock, la función sale antes y no avisa. |
 | ¿Para qué sirven los listeners? | `addNotificationReceivedListener`: llegó un aviso con la app abierta. `addNotificationResponseReceivedListener`: el usuario tocó el aviso (aquí lleva a Reservas). Se eliminan con `.remove()` al salir. |

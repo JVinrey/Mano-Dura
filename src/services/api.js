@@ -120,8 +120,10 @@ async function leerCuerpo(respuesta) {
  * - cuerpo: objeto que se envía como JSON
  * - formulario: FormData (subida de archivos; tiene prioridad sobre "cuerpo")
  * - autenticado: false para rutas públicas (login)
+ * - token: usa este token en lugar del de la sesión (revocar uno que quedó pendiente);
+ *   si el servidor lo rechaza (401), la sesión actual no se cierra
  */
-export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autenticado = true } = {}) {
+export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autenticado = true, token } = {}) {
   const encabezados = { Accept: 'application/json' };
   let body;
   if (formulario) {
@@ -130,7 +132,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
     encabezados['Content-Type'] = 'application/json';
     body = JSON.stringify(cuerpo);
   }
-  const tokenUsado = autenticado ? tokenActual : null;
+  const tokenUsado = autenticado ? token || tokenActual : null;
   if (tokenUsado) encabezados.Authorization = `Bearer ${tokenUsado}`;
 
   // AbortController permite cortar la petición si tarda demasiado

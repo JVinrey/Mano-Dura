@@ -9,6 +9,8 @@
  * Al salir (no cuando la sesión expira) se borran también del celular el perfil de
  * esa cuenta (teléfono, dirección, cédula) y su foto si es un archivo de la app.
  * La cola y el borrador quedan: son pedidos que la persona todavía quiere enviar.
+ * Si al salir el servidor no se enteró, la revocación del token queda pendiente y se
+ * reintenta cuando vuelve la red (además de al abrir la app y al entrar, en sesion.js).
  *
  * Devuelve:
  * - activa: null | { numero, usuario, clienteVinculado }
@@ -93,7 +95,11 @@ export default function useSesion() {
     }
   }, []);
 
-  useReconexion(confirmar);
+  // Al volver la red también se avisan los cierres de sesión que no llegaron al servidor
+  useReconexion(() => {
+    confirmar();
+    servicio.reintentarCierresPendientes();
+  });
 
   // Al abrir la app y en cada "Reintentar" ("restaurando" ya empieza en true)
   useEffect(() => {

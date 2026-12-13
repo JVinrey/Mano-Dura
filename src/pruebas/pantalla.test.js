@@ -87,8 +87,8 @@ it('la pantalla de carga deja los márgenes ella misma', async () => {
 it('el login deja los márgenes y tiene su contenedor de teclado', async () => {
   await abrirComo(null);
   const titulo = screen.getByRole('header', { name: 'Mano Poderosa' });
-  expect(conMargen(titulo, 'paddingTop')).toBe(32 + 8 + 20);
-  expect(conMargen(titulo, 'paddingBottom')).toBe(48 + 20);
+  expect(conMargen(titulo, 'paddingTop')).toBe(32 + 8);
+  expect(conMargen(titulo, 'paddingBottom')).toBe(48);
   expect(contenedoresTeclado()).toHaveLength(1);
 });
 

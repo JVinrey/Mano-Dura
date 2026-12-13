@@ -54,10 +54,10 @@ Además, tocar el **grupo** de avisos de Android solo abre la app (comportamient
 
 | Fallo | Antes | Después |
 |---|---|---|
-| AN1 Comprobante | `incidencias/comprobante-antes.png` | `23-admin-ve-comprobante.png` |
-| AN2 GPS | `incidencias/gps-antes.png` | `22-sensores.png` |
+| AN1 Comprobante | `incidencias/comprobante-antes.png` | `incidencias/comprobante-despues.png` |
+| AN2 GPS | `incidencias/gps-antes.png` | `incidencias/gps-despues.png` |
 | AN3 Teclado en el login | `incidencias/i2-antes-login-teclado.png` | `incidencias/i2-despues-login-teclado.png` |
-| AN4 Escáner | `incidencias/escaner-antes.png` | `18-escaner-camara.png` |
+| AN4 Escáner | `incidencias/escaner-antes.png` | `incidencias/escaner-despues.png` |
 | AN6 Canal de la push | `incidencias/push-canal-antes.png` (sin banner) | `24-push-segundo-plano.png` |
 
 ## 3. Backend
@@ -122,7 +122,7 @@ Los demás menores también se corrigieron: búsqueda sin tildes (`69a749d`), fo
 | Filas redibujadas al escribir un código de 4 dígitos | 40 | 4 | Ídem |
 | Registro de un error de base con un archivo | 2,97 MB (archivo de 1,1 MB) | 17 KB (archivo de 4 MB) | `ErroresBaseDatosTest` e imagen Docker |
 | Peso de las 37 capturas del navegador | 3,4 MB | 1,4 MB | `scripts/optimizar-png.py` |
-| Peso de las 32 capturas de Android (720 × 1600) | 5,6 MB | 2,6 MB | Ídem |
+| Peso de 32 capturas de Android (720 × 1600; las 37 finales suman 3,0 MB) | 5,6 MB | 2,6 MB | Ídem |
 | Tiempo de cada petición al backend local en Windows | 2,5 s | ~0,1 s | Opcache y cachés de configuración y rutas (E3) |
 | Consultas a Open Food Facts | Una por código | Lo ya consultado no se repite; tope propio de 10 por minuto (el de ellos es 15) | Jest |
 | Memoria del contenedor (512 MB disponibles) | — | 70 MiB en reposo; pico de 105 MB con 20 subidas de 4 MB a la vez | `docker stats` |

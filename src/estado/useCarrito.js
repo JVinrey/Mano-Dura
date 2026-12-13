@@ -70,10 +70,14 @@ export default function useCarrito({ usuarioId, productos, solicitudes, porEnvia
     return Math.max(0, producto.stock + apartadas - (porEnviar[producto.id] || 0));
   };
 
-  const sinUnidades = (producto) =>
-    porEnviar[producto.id]
-      ? `No alcanza ${producto.nombre}: ya pediste ${porEnviar[producto.id]} en una solicitud por enviar`
-      : `Solo hay ${disponibleDe(producto)} unidades de ${producto.nombre}`;
+  const sinUnidades = (producto) => {
+    const enCola = porEnviar[producto.id];
+    if (enCola) return `No alcanza ${producto.nombre}: ya pediste ${enCola} en una solicitud por enviar`;
+    const disponible = disponibleDe(producto);
+    return disponible > 0
+      ? `Solo hay ${disponible} unidades de ${producto.nombre}`
+      : `Ya no quedan unidades de ${producto.nombre}`;
+  };
 
   // Suma 1 unidad, sin pasar de lo disponible
   const agregar = useFuncionEstable((producto) => {

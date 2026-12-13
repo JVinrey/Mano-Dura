@@ -14,7 +14,6 @@
  * "no soportado" sin llamar a las APIs nativas, así la app no se rompe en el navegador.
  */
 import Constants from 'expo-constants';
-import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -61,12 +60,7 @@ export async function registrarParaPush() {
     // 1. Canal primero (requisito de Android 13+)
     await crearCanalAndroid();
 
-    // 2. Los emuladores no pueden recibir push: se necesita un celular real
-    if (!Device.isDevice) {
-      return { ok: false, mensaje: 'La prueba push requiere un dispositivo físico' };
-    }
-
-    // 3. Revisamos el permiso actual y solo lo pedimos si todavía no se concedió
+    // 2. Revisamos el permiso actual y solo lo pedimos si todavía no se concedió
     const actual = await Notifications.getPermissionsAsync();
     let concedido = actual.granted;
     let puedePreguntar = actual.canAskAgain !== false;
@@ -80,13 +74,14 @@ export async function registrarParaPush() {
       return { ok: false, bloqueado: !puedePreguntar, mensaje: 'Permiso denegado; actívalo en los ajustes del teléfono' };
     }
 
-    // 4. El projectId lo asigna EAS (eas init) y se guarda en app.json → extra.eas.projectId
+    // 3. El projectId lo asigna EAS (eas init) y se guarda en app.json → extra.eas.projectId
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     if (!projectId) {
       return { ok: false, mensaje: 'Falta extra.eas.projectId: ejecuta eas init' };
     }
 
-    // 5. Pedimos el token a Expo (necesita Internet)
+    // 4. Pedimos el token a Expo (necesita Internet y los servicios de Google: un
+    //    emulador también los puede tener)
     const resultado = await Notifications.getExpoPushTokenAsync({ projectId });
     return { ok: true, token: resultado.data, mensaje: 'Token obtenido correctamente' };
   } catch (e) {

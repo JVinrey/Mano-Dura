@@ -16,7 +16,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import { fijarToken, pedir } from './api';
+import { fijarToken, obtenerToken, pedir } from './api';
 import { usuarioDesdeServidor } from './mapeos';
 import { registrarParaPush } from './notificaciones';
 
@@ -60,7 +60,7 @@ async function leerTokenGuardado() {
 
 /**
  * Borra el token y el usuario guardados (no llama al servidor).
- * También la usa App.js cuando el servidor responde 401.
+ * También la usa useSesion cuando el servidor responde 401.
  */
 export async function borrarSesionGuardada() {
   memoria = { token: null, usuario: null };
@@ -82,10 +82,12 @@ export async function borrarSesionGuardada() {
  * Nunca lanza: si algo falla, solo se registra en consola.
  */
 export async function registrarTokenPush(token) {
-  if (!token || token === tokenPushRegistrado) return;
+  const sesionDelPedido = obtenerToken();
+  if (!token || !sesionDelPedido || token === tokenPushRegistrado) return;
   try {
     await pedir('/push-tokens', { metodo: 'POST', cuerpo: { token, plataforma: Platform.OS } });
-    tokenPushRegistrado = token;
+    // Si mientras tanto se cerró la sesión, la próxima cuenta debe registrarlo a su nombre
+    if (obtenerToken() === sesionDelPedido) tokenPushRegistrado = token;
   } catch (e) {
     console.log('No se pudo registrar el token push en el servidor:', e);
   }
@@ -165,15 +167,17 @@ export async function restaurarSesion() {
 /**
  * Cierra la sesión: da de baja el token push (si se registró) y borra todo.
  * Nunca falla: aunque el servidor no responda, la sesión local se cierra.
+ *
+ * La sesión local se borra sin esperar al servidor (puede tardar hasta 70 s):
+ * si se borrara al final, se llevaría la sesión de quien haya entrado mientras tanto.
  */
 export async function cerrarSesion() {
-  if (tokenPushRegistrado) {
-    try {
-      await pedir('/push-tokens', { metodo: 'DELETE', cuerpo: { token: tokenPushRegistrado } });
-    } catch (e) {
-      console.log('No se pudo dar de baja el token push:', e);
-    }
-  }
-  tokenPushRegistrado = null;
-  await borrarSesionGuardada();
+  // pedir() toma el token de la sesión en el momento de llamarlo, antes de que se borre
+  const baja = tokenPushRegistrado
+    ? pedir('/push-tokens', { metodo: 'DELETE', cuerpo: { token: tokenPushRegistrado } }).catch((e) =>
+        console.log('No se pudo dar de baja el token push:', e)
+      )
+    : null;
+  await borrarSesionGuardada(); // también olvida tokenPushRegistrado
+  await baja;
 }

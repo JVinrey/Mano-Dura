@@ -102,6 +102,30 @@ describe('sesion', () => {
     expect(obtenerToken()).toBeNull();
   });
 
+  it('cerrar sesión con el servidor lento no borra la sesión de quien entra después', async () => {
+    registrarParaPush.mockResolvedValueOnce({ ok: true, token: 'ExponentPushToken[abcdefghijkl]' });
+    global.fetch
+      .mockResolvedValueOnce(respuestaJson(200, { token: 'jwt-ana', usuario: USUARIO_SERVIDOR }))
+      .mockResolvedValueOnce(respuestaJson(201, { pushToken: { id: 1 } }));
+    await iniciarSesion('ana@mitienda.com', '123456');
+    await new Promise((listo) => setTimeout(listo, 0));
+
+    let responderBaja;
+    global.fetch.mockReturnValueOnce(new Promise((resolver) => (responderBaja = resolver)));
+    const cierre = cerrarSesion();
+    expect(obtenerToken()).toBeNull();
+    expect(global.fetch.mock.lastCall[1].headers.Authorization).toBe('Bearer jwt-ana');
+
+    global.fetch.mockResolvedValueOnce(
+      respuestaJson(200, { token: 'jwt-luis', usuario: { ...USUARIO_SERVIDOR, id: 3 } })
+    );
+    await iniciarSesion('luis@mitienda.com', '123456');
+    responderBaja(respuestaJson(401, {})); // el token de Ana ya no servía
+    await cierre;
+
+    expect(obtenerToken()).toBe('jwt-luis');
+  });
+
   it('crea la cuenta, deja la sesión abierta e informa si se vinculó a un cliente de mostrador', async () => {
     global.fetch.mockResolvedValue(
       respuestaJson(201, { token: 'jwt-nuevo', usuario: { ...USUARIO_SERVIDOR, id: 4, clienteId: 3 }, clienteVinculado: true })

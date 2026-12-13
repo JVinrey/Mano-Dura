@@ -158,8 +158,11 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
   if (!respuesta.ok) {
     // Token vencido o inválido: la sesión ya no sirve
     if (respuesta.status === 401 && tokenUsado) {
-      tokenActual = null;
-      if (alExpirarSesion) alExpirarSesion();
+      // Puede ser la respuesta tardía de una cuenta anterior: no cierra la sesión actual
+      if (tokenUsado === tokenActual) {
+        tokenActual = null;
+        if (alExpirarSesion) alExpirarSesion();
+      }
       throw new ErrorNegocio('SESION_EXPIRADA', 'Tu sesión expiró. Inicia sesión de nuevo');
     }
     throw errorDesdeRespuesta(respuesta.status, datos);

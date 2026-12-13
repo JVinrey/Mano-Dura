@@ -58,7 +58,7 @@ php artisan db:seed --class=DemoSeeder --force
 | 12 | [COMPLETAR] | Cliente: activar el modo avión. Banda "Sin conexión", armar un pedido: queda "Por enviar". Quitar el modo avión: se envía solo | "Se guarda en SQLite con una clave única; aunque se repita el envío, el servidor no lo duplica" | G7 |
 | 13 | | Mostrar en el navegador la dirección de un endpoint protegido sin token: 401 en JSON | "Rutas protegidas con Sanctum y por rol" | G5, G8 |
 | 14 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->38<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
-| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->366<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->576<!--/d--> en el backend" | G9 |
+| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->388<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->576<!--/d--> en el backend" | G9 |
 | 16 | | Repositorio, README, informe PDF y ficha de la tienda | "Publicación simulada con permisos justificados y política de privacidad" | G10 |
 
 ## 3. Plan B
@@ -111,7 +111,7 @@ La navegación es pequeña (cuatro o cinco pestañas por rol) y necesitaba un hi
 En SecureStore (cifrado por el sistema), nunca en SQLite ni en `localStorage`. `api.js` lo envía como `Authorization: Bearer …`. Un 401 cierra la sesión y vuelve al login; si es la respuesta tardía de otra cuenta, se ignora (`api.js`, `pedir`).
 
 **¿Qué pasa al cerrar sesión?**
-La app llama a `POST /auth/logout`, que borra el token en el servidor y da de baja el celular para los avisos; después borra el token, la copia local y el perfil de esa cuenta. Se comprobó en la base desde el emulador. **Limitación conocida:** si se sale sin red, el token no se revoca en el servidor y sigue válido hasta que vence, a los 7 días.
+La app llama a `POST /auth/logout`, que borra el token en el servidor y da de baja el celular para los avisos; después borra el token, la copia local y el perfil de esa cuenta. Se comprobó en la base desde el emulador. Si se sale sin red, la app sale igual y deja la revocación pendiente: la reenvía con ese token al volver la red, al abrirse o al entrar otra vez, hasta que el servidor responda 204 o 401 (como mucho 7 días, cuando el token vence). Estado: <!--d:estado.cierrePendiente-->probado en Jest; la prueba en el emulador está en curso<!--/d-->.
 
 **¿Por qué el login con un correo inexistente tarda lo mismo?**
 Para no revelar qué correos tienen cuenta: con un correo inexistente igual se calcula un hash (`AuthServicio`). Una prueba cuenta las operaciones bcrypt.
@@ -197,7 +197,7 @@ Porque la app usa módulos nativos que Expo Go no trae y, desde el SDK 53, Expo 
 ### Pruebas
 
 **¿Cómo probaron?**
-App: <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
+App: <!--d:cifras.pruebasApp-->388<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
 
 **¿Qué fallos aparecieron solo en Android?**
 Trece hallazgos que ni Jest ni el navegador mostraban ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2). El más grave: el administrador no veía ninguna captura de comprobante porque `Image` de React Native 0.86 en Android ignora los encabezados si la fuente no es una lista; la imagen se pedía sin token y el servidor respondía 404. Otro: el GPS fallaba si se rechazaba la precisión de Google. Por eso la prueba en un dispositivo es imprescindible.

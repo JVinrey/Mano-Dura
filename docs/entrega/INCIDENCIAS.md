@@ -46,7 +46,7 @@ Encontrados en el emulador Android 16 con el APK de prueba (rondas 1 a 3, ver [P
 | AN10 | El APK declaraba permisos que la app no usa: `SYSTEM_ALERT_WINDOW`, `ACTIVITY_RECOGNITION`, `USE_BIOMETRIC`, `USE_FINGERPRINT` | Plantilla de Expo y librerías | `blockedPermissions` en `app.json` | `15bc2f6` | `aapt2 dump permissions` sobre el APK; el conteo por sacudidas sigue funcionando |
 | AN11 | Con Solicitudes abierta, una push no actualizaba la lista: había que cambiar de pestaña | Solo se releía al volver a la pestaña o a la app | La lista se relee al llegar un aviso | `7be718e` | **Solo Jest**: no se repitió en el emulador |
 | AN12 | Avisos decía "Todavía no se pidieron permisos" aunque el permiso ya se había concedido al entrar | El estado inicial de la pantalla no consultaba el permiso | Se consulta al abrir la pantalla | `d6fbd72` | **Solo Jest**: no se repitió en el emulador |
-| AN13 | Salir sin red cierra la sesión en el celular, pero el token sigue válido en el servidor | `POST /auth/logout` no llega y no se reintenta | **Sin corregir: limitación conocida.** El token vence a los 7 días (`config/sanctum.php`) | — | Emulador + consulta a la base |
+| AN13 | Salir sin red cierra la sesión en el celular, pero el token sigue válido en el servidor | `POST /auth/logout` no llega y no se reintenta | La revocación queda pendiente en SecureStore y se reenvía con ese token al volver la red, al abrir la app y al entrar; 204 o 401 la resuelven; se descarta a los 7 días | `52054be`, `8d76ac8`, `52cbe97` | Jest; emulador: <!--d:estado.cierrePendiente-->probado en Jest; la prueba en el emulador está en curso<!--/d--> |
 
 Además, tocar el **grupo** de avisos de Android solo abre la app (comportamiento del sistema); tocar un aviso individual abre su pantalla.
 
@@ -101,7 +101,7 @@ Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta
 | I2. El teclado tapa los campos en Android | Registro, código de retiro y nota ocultos | **Corregido** (AN3) |
 | I3. Un APK release no acepta `http://` (sin plan B local) | Sin respaldo si Render falla | **Corregido**: perfil EAS `demo`; el APK del emulador es de ese tipo |
 | I4. Push depende de pasos externos | Sin la variable de Firebase el APK sale sin push | **Parcial**: push de punta a punta en el emulador; falta cargar `GOOGLE_SERVICES_JSON` y la clave FCM V1 en EAS |
-| I5. Cerrar sesión no revoca el token ni borra el perfil local | Token válido hasta 7 días; datos personales en el celular | **Corregido** con red: `POST /auth/logout`, borrado del perfil y `allowBackup: false`. Sin red el token no se revoca (AN13) |
+| I5. Cerrar sesión no revoca el token ni borra el perfil local | Token válido hasta 7 días; datos personales en el celular | **Corregido:** `POST /auth/logout`, borrado del perfil y `allowBackup: false`. Sin red, la revocación queda pendiente y se completa al volver la red (AN13) |
 | I6. Credenciales en el historial de Git | Descuento por claves expuestas | **Pendiente del equipo**: restringir o rotar la clave de Firebase |
 | I7. Repositorios sin publicar | No se puede entregar el enlace | **Pendiente del equipo** |
 | I8. 20 intentos de acceso por IP cada 15 minutos | En el aula todos comparten la IP | **Corregido**: 10 rechazos por correo e IP y 300 intentos por IP (backend `848cfa8`). Falta comprobar la IP real detrás de Render |

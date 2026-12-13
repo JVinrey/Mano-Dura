@@ -1,20 +1,23 @@
-npm test (jest --runInBand), 13 de diciembre de 2026, rama feat/entrega-final (app d6fbd72)
+npm test (jest --runInBand), 13 de diciembre de 2026, rama feat/entrega-final (app e1767a5)
 
 App.test.js                                   41 correctas de 41
 app.config.test.js                             6 correctas de 6
 src/components/ConteoSacudidas.test.js         2 correctas de 2
+src/components/EscanerCodigo.test.js           1 correctas de 1
 src/components/permisosYReintentos.test.js     5 correctas de 5
 src/pruebas/inventario.test.js                33 correctas de 33
 src/pruebas/pantalla.test.js                   6 correctas de 6
 src/pruebas/rendimiento.test.js                4 correctas de 4
-src/pruebas/sinConexion.test.js               27 correctas de 27
+src/pruebas/sinConexion.test.js               29 correctas de 29
 src/screens/LoginScreen.test.js                9 correctas de 9
-src/services/api.test.js                      17 correctas de 17
+src/screens/NotificacionesPush.test.js         3 correctas de 3
+src/services/api.test.js                      18 correctas de 18
 src/services/archivos.test.js                  3 correctas de 3
 src/services/baseDatos.test.js                34 correctas de 34
 src/services/mapeos.test.js                   15 correctas de 15
+src/services/notificaciones.test.js            1 correctas de 1
 src/services/openFoodFacts.test.js            25 correctas de 25
-src/services/sesion.test.js                   20 correctas de 20
+src/services/sesion.test.js                   34 correctas de 34
 src/services/sincronizacion.test.js           29 correctas de 29
 src/services/tienda.test.js                   26 correctas de 26
 src/services/ubicacion.test.js                 3 correctas de 3
@@ -25,6 +28,6 @@ src/utils/productos.test.js                   17 correctas de 17
 src/utils/solicitudes.test.js                  3 correctas de 3
 src/utils/stock.test.js                        2 correctas de 2
 
-Suites: 24 correctas de 24
-Pruebas: 366 correctas de 366, 0 fallidas
+Suites: 27 correctas de 27
+Pruebas: 388 correctas de 388, 0 fallidas
 npm run lint: sin errores

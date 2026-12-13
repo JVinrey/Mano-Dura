@@ -229,7 +229,7 @@
   <li>La app guarda el token cifrado con SecureStore y lo envía como <code>Authorization: Bearer</code>. Al abrir, entra con la sesión guardada y la confirma con <code>GET /auth/yo</code> cuando hay red.</li>
   <li>Un 401 cierra la sesión y vuelve al login con "Tu sesión expiró"; si el 401 es la respuesta tardía de una cuenta anterior, se ignora.</li>
   <li>Salir llama a <code>POST /auth/logout</code>, que borra el token en el servidor y da de baja el celular para los avisos; después la app borra el token, la copia local y el perfil de esa cuenta. Comprobado en PostgreSQL desde el emulador.</li>
-  <li><strong>Limitación conocida:</strong> si se sale sin red, el token no se revoca en el servidor y sigue válido hasta que vence, a los 7 días.</li>
+  <li>Si se sale sin red, la revocación queda pendiente y la app la reenvía con ese token al volver la red, al abrirse o al entrar otra vez, hasta que el servidor responda 204 o 401 (como mucho 7 días, cuando el token vence). Estado: {{estado.cierrePendiente}}.</li>
 </ul>
 </section>
 
@@ -350,7 +350,7 @@
   <tr><td>N11–N12</td><td>Lista que se relee al llegar una push; Avisos con el permiso concedido</td><td>Correcto</td><td>Solo Jest</td></tr>
   <tr><td>O1–O4</td><td>Pedir sin red, cerrar la app y reconectar</td><td>"Por enviar"; cola conservada; una sola reserva al volver la red</td><td>Emulador + base</td></tr>
   <tr><td>O5</td><td>Respuesta perdida</td><td>Una reserva aunque se envíe tres veces</td><td>Navegador con proxy, PHPUnit</td></tr>
-  <tr><td>S7</td><td>Salir sin red</td><td>Sale, pero el token sigue válido en el servidor hasta que vence (limitación conocida)</td><td>Emulador + base</td></tr>
+  <tr><td>S7</td><td>Salir sin red</td><td>Antes del arreglo, el token seguía válido en el servidor. Con el arreglo, la revocación se envía al volver la red: {{estado.cierrePendiente}}</td><td>Jest; emulador + base</td></tr>
   <tr><td>—</td><td>Lo mismo en un celular físico</td><td><span class="completar">Pendiente</span></td><td>Celular</td></tr>
 </table>
 <p class="nota">Plan completo, con pasos, el resultado obtenido de cada caso y la lista de comprobación para el celular: <code>docs/entrega/PLAN_DE_PRUEBAS.md</code>.</p>
@@ -378,7 +378,7 @@
   <figure><img src="../capturas/android/incidencias/escaner-antes.png" alt=""><div class="pie">c) Escáner tras el teclado: antes</div></figure>
   <figure><img src="../capturas/android/incidencias/escaner-despues.png" alt=""><div class="pie">d) Escáner: después</div></figure>
 </div><figcaption>Antes y después en el emulador: teclado del login y cámara del escáner</figcaption></figure>
-<p class="nota">Además, dos mejoras posteriores a la última ronda están probadas solo en Jest: la lista se relee al llegar una push con la app abierta (<code>7be718e</code>) y Avisos muestra el permiso ya concedido (<code>d6fbd72</code>). Y una limitación conocida: salir sin red no revoca el token en el servidor.</p>
+<p class="nota">Además, dos mejoras posteriores a la última ronda están probadas solo en Jest: la lista se relee al llegar una push con la app abierta (<code>7be718e</code>) y Avisos muestra el permiso ya concedido (<code>d6fbd72</code>). Y el cierre de sesión sin red, que ahora queda pendiente y se completa al volver la red: {{estado.cierrePendiente}}.</p>
 <h3>Otros errores encontrados y corregidos</h3>
 <table class="datos">
   <thead><tr><th style="width:30%">Problema</th><th>Causa y corrección</th><th style="width:15%">Commit</th></tr></thead>
@@ -494,7 +494,7 @@ npx eas-cli@latest build \
 <h3>Limitaciones</h3>
 <ul>
   <li>El backend no está publicado y el APK de EAS no existe al cerrar este informe: la app se probó con un APK local en un emulador, no en un celular físico. Sin ellos los criterios 9 y 10 quedan incompletos.</li>
-  <li>Salir sin red no revoca el token en el servidor: sigue válido hasta que vence, a los 7 días.</li>
+  <li>Salir sin red deja el token válido en el servidor hasta que la app vuelve a tener conexión, o hasta que vence (7 días) si no se vuelve a abrir.</li>
   <li>Con la app cerrada no se envía la cola; se envía al abrirla.</li>
   <li>No hay recuperación de clave ni borrado de la cuenta desde la app.</li>
   <li>El plan gratuito de Render tarda cerca de un minuto en despertar.</li>

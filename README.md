@@ -11,7 +11,7 @@ App móvil híbrida para una tienda de barrio. El cliente arma un pedido desde s
 | Backend publicado | <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.<!--/d--> |
 | APK | <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d--> |
 | Pruebas en celular | <!--d:estado.pruebaCelular-->Emulador sí: tres rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.<!--/d--> |
-| Pruebas automáticas | App: <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. |
+| Pruebas automáticas | App: <!--d:cifras.pruebasApp-->388<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. |
 
 ## Capturas
 
@@ -91,7 +91,7 @@ npm test          # Jest + React Native Testing Library
 npm run lint      # ESLint con la configuración de Expo
 ```
 
-`npm test` ejecuta <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en <!--d:cifras.suitesApp-->24<!--/d--> archivos.
+`npm test` ejecuta <!--d:cifras.pruebasApp-->388<!--/d--> pruebas en <!--d:cifras.suitesApp-->27<!--/d--> archivos.
 
 En el backend: `php artisan test` (<!--d:cifras.pruebasBackend-->576<!--/d--> pruebas contra PostgreSQL real) y la colección de Postman con Newman (<!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones). Plan, resultados y salidas: [`docs/entrega/PLAN_DE_PRUEBAS.md`](docs/entrega/PLAN_DE_PRUEBAS.md).
 

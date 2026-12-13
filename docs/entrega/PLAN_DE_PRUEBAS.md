@@ -23,12 +23,12 @@ Corridas del <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d--> sobre
 
 | Conjunto | Resultado | Evidencia |
 |---|---|---|
-| App, `npm test` | <!--d:cifras.pruebasApp-->366<!--/d--> pruebas en <!--d:cifras.suitesApp-->24<!--/d--> archivos, todas correctas | [`jest-2026-12-13.txt`](evidencias/jest-2026-12-13.txt) |
+| App, `npm test` | <!--d:cifras.pruebasApp-->388<!--/d--> pruebas en <!--d:cifras.suitesApp-->27<!--/d--> archivos, todas correctas | [`jest-2026-12-13.txt`](evidencias/jest-2026-12-13.txt) |
 | App, `npm run lint` | Sin errores | Ídem |
 | Backend, `php artisan test` | <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas y <!--d:cifras.comprobacionesBackend-->3373<!--/d--> comprobaciones en <!--d:cifras.archivosPruebaBackend-->20<!--/d--> archivos, 0 fallas | [`phpunit-2026-12-13.txt`](evidencias/phpunit-2026-12-13.txt) |
 | Postman con Newman | <!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas (38 endpoints) | [`newman-2026-12-13.txt`](evidencias/newman-2026-12-13.txt) |
 | Concurrencia con 5 servidores | Los dos casos correctos | [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12-13.txt) |
-| Emulador Android | Tres rondas; <!--d:cifras.capturasEmulador-->77<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Trece hallazgos que solo aparecieron en Android: diez corregidos y verificados, dos corregidos y probados solo en Jest, y una limitación conocida ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->28<!--/d--> elegidas) |
+| Emulador Android | Tres rondas; <!--d:cifras.capturasEmulador-->77<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Trece hallazgos que solo aparecieron en Android: diez corregidos y verificados en el emulador; dos corregidos y probados solo en Jest, y uno (salir sin red) corregido y probado en Jest, con la prueba en el emulador <!--d:estado.cierrePendiente-->probado en Jest; la prueba en el emulador está en curso<!--/d--> ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->28<!--/d--> elegidas) |
 | Recorrido en el navegador | <!--d:cifras.capturas-->37<!--/d--> capturas sin errores de la página (antes de las correcciones de Android) | [`capturas/`](capturas/) |
 | Celular físico | **Sin hacer** | [Lista de la sección 8](#8-lista-de-comprobación-en-el-celular) |
 
@@ -40,7 +40,7 @@ Corridas del <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d--> sobre
 |---|---|---|
 | `src/utils/*.test.js` | Unitaria | Stock bajo y agotado, estados y totales de solicitudes, códigos de barras (EAN-8, EAN-13, UPC-A, UPC-E, dígito verificador), validaciones de cuenta y producto |
 | `src/services/api.test.js` | Unitaria | Token Bearer, errores del servidor, sin red, tiempo agotado, 401 tardío de otra cuenta, respuesta que no es JSON |
-| `src/services/mapeos.test.js`, `tienda.test.js`, `sesion.test.js` | Unitaria con `fetch` simulado | Conversión de datos, cada operación contra el servidor, sesión guardada, cierre de sesión en el servidor, registro push |
+| `src/services/mapeos.test.js`, `tienda.test.js`, `sesion.test.js` | Unitaria con `fetch` simulado | Conversión de datos, cada operación contra el servidor, sesión guardada, cierre de sesión en el servidor, cierre pendiente sin red (reintento con el token viejo, 401, 5xx, sin envíos dobles, vencido, otra cuenta), registro push |
 | `src/services/ubicacion.test.js`, `archivos.test.js` | Unitaria | GPS cuando se rechaza la precisión de Google; lectura de la foto que se sube |
 | `src/services/openFoodFacts.test.js` | Unitaria | Producto encontrado, no encontrado, sin nombre, HTML en vez de JSON, tiempo agotado, límite de consultas, códigos internos |
 | `src/services/baseDatos.test.js` | Integración con SQLite de Node | Copia, cola, carrito y perfil por cuenta; la misma batería para la versión nativa y la web |
@@ -83,7 +83,7 @@ Todas usan PostgreSQL real en una base aparte que se vacía en cada corrida. Des
 | S4 | Registro correcto | Datos válidos, Crear cuenta | Entra como cliente sin solicitudes | Correcto: cuenta ficticia creada y catálogo abierto (capturas 03 y 04) | Emulador |
 | S5 | Sesión guardada | Cerrar la app a la fuerza y abrirla | Entra sin pedir la clave | Correcto tras 5 cierres forzados (SecureStore) | Emulador, Automática |
 | S6 | Cerrar sesión | Salir | Vuelve al login; el token se borra del celular y del servidor | Correcto: el token desaparece de `personal_access_tokens`; el administrador queda con 0 tokens de sesión y 0 `push_tokens` | Emulador + consulta a la base |
-| S7 | Cerrar sesión sin red | Salir con Wi-Fi y datos apagados | Sale en el celular | Sale, pero el token **sigue válido en el servidor** hasta que vence (7 días). Limitación conocida | Emulador + consulta a la base |
+| S7 | Cerrar sesión sin red | Salir con Wi-Fi y datos apagados; después volver a encender la red | Sale en el celular; la revocación queda pendiente y se envía con el token viejo al volver la red | Antes del arreglo, el token **seguía válido en el servidor** (AN13). Con el arreglo: <!--d:estado.cierrePendiente-->probado en Jest; la prueba en el emulador está en curso<!--/d--> | Jest; emulador + consulta a la base |
 | S8 | Salir con perfil guardado | Salir con datos en Cuenta | Avisa y borra el perfil local | Correcto: pregunta, borra el perfil y revoca el token | Emulador |
 | S9 | Rol sin permiso | Un cliente intenta crear un producto | 403 `PROHIBIDO` | Correcto | Automática (Newman, PHPUnit) |
 

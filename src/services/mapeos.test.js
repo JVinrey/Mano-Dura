@@ -39,7 +39,7 @@ describe('mapeos', () => {
       nombre: 'Agua mineral 1L',
       precio: 1.2,
       stock: 10,
-      imagen: 'https://mano-dura-api.onrender.com/api/v1/archivos/7',
+      imagen: 'https://mano-dura-api-laravel.onrender.com/api/v1/archivos/7',
       ubicacion: { latitud: -0.18, longitud: -78.47, precision: 12 },
     });
   });

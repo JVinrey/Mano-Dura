@@ -10,11 +10,11 @@
  *   en un ErrorNegocio con un mensaje claro en español.
  * - Si el servidor responde 401 con una sesión abierta, avisa para cerrarla.
  *
- * La URL se puede cambiar con la variable EXPO_PUBLIC_API_URL (archivo .env).
+ * La URL se puede cambiar con la variable EXPO_PUBLIC_API_URL (archivo .env, ver .env.example).
  */
 import { ErrorNegocio } from './errores';
 
-const URL_POR_DEFECTO = 'https://mano-dura-api.onrender.com';
+const URL_POR_DEFECTO = 'https://mano-dura-api-laravel.onrender.com';
 // Sin barra final, para poder concatenar rutas que empiezan con "/"
 export const URL_SERVIDOR = (process.env.EXPO_PUBLIC_API_URL || URL_POR_DEFECTO).replace(/\/+$/, '');
 const PREFIJO = '/api/v1';

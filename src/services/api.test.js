@@ -26,7 +26,7 @@ describe('api', () => {
   });
 
   it('usa el servidor desplegado por defecto', () => {
-    expect(URL_SERVIDOR).toBe('https://mano-dura-api.onrender.com');
+    expect(URL_SERVIDOR).toBe('https://mano-dura-api-laravel.onrender.com');
   });
 
   it('envía JSON con el token Bearer y devuelve el cuerpo', async () => {
@@ -36,7 +36,7 @@ describe('api', () => {
     await expect(pedir('/productos', { metodo: 'POST', cuerpo: { a: 1 } })).resolves.toEqual({ productos: [] });
 
     const [url, opciones] = global.fetch.mock.calls[0];
-    expect(url).toBe('https://mano-dura-api.onrender.com/api/v1/productos');
+    expect(url).toBe('https://mano-dura-api-laravel.onrender.com/api/v1/productos');
     expect(opciones.method).toBe('POST');
     expect(opciones.headers.Authorization).toBe('Bearer abc');
     expect(opciones.headers['Content-Type']).toBe('application/json');
@@ -117,7 +117,7 @@ describe('api', () => {
   });
 
   it('arma URLs absolutas para las imágenes', () => {
-    expect(urlAbsoluta('/api/v1/archivos/7')).toBe('https://mano-dura-api.onrender.com/api/v1/archivos/7');
+    expect(urlAbsoluta('/api/v1/archivos/7')).toBe('https://mano-dura-api-laravel.onrender.com/api/v1/archivos/7');
     expect(urlAbsoluta('https://cdn.ejemplo.com/a.png')).toBe('https://cdn.ejemplo.com/a.png');
     expect(urlAbsoluta(null)).toBeNull();
   });

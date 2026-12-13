@@ -116,7 +116,7 @@ figure { margin: 2mm 0 5mm; break-inside: avoid; }
 figure svg { width: 100%; height: auto; display: block; }
 figcaption { font-size: 8.8pt; color: var(--suave); margin-top: 2mm; text-align: center; }
 figcaption b { color: var(--tinta); }
-.capturas { display: grid; grid-template-columns: repeat(3, 48mm); justify-content: center; gap: 5mm; }
+.capturas { display: grid; grid-template-columns: repeat(3, 45mm); justify-content: center; gap: 5mm; }
 .capturas.dos { grid-template-columns: repeat(2, 66mm); }
 figure.grupo { margin: 3mm 0 4mm; }
 .capturas figure { margin: 0; }
@@ -130,3 +130,8 @@ figure.grupo { margin: 3mm 0 4mm; }
 /* Anexos: tablas más densas para que A y B entren juntos */
 table.datos.compacta { font-size: 8.3pt; line-height: 1.32; }
 table.datos.compacta td, table.datos.compacta th { padding: 1.05mm 1.8mm; }
+
+/* Antes y después: cuatro capturas por fila */
+.capturas.cuatro { grid-template-columns: repeat(4, 38mm); gap: 4mm; }
+.capturas.cuatro .pie { font-size: 7.8pt; }
+.capturas.chica { grid-template-columns: repeat(3, 40mm); }

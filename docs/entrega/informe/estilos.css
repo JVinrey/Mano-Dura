@@ -1,0 +1,132 @@
+/* Informe final de Mano Poderosa — estilos de impresión A4.
+   Monocromático, como la app: el negro estructura y el ámbar solo marca lo pendiente. */
+
+@page {
+  size: A4;
+  margin: 20mm 18mm 20mm 20mm;
+  @bottom-left {
+    content: "Mano Poderosa · Informe del proyecto final";
+    font: 8pt "Segoe UI", system-ui, sans-serif;
+    color: #6b6b6b;
+  }
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font: 8pt "Segoe UI", system-ui, sans-serif;
+    color: #6b6b6b;
+  }
+}
+@page portada {
+  margin: 0;
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+:root {
+  --tinta: #0a0a0a;
+  --suave: #555;
+  --linea: #d9d9d9;
+  --relleno: #f4f4f5;
+  --aviso: #b45309;
+  --aviso-fondo: #fff7e6;
+}
+
+* { box-sizing: border-box; }
+html { font: 10pt/1.5 "Segoe UI", system-ui, sans-serif; color: var(--tinta); }
+body { margin: 0; }
+
+/* ---------- Portada ---------- */
+.portada {
+  page: portada;
+  height: 297mm;
+  padding: 24mm 22mm 20mm;
+  display: flex;
+  flex-direction: column;
+  break-after: page;
+}
+.portada .institucion { text-align: center; line-height: 1.45; }
+.portada .institucion .u { font-size: 14pt; font-weight: 700; }
+.portada .institucion .f { font-size: 11pt; }
+.portada .institucion .c { font-size: 10.5pt; color: var(--suave); }
+.portada .centro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.portada .icono { width: 30mm; height: 30mm; border-radius: 7mm; }
+.portada .tipo { margin-top: 10mm; font-size: 10pt; letter-spacing: 3pt; text-transform: uppercase; color: var(--suave); }
+.portada h1 { margin: 3mm 0 0; font-size: 34pt; font-weight: 800; letter-spacing: -0.5pt; line-height: 1.1; }
+.portada .lema { margin-top: 3mm; font-size: 12pt; color: var(--suave); }
+.portada table.ficha { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.portada table.ficha th { width: 34%; text-align: left; font-weight: 600; color: var(--suave); padding: 2.2mm 0; border-top: 0.5pt solid var(--linea); vertical-align: top; }
+.portada table.ficha td { padding: 2.2mm 0; border-top: 0.5pt solid var(--linea); }
+.portada table.ficha ul { margin: 0; padding: 0; list-style: none; }
+
+/* ---------- Índices ---------- */
+.indices { break-after: page; }
+.indices h2 { margin-top: 0; }
+.indices h2 + .toc { margin-bottom: 6mm; }
+.toc { list-style: none; margin: 0 0 8mm; padding: 0; }
+.toc { font-size: 9.5pt; }
+.toc li { display: flex; align-items: baseline; gap: 2mm; padding: 0.35mm 0; margin: 0; }
+.toc li.n3 { padding-left: 7mm; font-size: 9.5pt; color: #333; }
+.toc .titulo { flex: none; max-width: 85%; }
+.toc .puntos { flex: 1; border-bottom: 0.8pt dotted #999; transform: translateY(-1mm); }
+.toc .pagina { flex: none; font-variant-numeric: tabular-nums; }
+
+/* ---------- Texto ---------- */
+h2 {
+  font-size: 15pt;
+  line-height: 1.25;
+  margin: 9mm 0 3mm;
+  padding-bottom: 1.5mm;
+  border-bottom: 1.2pt solid var(--tinta);
+  break-after: avoid;
+}
+h2 .num { color: var(--suave); font-weight: 600; margin-right: 2mm; }
+section.nueva { break-before: page; }
+section.nueva > h2:first-child { margin-top: 0; }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 2.6mm; text-align: left; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+li { margin-bottom: 1mm; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8pt; background: var(--relleno); padding: 0 1mm; border-radius: 1mm; }
+pre { font: 8.5pt/1.45 Consolas, monospace; background: var(--relleno); padding: 3mm 4mm; border-radius: 2mm; margin: 0 0 3mm; white-space: pre-wrap; break-inside: avoid; }
+strong { font-weight: 700; }
+a { color: inherit; }
+.nota { font-size: 9pt; color: var(--suave); }
+
+/* Lo que solo el equipo puede completar */
+.completar { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; padding: 0 0.8mm; border-radius: 0.8mm; }
+.recuadro { border: 0.8pt solid var(--linea); border-left: 3pt solid var(--tinta); padding: 3mm 4mm; margin: 0 0 4mm; break-inside: avoid; background: #fafafa; }
+.recuadro.aviso { border-left-color: var(--aviso); background: var(--aviso-fondo); }
+.recuadro p:last-child, .recuadro ul:last-child { margin-bottom: 0; }
+
+/* ---------- Tablas ---------- */
+table.datos { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 8.8pt; line-height: 1.4; }
+table.datos th { text-align: left; font-weight: 700; background: var(--relleno); border-bottom: 0.5pt solid var(--linea); padding: 1.6mm 2mm; vertical-align: top; }
+table.datos thead th { border-bottom: 1pt solid var(--tinta); vertical-align: bottom; }
+table.datos td { border-bottom: 0.5pt solid var(--linea); padding: 1.5mm 2mm; vertical-align: top; }
+table.datos tr { break-inside: avoid; }
+table.datos thead { display: table-header-group; }
+table.datos td.num, table.datos th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.datos td.cod { font-family: Consolas, monospace; font-size: 8.3pt; white-space: nowrap; }
+.estado { display: inline-block; font-size: 7.8pt; font-weight: 700; padding: 0.3mm 1.5mm; border-radius: 1mm; border: 0.6pt solid currentColor; white-space: nowrap; }
+.estado.si { color: #15803d; }
+.estado.no { color: #b91c1c; }
+.estado.parcial { color: var(--aviso); }
+
+/* ---------- Figuras ---------- */
+figure { margin: 2mm 0 5mm; break-inside: avoid; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: 8.8pt; color: var(--suave); margin-top: 2mm; text-align: center; }
+figcaption b { color: var(--tinta); }
+.capturas { display: grid; grid-template-columns: repeat(3, 48mm); justify-content: center; gap: 5mm; }
+.capturas.dos { grid-template-columns: repeat(2, 66mm); }
+figure.grupo { margin: 3mm 0 4mm; }
+.capturas figure { margin: 0; }
+.capturas img { width: 100%; display: block; border: 0.6pt solid #cfcfcf; border-radius: 2.5mm; }
+.capturas .pie { font-size: 8.3pt; color: var(--suave); text-align: center; margin-top: 1.2mm; line-height: 1.3; }
+.grafico-tienda { display: grid; grid-template-columns: 2.6fr 1fr; gap: 5mm; align-items: center; }
+.grafico-tienda img { width: 100%; display: block; border: 0.6pt solid #cfcfcf; }
+.dos-columnas { columns: 2; column-gap: 7mm; }
+.dos-columnas > * { break-inside: avoid; }
+
+/* Anexos: tablas más densas para que A y B entren juntos */
+table.datos.compacta { font-size: 8.3pt; line-height: 1.32; }
+table.datos.compacta td, table.datos.compacta th { padding: 1.05mm 1.8mm; }

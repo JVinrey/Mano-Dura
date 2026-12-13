@@ -20,7 +20,8 @@
         "integrante": "[COMPLETAR: integrante 3]",
         "aporte": "[COMPLETAR: qué hizo, con archivos o módulos]"
       }
-    ]
+    ],
+    "conclusionPropia": "[COMPLETAR: conclusión del equipo con sus palabras: qué aprendió cada integrante y qué haría distinto]"
   },
   "curso": {
     "universidad": "Universidad Laica Eloy Alfaro de Manabí (Uleam)",
@@ -55,7 +56,8 @@
     "newmanPeticiones": 47,
     "newmanComprobaciones": 84,
     "newmanFallas": 0,
-    "capturas": 37
+    "capturas": 37,
+    "incidencias": 35
   },
   "versiones": {
     "app": "1.0.0",
@@ -338,5 +340,95 @@
       "proposito": "Dar de baja el celular",
       "estado": "integrado"
     }
-  ]
+  ],
+  "verificacion": [
+    {
+      "n": 1,
+      "punto": "La aplicación se instala y abre sin errores críticos.",
+      "estado": "no",
+      "detalle": "El APK todavía no existe. La versión web abre sin errores contra el backend local."
+    },
+    {
+      "n": 2,
+      "punto": "Existe login, registro, dashboard y mínimo tres pantallas funcionales adicionales.",
+      "estado": "si",
+      "detalle": "Login, registro, Inicio y 8 pestañas más con datos reales (sección 6). Probado en el navegador."
+    },
+    {
+      "n": 3,
+      "punto": "El CRUD principal funciona completamente.",
+      "estado": "si",
+      "detalle": "Productos: crear, leer, editar y eliminar contra PostgreSQL (navegador, Newman y PHPUnit). También solicitudes y clientes."
+    },
+    {
+      "n": 4,
+      "punto": "React Native consume la API REST de Laravel.",
+      "estado": "parcial",
+      "detalle": "Comprobado con la versión web de la misma app contra Laravel local. Falta el APK contra el backend publicado."
+    },
+    {
+      "n": 5,
+      "punto": "Laravel guarda y consulta información en PostgreSQL.",
+      "estado": "si",
+      "detalle": "{cifras.pruebasBackend} pruebas contra PostgreSQL real; consultas a la base durante el recorrido."
+    },
+    {
+      "n": 6,
+      "punto": "La gestión de estado actualiza correctamente la interfaz.",
+      "estado": "si",
+      "detalle": "Hooks por tema; pruebas de interfaz con respuestas tardías y fallas parciales."
+    },
+    {
+      "n": 7,
+      "punto": "Se utiliza una capacidad nativa o sensor relevante.",
+      "estado": "parcial",
+      "detalle": "Cámara, escáner, GPS, acelerómetro y notificaciones implementados; probados con simulaciones. Falta el celular."
+    },
+    {
+      "n": 8,
+      "punto": "Existe persistencia local y evidencia offline-first.",
+      "estado": "parcial",
+      "detalle": "Cola, copia y carrito comprobados en el navegador y en Jest con SQLite real. Falta el modo avión en el celular."
+    },
+    {
+      "n": 9,
+      "punto": "Se aplicaron validaciones y medidas de seguridad.",
+      "estado": "si",
+      "detalle": "Validación en app y API, Sanctum, roles, límites de intentos, claves fuera del código. Correcciones de la revisión final en integración."
+    },
+    {
+      "n": 10,
+      "punto": "Se realizaron pruebas, depuración y optimización.",
+      "estado": "si",
+      "detalle": "Plan de pruebas, registro de incidencias y optimizaciones medidas (secciones 11 y anexos)."
+    },
+    {
+      "n": 11,
+      "punto": "Se generó y probó el APK/AAB.",
+      "estado": "no",
+      "detalle": "Pendiente del equipo: build preview con EAS y prueba en un celular."
+    },
+    {
+      "n": 12,
+      "punto": "El informe, repositorio, README y evidencias están completos.",
+      "estado": "parcial",
+      "detalle": "Informe, README y evidencias listos. Faltan enlaces públicos, APK y capturas del celular."
+    },
+    {
+      "n": 13,
+      "punto": "Todos los integrantes pueden explicar su aporte y el funcionamiento general.",
+      "estado": "equipo",
+      "detalle": "Lo confirma el equipo. Apoyo: guion de sustentación con preguntas y respuestas."
+    },
+    {
+      "n": 14,
+      "punto": "Las notificaciones se encuentran implementadas y demostrables.",
+      "estado": "parcial",
+      "detalle": "Implementadas en la app y en la API. La recepción en un celular no se demostró."
+    }
+  ],
+  "evidencias": {
+    "capturasCelular": "[COMPLETAR: capturas del celular en docs/entrega/capturas/celular/]",
+    "newman": "docs/entrega/evidencias/newman-2026-12-13.txt"
+  }
 }

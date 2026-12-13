@@ -120,7 +120,7 @@ Se usó un asistente de programación con IA (Claude Code) en buena parte del pr
 - **Plan escrito antes de programar** (`docs/superpowers/plans/`), con reglas fijas: nada de claves en el código, español neutro, commits pequeños.
 - **Pruebas antes del código** en las partes críticas (base local, cola, sesión, código de barras, idempotencia): primero fallaban y después pasaban.
 - **Revisión independiente** de cada tarea del backend y una revisión final de app y backend, con hallazgos registrados en [`INCIDENCIAS.md`](INCIDENCIAS.md).
-- **Verificación con ejecución real**, no solo lectura: suites completas, Newman, concurrencia con varios procesos, recorridos en el navegador y tres rondas con el APK en un emulador Android, comprobando cada acción en PostgreSQL. Esas rondas encontraron fallos que las pruebas automáticas no veían ([`INCIDENCIAS.md`](INCIDENCIAS.md), sección 2).
+- **Verificación con ejecución real**, no solo lectura: suites completas, Newman, concurrencia con varios procesos, recorridos en el navegador y cuatro rondas con el APK en un emulador Android, comprobando cada acción en PostgreSQL. Esas rondas encontraron fallos que las pruebas automáticas no veían ([`INCIDENCIAS.md`](INCIDENCIAS.md), sección 2).
 - **Honestidad en la documentación:** lo que no se probó (celular físico, APK de EAS, publicación) se dice así, y lo que solo el equipo sabe queda marcado como [COMPLETAR].
 
 ### Lo que debe revisar el equipo

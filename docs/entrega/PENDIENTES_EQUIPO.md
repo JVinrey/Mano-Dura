@@ -23,7 +23,7 @@ python scripts/generar-informe.py --paginas <carpeta>   # además, cada página 
 | Endpoints (todos integrados) | `endpoints` |
 | Tabla de verificación de la guía (sección 7) | `verificacion` (`si`, `no`, `parcial` o `equipo`) |
 
-**Ya hecho (no repetir):** las correcciones de `fix/revision-final` están integradas en `feat/entrega-final`; las pruebas se volvieron a correr y sus salidas están en `evidencias/`; el APK de prueba se compiló y se probó en un emulador Android 16 (tres rondas) y sus capturas están en `capturas/android/`. Lo que sigue es lo que solo el equipo puede hacer.
+**Ya hecho (no repetir):** las correcciones de `fix/revision-final` están integradas en `feat/entrega-final`; las pruebas se volvieron a correr y sus salidas están en `evidencias/`; el APK de prueba se compiló y se probó en un emulador Android 16 (cuatro rondas) y sus capturas están en `capturas/android/`. Lo que sigue es lo que solo el equipo puede hacer.
 
 ## 2. Datos del equipo
 
@@ -50,7 +50,7 @@ python scripts/generar-informe.py --paginas <carpeta>   # además, cada página 
 - [ ] Cargar `GOOGLE_SERVICES_JSON` y la clave FCM V1 en EAS.
 - [ ] Compilar el APK con `--profile preview` contra el backend publicado → `enlaces.apk`, `estado.apk`, `versiones.versionCode`.
 - [ ] Compilar también el perfil `demo` con EAS (plan B con un backend local) e instalarlo antes de la presentación. Un APK local equivalente ya se probó en el emulador.
-- [ ] Recorrer la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y anotar el resultado → `estado.pruebaCelular`. La columna "Obtenido" ya tiene los resultados del emulador: agregar los del celular. Prestar atención a lo que en el emulador solo se simuló (GPS, sacudidas, cámara) y a lo probado solo en Jest (lista que se actualiza al llegar una push; Avisos con el permiso ya concedido).
+- [ ] Recorrer la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y anotar el resultado → `estado.pruebaCelular`. La columna "Obtenido" ya tiene los resultados del emulador: agregar los del celular. Prestar atención a lo que en el emulador solo se simuló (GPS, sacudidas, cámara) y a lo probado solo en Jest (Avisos muestra el token push registrado al entrar).
 - [ ] Capturas en el celular, en `capturas/celular/` → `evidencias.capturasCelular`. Revisar que no muestren claves, tokens completos ni datos personales reales.
 - [ ] Confirmar que los permisos del APK de EAS son los mismos que se leyeron del APK de prueba (`FICHA_TIENDA.md`, sección 4).
 - [ ] Demostrar la recepción de una push en celulares físicos (bono) → `estado.push`. En el emulador ya funcionó de punta a punta.

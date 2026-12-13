@@ -42,16 +42,16 @@
   "estado": {
     "backendPublicado": "No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.",
     "apk": "Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.",
-    "pruebaCelular": "Emulador sí: tres rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.",
-    "push": "Demostrada de punta a punta en el emulador: Laravel, Expo, Firebase y aviso con la app en primer plano, en segundo plano y cerrada. Falta en un celular físico.",
+    "pruebaCelular": "Emulador sí: cuatro rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.",
+    "push": "Demostrada de punta a punta en el emulador: Laravel, Expo, Firebase y aviso con la app en primer plano, en segundo plano y cerrada, al administrador y al cliente. Falta en un celular físico.",
     "correcciones": "integradas en la rama feat/entrega-final",
-    "cierrePendiente": "probado en Jest; la prueba en el emulador está en curso",
+    "cierrePendiente": "probado en Jest y en el emulador (ronda 4): el token se revoca en el servidor unos segundos después de volver la red, al reabrir la app o al entrar con otra cuenta",
     "emulador": "emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)",
     "apkPrueba": "APK universal de 106.002.427 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 6 min 7 s desde el commit 4611a95"
   },
   "cifras": {
     "fechaCorridas": "13 de diciembre de 2026",
-    "pruebasApp": 388,
+    "pruebasApp": 389,
     "suitesApp": 27,
     "pruebasBackend": 576,
     "comprobacionesBackend": 3373,
@@ -60,9 +60,9 @@
     "newmanComprobaciones": 91,
     "newmanFallas": 0,
     "capturas": 37,
-    "incidencias": 51,
-    "capturasAndroid": 28,
-    "capturasEmulador": 77
+    "incidencias": 52,
+    "capturasAndroid": 31,
+    "capturasEmulador": 80
   },
   "versiones": {
     "app": "1.0.0",

@@ -30,7 +30,7 @@ Errores reales encontrados durante el desarrollo, con su causa, la corrección y
 
 ## 2. Fallos que solo aparecieron en Android
 
-Encontrados en el emulador Android 16 con el APK de prueba (rondas 1 a 3, ver [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md)). Ninguno se veía en Jest ni en el navegador: son la razón por la que la prueba en Android era imprescindible. Las capturas de antes y después están en [`capturas/android/incidencias/`](capturas/android/incidencias/) y [`capturas/android/`](capturas/android/).
+Encontrados en el emulador Android 16 con el APK de prueba (rondas 1 a 4, ver [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md)). Ninguno se veía en Jest ni en el navegador: son la razón por la que la prueba en Android era imprescindible. Las capturas de antes y después están en [`capturas/android/incidencias/`](capturas/android/incidencias/) y [`capturas/android/`](capturas/android/).
 
 | N.º | Problema | Causa | Corrección | Commit | Verificación |
 |---|---|---|---|---|---|
@@ -44,9 +44,10 @@ Encontrados en el emulador Android 16 con el APK de prueba (rondas 1 a 3, ver [P
 | AN8 | El botón "Pasar a En preparación" se cortaba ("Pasar a En prepara…") | Texto largo para el ancho del botón | Rótulos cortos: Preparar, Marcar lista | `825308a` | Emulador (captura 13) |
 | AN9 | Mientras se enviaba un pedido, Solicitud mostraba "Tu solicitud está vacía" con el botón girando | El carrito se vaciaba antes de terminar el envío | Se vacía al terminar | `61b57af` | Emulador |
 | AN10 | El APK declaraba permisos que la app no usa: `SYSTEM_ALERT_WINDOW`, `ACTIVITY_RECOGNITION`, `USE_BIOMETRIC`, `USE_FINGERPRINT` | Plantilla de Expo y librerías | `blockedPermissions` en `app.json` | `15bc2f6` | `aapt2 dump permissions` sobre el APK; el conteo por sacudidas sigue funcionando |
-| AN11 | Con Solicitudes abierta, una push no actualizaba la lista: había que cambiar de pestaña | Solo se releía al volver a la pestaña o a la app | La lista se relee al llegar un aviso | `7be718e` | **Solo Jest**: no se repitió en el emulador |
-| AN12 | Avisos decía "Todavía no se pidieron permisos" aunque el permiso ya se había concedido al entrar | El estado inicial de la pantalla no consultaba el permiso | Se consulta al abrir la pantalla | `d6fbd72` | **Solo Jest**: no se repitió en el emulador |
-| AN13 | Salir sin red cierra la sesión en el celular, pero el token sigue válido en el servidor | `POST /auth/logout` no llega y no se reintenta | La revocación queda pendiente en SecureStore y se reenvía con ese token al volver la red, al abrir la app y al entrar; 204 o 401 la resuelven; se descarta a los 7 días | `52054be`, `8d76ac8`, `52cbe97` | Jest; emulador: <!--d:estado.cierrePendiente-->probado en Jest; la prueba en el emulador está en curso<!--/d--> |
+| AN11 | Con Solicitudes abierta, una push no actualizaba la lista: había que cambiar de pestaña | Solo se releía al volver a la pestaña o a la app | La lista se relee al llegar un aviso | `7be718e` | Emulador, ronda 4: aparece sola en ~1 s, para el administrador y para el cliente (capturas 30 y 31) |
+| AN12 | Avisos decía "Todavía no se pidieron permisos" aunque el permiso ya se había concedido al entrar | El estado inicial de la pantalla no consultaba el permiso | Se consulta al abrir la pantalla | `d6fbd72` | Emulador, ronda 4 (captura 29) |
+| AN13 | Salir sin red cierra la sesión en el celular, pero el token sigue válido en el servidor | `POST /auth/logout` no llega y no se reintenta | La revocación queda pendiente en SecureStore y se reenvía con ese token al volver la red, al abrir la app y al entrar; 204 o 401 la resuelven; se descarta a los 7 días | `52054be`, `8d76ac8`, `52cbe97` | Jest y emulador, ronda 4 + consulta a la base: se revoca ~1 s después de volver la red, ~2 s después de reabrir la app, y al entrar con otra cuenta (la sesión nueva sigue) |
+| AN14 | Avisos decía "Aún no disponible" en el token push aunque ya se había registrado al entrar | La pantalla solo mostraba el token obtenido con su propio botón | Muestra, oculto, el token registrado al entrar | `d097b41` | **Solo Jest**: no se repitió en el emulador |
 
 Además, tocar el **grupo** de avisos de Android solo abre la app (comportamiento del sistema); tocar un aviso individual abre su pantalla.
 

@@ -10,12 +10,12 @@ App móvil híbrida para una tienda de barrio. El cliente arma un pedido desde s
 |---|---|
 | Backend publicado | <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.<!--/d--> |
 | APK | <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d--> |
-| Pruebas en celular | <!--d:estado.pruebaCelular-->Emulador sí: tres rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.<!--/d--> |
-| Pruebas automáticas | App: <!--d:cifras.pruebasApp-->388<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. |
+| Pruebas en celular | <!--d:estado.pruebaCelular-->Emulador sí: cuatro rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.<!--/d--> |
+| Pruebas automáticas | App: <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. |
 
 ## Capturas
 
-Tomadas con el APK en un emulador Android 16 (API 36) contra el backend Laravel y PostgreSQL locales, con datos ficticios de demostración. Las <!--d:cifras.capturasAndroid-->28<!--/d--> elegidas están en [`docs/entrega/capturas/android/`](docs/entrega/capturas/android/); las de los fallos corregidos, en [`incidencias/`](docs/entrega/capturas/android/incidencias/). Las de la versión web siguen en [`docs/entrega/capturas/`](docs/entrega/capturas/) para lo que no tiene equivalente en Android. Las capturas en un celular físico están pendientes.
+Tomadas con el APK en un emulador Android 16 (API 36) contra el backend Laravel y PostgreSQL locales, con datos ficticios de demostración. Las <!--d:cifras.capturasAndroid-->31<!--/d--> elegidas están en [`docs/entrega/capturas/android/`](docs/entrega/capturas/android/); las de los fallos corregidos, en [`incidencias/`](docs/entrega/capturas/android/incidencias/). Las de la versión web siguen en [`docs/entrega/capturas/`](docs/entrega/capturas/) para lo que no tiene equivalente en Android. Las capturas en un celular físico están pendientes.
 
 | Catálogo | Sin conexión | Escáner | Push |
 |---|---|---|---|
@@ -91,7 +91,7 @@ npm test          # Jest + React Native Testing Library
 npm run lint      # ESLint con la configuración de Expo
 ```
 
-`npm test` ejecuta <!--d:cifras.pruebasApp-->388<!--/d--> pruebas en <!--d:cifras.suitesApp-->27<!--/d--> archivos.
+`npm test` ejecuta <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en <!--d:cifras.suitesApp-->27<!--/d--> archivos.
 
 En el backend: `php artisan test` (<!--d:cifras.pruebasBackend-->576<!--/d--> pruebas contra PostgreSQL real) y la colección de Postman con Newman (<!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones). Plan, resultados y salidas: [`docs/entrega/PLAN_DE_PRUEBAS.md`](docs/entrega/PLAN_DE_PRUEBAS.md).
 

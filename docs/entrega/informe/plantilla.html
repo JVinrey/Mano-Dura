@@ -304,12 +304,16 @@
   <tr><td>Acelerómetro</td><td>Contar el stock sacudiendo el celular: una unidad por sacudida mayor a 1,8 g</td><td>En Android no necesita permiso; aviso si no hay sensor</td></tr>
   <tr><td>Notificaciones</td><td>Pedido nuevo (tienda), pedido listo y comprobante revisado (cliente)</td><td>Se pide al iniciar sesión; nunca bloquea la entrada</td></tr>
 </table>
-<p>Las cuatro capacidades se probaron en el emulador con el APK: la cámara leyó un código real dentro de la escena virtual; el GPS y las sacudidas se simularon con las herramientas del emulador (3 sacudidas = 3 unidades, y el stock pasó de 10 a 3 en PostgreSQL). Las notificaciones push llegaron de punta a punta: Laravel, Expo, Firebase y el emulador, con la app abierta, en segundo plano y cerrada.</p>
+<p>Las cuatro capacidades se probaron en el emulador con el APK: la cámara leyó un código real dentro de la escena virtual; el GPS y las sacudidas se simularon con las herramientas del emulador (3 sacudidas = 3 unidades, y el stock pasó de 10 a 3 en PostgreSQL). Las notificaciones push llegaron de punta a punta: Laravel, Expo, Firebase y el emulador, con la app abierta, en segundo plano y cerrada, al administrador y al cliente.</p>
 <figure class="grupo"><div class="capturas">
   <figure><img src="../capturas/android/21-contar.png" alt=""><div class="pie">a) Contar con el acelerómetro</div></figure>
   <figure><img src="../capturas/android/22-sensores.png" alt=""><div class="pie">b) GPS y ejes del acelerómetro</div></figure>
   <figure><img src="../capturas/android/24-push-segundo-plano.png" alt=""><div class="pie">c) Push "Nuevo pedido" con la app en segundo plano</div></figure>
 </div><figcaption>Sensores y avisos push en el emulador Android; falta el celular físico</figcaption></figure>
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/30-admin-lista-se-actualiza-sola.png" alt=""><div class="pie">a) Administrador: llega "Nuevo pedido" y la solicitud #11 aparece sola</div></figure>
+  <figure><img src="../capturas/android/31-cliente-lista-se-actualiza-sola.png" alt=""><div class="pie">b) Cliente: llega "Tu pedido está listo" y el estado cambia solo</div></figure>
+</div><figcaption>Push con la lista abierta: el cambio aparece en ~1 s, sin tocar nada</figcaption></figure>
 <h3>Medidas de seguridad</h3>
 <ul>
   <li><strong>Autenticación y roles:</strong> Sanctum en toda ruta privada; middleware <code>rol:admin</code> y <code>rol:cliente</code>. Un cliente que pide datos de otro recibe 404. El administrador no recibe el código de retiro.</li>
@@ -330,7 +334,7 @@
   <tr><td>Backend: PHPUnit con PostgreSQL real</td><td>{{cifras.pruebasBackend}} pruebas y {{cifras.comprobacionesBackend}} comprobaciones, 0 fallas</td></tr>
   <tr><td>API: Newman</td><td>{{cifras.newmanPeticiones}} peticiones y {{cifras.newmanComprobaciones}} comprobaciones, {{cifras.newmanFallas}} fallas</td></tr>
   <tr><td>Concurrencia con 5 servidores</td><td>Última unidad: un 201 y cuatro 409, stock final 0. Misma clave cinco veces: un 201, cuatro 200, una sola reserva</td></tr>
-  <tr><td>Emulador Android 16 (API 36)</td><td>Tres rondas con el APK de prueba; {{cifras.capturasEmulador}} capturas; logcat sin cierres ni ANR de la app; trece hallazgos que solo aparecieron en Android</td></tr>
+  <tr><td>Emulador Android 16 (API 36)</td><td>Cuatro rondas con el APK de prueba; {{cifras.capturasEmulador}} capturas; logcat sin cierres ni ANR de la app; catorce hallazgos que solo aparecieron en Android</td></tr>
   <tr><td>Recorrido en el navegador</td><td>{{cifras.capturas}} capturas sin errores de la página (antes de las correcciones de Android)</td></tr>
   <tr><td>Celular físico</td><td><span class="completar">Sin hacer: falta el APK de EAS contra el backend publicado</span></td></tr>
 </table>
@@ -347,7 +351,7 @@
   <tr><td>N1, N4</td><td>Escáner y Open Food Facts</td><td>EAN-13 leído con la cámara abre su producto; "Nutella 400 g" sugerido con foto</td><td>Emulador, servicio real</td></tr>
   <tr><td>N6, N8</td><td>GPS y acelerómetro</td><td>−0.1807, −78.4678 (simulado); 3 sacudidas = 3 unidades</td><td>Emulador (simulado)</td></tr>
   <tr><td>N10</td><td>Push real</td><td>Llega con la app abierta, en segundo plano y cerrada; el toque abre Solicitudes</td><td>Emulador</td></tr>
-  <tr><td>N11–N12</td><td>Lista que se relee al llegar una push; Avisos con el permiso concedido</td><td>Correcto</td><td>Solo Jest</td></tr>
+  <tr><td>N11–N13</td><td>Lista que se relee al llegar una push (administrador y cliente); Avisos con el permiso concedido</td><td>Correcto: el cambio aparece solo en ~1 s</td><td>Emulador</td></tr>
   <tr><td>O1–O4</td><td>Pedir sin red, cerrar la app y reconectar</td><td>"Por enviar"; cola conservada; una sola reserva al volver la red</td><td>Emulador + base</td></tr>
   <tr><td>O5</td><td>Respuesta perdida</td><td>Una reserva aunque se envíe tres veces</td><td>Navegador con proxy, PHPUnit</td></tr>
   <tr><td>S7</td><td>Salir sin red</td><td>Antes del arreglo, el token seguía válido en el servidor. Con el arreglo, la revocación se envía al volver la red: {{estado.cierrePendiente}}</td><td>Jest; emulador + base</td></tr>
@@ -378,7 +382,7 @@
   <figure><img src="../capturas/android/incidencias/escaner-antes.png" alt=""><div class="pie">c) Escáner tras el teclado: antes</div></figure>
   <figure><img src="../capturas/android/incidencias/escaner-despues.png" alt=""><div class="pie">d) Escáner: después</div></figure>
 </div><figcaption>Antes y después en el emulador: teclado del login y cámara del escáner</figcaption></figure>
-<p class="nota">Además, dos mejoras posteriores a la última ronda están probadas solo en Jest: la lista se relee al llegar una push con la app abierta (<code>7be718e</code>) y Avisos muestra el permiso ya concedido (<code>d6fbd72</code>). Y el cierre de sesión sin red, que ahora queda pendiente y se completa al volver la red: {{estado.cierrePendiente}}.</p>
+<p class="nota">La ronda 4 verificó en el emulador la lista que se relee al llegar una push (<code>7be718e</code>), Avisos con el permiso ya concedido (<code>d6fbd72</code>) y el cierre de sesión sin red, que ahora queda pendiente y se completa al volver la red: {{estado.cierrePendiente}}. Solo su último hallazgo, Avisos sin el token ya registrado (<code>d097b41</code>), está probado únicamente en Jest.</p>
 <h3>Otros errores encontrados y corregidos</h3>
 <table class="datos">
   <thead><tr><th style="width:30%">Problema</th><th>Causa y corrección</th><th style="width:15%">Commit</th></tr></thead>

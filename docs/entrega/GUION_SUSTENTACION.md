@@ -9,7 +9,7 @@ Preparación, demostración paso a paso, plan B y preguntas probables. La demost
 - [ ] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.<!--/d-->
 - [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d-->
 - [ ] APK instalado en **dos celulares**: uno con la cuenta del administrador y otro con una cuenta de cliente (para mostrar las push).
-- [ ] Dejar listo el **respaldo en el emulador** (sección 3): el APK del perfil `demo` instalado en un emulador Android 16 de la PC, con el backend local sembrado. Ya se probó así en tres rondas.
+- [ ] Dejar listo el **respaldo en el emulador** (sección 3): el APK del perfil `demo` instalado en un emulador Android 16 de la PC, con el backend local sembrado. Ya se probó así en cuatro rondas.
 - [ ] Recorrer completa la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y guardar las capturas.
 - [ ] Repartir las partes entre los integrantes (sección 5) y ensayar una vez con reloj.
 
@@ -58,7 +58,7 @@ php artisan db:seed --class=DemoSeeder --force
 | 12 | [COMPLETAR] | Cliente: activar el modo avión. Banda "Sin conexión", armar un pedido: queda "Por enviar". Quitar el modo avión: se envía solo | "Se guarda en SQLite con una clave única; aunque se repita el envío, el servidor no lo duplica" | G7 |
 | 13 | | Mostrar en el navegador la dirección de un endpoint protegido sin token: 401 en JSON | "Rutas protegidas con Sanctum y por rol" | G5, G8 |
 | 14 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->38<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
-| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->388<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->576<!--/d--> en el backend" | G9 |
+| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->389<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->576<!--/d--> en el backend" | G9 |
 | 16 | | Repositorio, README, informe PDF y ficha de la tienda | "Publicación simulada con permisos justificados y política de privacidad" | G10 |
 
 ## 3. Plan B
@@ -66,7 +66,7 @@ php artisan db:seed --class=DemoSeeder --force
 | Si falla | Hacer | Qué se pierde |
 |---|---|---|
 | Render no responde | Esperar un minuto tras abrir `/salud`. Si sigue caído: backend en la PC (ver abajo), en la misma red Wi-Fi, con el APK del perfil `demo` (acepta `http://`) ya instalado | Nada, si se preparó antes |
-| El APK no abre o no hay celular | **Emulador Android en la PC** con el APK del perfil `demo` y el backend local: es el entorno donde se hicieron las tres rondas de prueba. Proyectar la pantalla del emulador | El acelerómetro y el GPS se simulan; la cámara muestra una escena virtual |
+| El APK no abre o no hay celular | **Emulador Android en la PC** con el APK del perfil `demo` y el backend local: es el entorno donde se hicieron las cuatro rondas de prueba. Proyectar la pantalla del emulador | El acelerómetro y el GPS se simulan; la cámara muestra una escena virtual |
 | Tampoco hay emulador | Versión web en la PC contra el backend (`npx expo start --web`) y las capturas de Android del informe | Cámara, acelerómetro, push y criterio 9 |
 | Open Food Facts tarda o no tiene el producto | Mostrar que la app lo explica y completar el alta a mano. Tener la captura 20 de Android como respaldo | Solo la sugerencia |
 | La cámara no lee el código | Escribir el código en el campo "O escribe el código" | Nada: es el camino previsto |
@@ -111,7 +111,7 @@ La navegación es pequeña (cuatro o cinco pestañas por rol) y necesitaba un hi
 En SecureStore (cifrado por el sistema), nunca en SQLite ni en `localStorage`. `api.js` lo envía como `Authorization: Bearer …`. Un 401 cierra la sesión y vuelve al login; si es la respuesta tardía de otra cuenta, se ignora (`api.js`, `pedir`).
 
 **¿Qué pasa al cerrar sesión?**
-La app llama a `POST /auth/logout`, que borra el token en el servidor y da de baja el celular para los avisos; después borra el token, la copia local y el perfil de esa cuenta. Se comprobó en la base desde el emulador. Si se sale sin red, la app sale igual y deja la revocación pendiente: la reenvía con ese token al volver la red, al abrirse o al entrar otra vez, hasta que el servidor responda 204 o 401 (como mucho 7 días, cuando el token vence). Estado: <!--d:estado.cierrePendiente-->probado en Jest; la prueba en el emulador está en curso<!--/d-->.
+La app llama a `POST /auth/logout`, que borra el token en el servidor y da de baja el celular para los avisos; después borra el token, la copia local y el perfil de esa cuenta. Se comprobó en la base desde el emulador. Si se sale sin red, la app sale igual y deja la revocación pendiente: la reenvía con ese token al volver la red, al abrirse o al entrar otra vez, hasta que el servidor responda 204 o 401 (como mucho 7 días, cuando el token vence). Estado: <!--d:estado.cierrePendiente-->probado en Jest y en el emulador (ronda 4): el token se revoca en el servidor unos segundos después de volver la red, al reabrir la app o al entrar con otra cuenta<!--/d-->.
 
 **¿Por qué el login con un correo inexistente tarda lo mismo?**
 Para no revelar qué correos tienen cuenta: con un correo inexistente igual se calcula un hash (`AuthServicio`). Una prueba cuenta las operaciones bcrypt.
@@ -197,10 +197,10 @@ Porque la app usa módulos nativos que Expo Go no trae y, desde el SDK 53, Expo 
 ### Pruebas
 
 **¿Cómo probaron?**
-App: <!--d:cifras.pruebasApp-->388<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
+App: <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
 
 **¿Qué fallos aparecieron solo en Android?**
-Trece hallazgos que ni Jest ni el navegador mostraban ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2). El más grave: el administrador no veía ninguna captura de comprobante porque `Image` de React Native 0.86 en Android ignora los encabezados si la fuente no es una lista; la imagen se pedía sin token y el servidor respondía 404. Otro: el GPS fallaba si se rechazaba la precisión de Google. Por eso la prueba en un dispositivo es imprescindible.
+Catorce hallazgos que ni Jest ni el navegador mostraban ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2). El más grave: el administrador no veía ninguna captura de comprobante porque `Image` de React Native 0.86 en Android ignora los encabezados si la fuente no es una lista; la imagen se pedía sin token y el servidor respondía 404. Otro: el GPS fallaba si se rechazaba la precisión de Google. Por eso la prueba en un dispositivo es imprescindible.
 
 **¿Probaron en un celular?**
 En un emulador Android 16 con el APK, no en un celular físico: falta. Lo que el emulador simula (GPS, sacudidas, escena de la cámara) se dice así en el plan de pruebas.

@@ -15,7 +15,7 @@ Qué se probó, cómo y con qué resultado. Las cifras salen de [`datos.json`](d
 
 **Lo que el emulador no reemplaza:** la cámara muestra una escena virtual (pero el escáner leyó un código real dentro de ella), el GPS y las sacudidas se simularon con las herramientas del emulador, y la red se cortó apagando Wi-Fi y datos. Rendimiento, batería y la recepción de push en un celular real quedan pendientes.
 
-**Después de la ronda 3** se integraron dos commits: la lista se relee sola al llegar una push con la app abierta (`7be718e`) y Avisos muestra el permiso ya concedido (`d6fbd72`). Están probados en Jest, **no en el emulador**.
+**Ronda 4** (APK de `d45061e`): se verificaron en el emulador los commits integrados después de la ronda 3 (la lista se relee sola al llegar una push con la app abierta, `7be718e`; Avisos muestra el permiso ya concedido, `d6fbd72`) y el cierre de sesión sin red pendiente; además, la primera push al cliente, aprobar y rechazar comprobantes (uno en PDF) y una prueba de humo, con logcat sin `FATAL EXCEPTION` ni ANR. Su único hallazgo, que Avisos decía "Aún no disponible" con el token push ya registrado, se corrigió después (`d097b41`) y está probado en Jest, **no en el emulador**.
 
 ## 2. Resumen de resultados
 
@@ -23,12 +23,12 @@ Corridas del <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d--> sobre
 
 | Conjunto | Resultado | Evidencia |
 |---|---|---|
-| App, `npm test` | <!--d:cifras.pruebasApp-->388<!--/d--> pruebas en <!--d:cifras.suitesApp-->27<!--/d--> archivos, todas correctas | [`jest-2026-12-13.txt`](evidencias/jest-2026-12-13.txt) |
+| App, `npm test` | <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en <!--d:cifras.suitesApp-->27<!--/d--> archivos, todas correctas | [`jest-2026-12-13.txt`](evidencias/jest-2026-12-13.txt) |
 | App, `npm run lint` | Sin errores | Ídem |
 | Backend, `php artisan test` | <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas y <!--d:cifras.comprobacionesBackend-->3373<!--/d--> comprobaciones en <!--d:cifras.archivosPruebaBackend-->20<!--/d--> archivos, 0 fallas | [`phpunit-2026-12-13.txt`](evidencias/phpunit-2026-12-13.txt) |
 | Postman con Newman | <!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas (38 endpoints) | [`newman-2026-12-13.txt`](evidencias/newman-2026-12-13.txt) |
 | Concurrencia con 5 servidores | Los dos casos correctos | [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12-13.txt) |
-| Emulador Android | Tres rondas; <!--d:cifras.capturasEmulador-->77<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Trece hallazgos que solo aparecieron en Android: diez corregidos y verificados en el emulador; dos corregidos y probados solo en Jest, y uno (salir sin red) corregido y probado en Jest, con la prueba en el emulador <!--d:estado.cierrePendiente-->probado en Jest; la prueba en el emulador está en curso<!--/d--> ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->28<!--/d--> elegidas) |
+| Emulador Android | Cuatro rondas; <!--d:cifras.capturasEmulador-->80<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Catorce hallazgos que solo aparecieron en Android: trece corregidos y verificados en el emulador y uno corregido y probado solo en Jest ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->31<!--/d--> elegidas) |
 | Recorrido en el navegador | <!--d:cifras.capturas-->37<!--/d--> capturas sin errores de la página (antes de las correcciones de Android) | [`capturas/`](capturas/) |
 | Celular físico | **Sin hacer** | [Lista de la sección 8](#8-lista-de-comprobación-en-el-celular) |
 
@@ -83,7 +83,7 @@ Todas usan PostgreSQL real en una base aparte que se vacía en cada corrida. Des
 | S4 | Registro correcto | Datos válidos, Crear cuenta | Entra como cliente sin solicitudes | Correcto: cuenta ficticia creada y catálogo abierto (capturas 03 y 04) | Emulador |
 | S5 | Sesión guardada | Cerrar la app a la fuerza y abrirla | Entra sin pedir la clave | Correcto tras 5 cierres forzados (SecureStore) | Emulador, Automática |
 | S6 | Cerrar sesión | Salir | Vuelve al login; el token se borra del celular y del servidor | Correcto: el token desaparece de `personal_access_tokens`; el administrador queda con 0 tokens de sesión y 0 `push_tokens` | Emulador + consulta a la base |
-| S7 | Cerrar sesión sin red | Salir con Wi-Fi y datos apagados; después volver a encender la red | Sale en el celular; la revocación queda pendiente y se envía con el token viejo al volver la red | Antes del arreglo, el token **seguía válido en el servidor** (AN13). Con el arreglo: <!--d:estado.cierrePendiente-->probado en Jest; la prueba en el emulador está en curso<!--/d--> | Jest; emulador + consulta a la base |
+| S7 | Cerrar sesión sin red | Salir con Wi-Fi y datos apagados; después volver a encender la red | Sale en el celular; la revocación queda pendiente y se envía con el token viejo al volver la red | Antes del arreglo, el token **seguía válido en el servidor** (AN13). Con el arreglo: <!--d:estado.cierrePendiente-->probado en Jest y en el emulador (ronda 4): el token se revoca en el servidor unos segundos después de volver la red, al reabrir la app o al entrar con otra cuenta<!--/d--> | Jest; emulador + consulta a la base |
 | S8 | Salir con perfil guardado | Salir con datos en Cuenta | Avisa y borra el perfil local | Correcto: pregunta, borra el perfil y revoca el token | Emulador |
 | S9 | Rol sin permiso | Un cliente intenta crear un producto | 403 `PROHIBIDO` | Correcto | Automática (Newman, PHPUnit) |
 
@@ -129,8 +129,9 @@ Todas usan PostgreSQL real en una base aparte que se vacía en cada corrida. Des
 | N8 | Acelerómetro | Contar sacudiendo y Actualizar stock | Una unidad por sacudida | Correcto: 3 sacudidas simuladas = 3; el producto pasa de 10 a 3 en PostgreSQL, sin el permiso `ACTIVITY_RECOGNITION` (captura 21) | Emulador (sensor virtual) |
 | N9 | Notificación local | Avisos > Probar; enviar una solicitud | Aparece con banner | Correcto, en el canal `default` de la app (captura 07) | Emulador |
 | N10 | Push real | Un cliente pide; el administrador recibe "Nuevo pedido" | Llega con la app abierta, en segundo plano y cerrada; tocarla abre Solicitudes | Correcto en los tres casos, canal `default`, con banner (capturas 24 y 25) | Emulador (Laravel → Expo → Firebase) |
-| N11 | Push con la lista abierta | Llega un aviso con Solicitudes abierta | La lista se relee sola | Correcto en Jest (`7be718e`); **no probado en el emulador** | Automática |
-| N12 | Avisos con el permiso ya concedido | Abrir Avisos después de entrar | Muestra el permiso concedido | Correcto en Jest (`d6fbd72`); **no probado en el emulador** | Automática |
+| N11 | Push con la lista abierta | Llega un aviso con Solicitudes abierta | La lista se relee sola | Correcto: el pedido nuevo aparece solo en ~1 s (`7be718e`, ronda 4, captura 30) | Emulador + Jest |
+| N12 | Avisos con el permiso ya concedido | Abrir Avisos después de entrar | Muestra el permiso concedido | Correcto: "Activo · Los avisos están permitidos en este celular" (`d6fbd72`, ronda 4, captura 29). Mostrar el token ya registrado (`d097b41`): solo Jest | Emulador + Jest |
+| N13 | Push al cliente | El administrador marca lista una solicitud con Mis solicitudes abierta | Llega "Tu pedido está listo" y el estado cambia solo | Correcto en ~1 s, canal `default` (ronda 4, captura 31) | Emulador (Laravel → Expo → Firebase) |
 
 ### Sin conexión y errores
 
@@ -233,8 +234,8 @@ Con el APK de EAS instalado y el backend publicado y sembrado. Marcar y guardar 
 - [ ] Registrar ubicación con GPS real y Ver en mapa (emulador: posición simulada).
 - [ ] Contar sacudiendo el celular de verdad (emulador: sacudidas simuladas).
 - [ ] Cliente: subir comprobante; el administrador lo ve y lo aprueba (emulador: sí).
-- [ ] Push con dos celulares: "Nuevo pedido" al administrador y "Tu pedido está listo" al cliente (emulador: "Nuevo pedido" en un solo emulador).
-- [ ] Con Solicitudes abierta, la lista se actualiza al llegar una push (solo Jest).
+- [ ] Push con dos celulares: "Nuevo pedido" al administrador y "Tu pedido está listo" al cliente (emulador: los dos avisos, de a una cuenta por vez en un solo emulador).
+- [ ] Con Solicitudes abierta, la lista se actualiza al llegar una push (emulador: sí).
 - [ ] Dos cuentas en el mismo celular: la segunda no ve los datos de la primera (solo Jest).
 - [ ] Permisos finales del APK de EAS iguales a los de [`FICHA_TIENDA.md`](FICHA_TIENDA.md), sección 4.
 - [ ] Anotar resultados y fallos en [`INCIDENCIAS.md`](INCIDENCIAS.md) y en [`PENDIENTES_EQUIPO.md`](PENDIENTES_EQUIPO.md).

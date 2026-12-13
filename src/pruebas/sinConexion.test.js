@@ -243,6 +243,21 @@ describe('copia local', () => {
 });
 
 describe('solicitudes sin conexión', () => {
+  it('al enviar vacía el carrito y abre Mis solicitudes sin esperar la relectura', async () => {
+    await abrirApp();
+    await pestana('Catálogo');
+    await tocar('Agregar Arroz a la solicitud');
+    await pestana('Solicitud, 1');
+    tienda.listarSolicitudes.mockImplementation(() => new Promise(() => {})); // la relectura no termina
+    await tocarSinEsperar('Enviar solicitud');
+    await asentar();
+
+    expect(servidor.reservas.size).toBe(1);
+    expect(screen.getByRole('header', { name: 'Mis solicitudes' })).toBeOnTheScreen();
+    expect(screen.queryByText('Tu solicitud está vacía')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Solicitud' })).toBeOnTheScreen();
+  });
+
   it('queda por enviar y se envía una sola vez al reconectar', async () => {
     await abrirApp();
     await cortar();

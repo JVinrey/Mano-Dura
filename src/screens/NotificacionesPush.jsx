@@ -7,6 +7,7 @@
  *
  * Flujo: 1) crear canal y pedir permiso  2) obtener token  3) probar avisos.
  */
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -25,6 +26,9 @@ const ESTADOS = {
   ok: { texto: 'Activo', tono: 'exito' },
   error: { texto: 'Error', tono: 'peligro' },
 };
+
+// app.config.js anota si este build se compiló con google-services.json (Firebase)
+const SIN_FIREBASE = Constants.expoConfig?.extra?.pushConfigurado === false;
 
 // onTokenObtenido: NavegadorAdmin registra el token en el servidor para recibir sus avisos
 export default function NotificacionesPush({ onTokenObtenido }) {
@@ -100,6 +104,15 @@ export default function NotificacionesPush({ onTokenObtenido }) {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Encabezado titulo="Avisos" subtitulo="Notificaciones locales y push" />
+
+      {SIN_FIREBASE ? (
+        <Tarjeta plana style={styles.tarjeta}>
+          <Text style={[styles.mensaje, styles.error]} accessibilityLiveRegion="polite">
+            Esta versión de la app se compiló sin Firebase: los avisos push del servidor no van a llegar. Las
+            notificaciones locales sí funcionan.
+          </Text>
+        </Tarjeta>
+      ) : null}
 
       {/* ---------- Estado del registro ---------- */}
       <Tarjeta style={styles.tarjeta}>

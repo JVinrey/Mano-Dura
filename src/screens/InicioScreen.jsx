@@ -148,16 +148,17 @@ const styles = StyleSheet.create({
   },
   contenidoDato: {
     flex: 1,
-    paddingHorizontal: ESPACIO.sm,
+    paddingHorizontal: ESPACIO.xs,
     gap: ESPACIO.xs,
   },
   separador: {
     width: LINEA,
     backgroundColor: COLORES.borde,
   },
+  // Sin mayúsculas: a 320 px "Entregadas" y "preparación" se cortaban a la mitad
   nombreDato: {
-    ...TIPO.caption,
-    fontSize: 10,
+    ...TIPO.detalle,
+    fontSize: 12,
   },
   valorDato: {
     ...TIPO.numeroGrande,

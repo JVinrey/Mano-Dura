@@ -9,7 +9,7 @@
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COLORES, ESPACIO, RADIO } from '../../theme';
+import { COLORES, ESPACIO, RADIO, ZONA_TACTIL } from '../../theme';
 
 export default function Aviso({ texto, onCerrar }) {
   if (!texto) return null;
@@ -23,7 +23,6 @@ export default function Aviso({ texto, onCerrar }) {
         onPress={onCerrar}
         accessibilityRole="button"
         accessibilityLabel="Cerrar mensaje"
-        hitSlop={8}
       >
         <Text style={styles.textoCerrar}>Cerrar</Text>
       </Pressable>
@@ -37,7 +36,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: ESPACIO.md,
     backgroundColor: COLORES.primario,
-    paddingVertical: ESPACIO.md,
+    paddingVertical: ESPACIO.xs,
     paddingLeft: ESPACIO.xl,
     paddingRight: ESPACIO.lg,
     borderRadius: RADIO.pill,
@@ -51,7 +50,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cerrar: {
-    minHeight: 32,
+    minHeight: ZONA_TACTIL,
+    minWidth: ZONA_TACTIL,
     justifyContent: 'center',
   },
   presionado: {

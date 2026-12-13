@@ -22,7 +22,7 @@
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
+import { CENTRADO, COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 import {
   formatearEfecto,
   reservasBloqueadas,
@@ -265,6 +265,7 @@ export default function DetalleCliente({
 
 const styles = StyleSheet.create({
   container: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.lg,
   },

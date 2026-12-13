@@ -29,7 +29,7 @@ import Miniatura from '../components/ui/Miniatura';
 import NotaConexion from '../components/ui/NotaConexion';
 import SelectorCantidad from '../components/ui/SelectorCantidad';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
+import { CENTRADO, COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 
 export default function CarritoScreen({
   productos,
@@ -194,6 +194,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   lista: {
+    ...CENTRADO,
     padding: ESPACIO.xl, // El padding va dentro de la lista para que el scroll llegue a los bordes
     paddingTop: ESPACIO.xxl,
   },

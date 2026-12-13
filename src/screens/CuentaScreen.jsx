@@ -11,7 +11,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import FormularioPerfil from '../components/FormularioPerfil';
 import Encabezado from '../components/ui/Encabezado';
-import { ESPACIO } from '../theme';
+import { CENTRADO, ESPACIO } from '../theme';
 
 export default function CuentaScreen({ usuarioId, nombreSesion }) {
   return (
@@ -24,6 +24,7 @@ export default function CuentaScreen({ usuarioId, nombreSesion }) {
 
 const styles = StyleSheet.create({
   contenido: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.xxl,
     paddingBottom: ESPACIO.xxl,

@@ -37,7 +37,7 @@ import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, TIPO, formatearPrecio } from '../theme';
+import { CENTRADO, COLORES, ESPACIO, TIPO, formatearPrecio } from '../theme';
 import { ESTADOS_PAGO, filtrarClientes, hayErrores, validarClienteMostrador } from '../utils/cuenta';
 
 const SIN_ERRORES = { nombre: '', telefono: '' };
@@ -254,6 +254,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   lista: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.xxl,
   },

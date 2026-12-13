@@ -27,7 +27,7 @@ import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import useFuncionEstable from '../estado/useFuncionEstable';
-import { ESPACIO } from '../theme';
+import { CENTRADO, ESPACIO } from '../theme';
 import { ESTADOS, ESTADOS_ACTIVOS } from '../utils/solicitudes';
 
 export default function SolicitudesAdminScreen({
@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   lista: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.xxl,
   },

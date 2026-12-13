@@ -9,7 +9,7 @@
  */
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { COLORES, ESPACIO, LINEA, RADIO } from '../../theme';
+import { COLORES, ESPACIO, LINEA, RADIO, ZONA_TACTIL } from '../../theme';
 
 export default function Chips({ opciones, seleccionada, onCambiar, etiqueta }) {
   return (
@@ -33,7 +33,6 @@ export default function Chips({ opciones, seleccionada, onCambiar, etiqueta }) {
             accessibilityRole="radio"
             accessibilityState={{ selected: activa }}
             accessibilityLabel={conCantidad ? `${opcion.texto}, ${opcion.cantidad}` : opcion.texto}
-            hitSlop={4}
           >
             <Text style={[styles.texto, activa && styles.textoActivo]} numberOfLines={1}>
               {opcion.texto}
@@ -58,7 +57,7 @@ const styles = StyleSheet.create({
     gap: ESPACIO.sm,
   },
   chip: {
-    minHeight: 38,
+    minHeight: ZONA_TACTIL,
     justifyContent: 'center',
     paddingHorizontal: ESPACIO.lg,
     borderRadius: RADIO.pill,

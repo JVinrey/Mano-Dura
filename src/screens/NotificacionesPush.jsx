@@ -17,7 +17,7 @@ import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import Tarjeta from '../components/ui/Tarjeta';
 import { ES_WEB, notificarLocal, ocultarToken, registrarParaPush } from '../services/notificaciones';
-import { COLORES, ESPACIO, TIPO } from '../theme';
+import { CENTRADO, COLORES, ESPACIO, TIPO } from '../theme';
 
 // Texto y color de la etiqueta según el estado del registro
 const ESTADOS = {
@@ -189,7 +189,7 @@ export default function NotificacionesPush({ onTokenObtenido }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: ESPACIO.xl, paddingTop: ESPACIO.xxl },
+  container: { ...CENTRADO, padding: ESPACIO.xl, paddingTop: ESPACIO.xxl },
   tarjeta: { padding: ESPACIO.xl },
   fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ESPACIO.sm },
   caption: { ...TIPO.caption },

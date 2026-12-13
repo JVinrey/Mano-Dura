@@ -12,7 +12,7 @@
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COLORES, RADIO } from '../../theme';
+import { COLORES, RADIO, ZONA_TACTIL } from '../../theme';
 
 export default function SelectorCantidad({
   valor,
@@ -34,7 +34,6 @@ export default function SelectorCantidad({
         style={({ pressed }) => [styles.boton, sinMenos && styles.inactivo, pressed && styles.presionado]}
         onPress={onMenos}
         disabled={sinMenos}
-        hitSlop={4} // 40 px visibles + 4 de margen = 48 px de área táctil
         accessibilityRole="button"
         accessibilityState={{ disabled: sinMenos }}
         accessibilityLabel={`Restar 1 unidad${sufijo}`}
@@ -51,7 +50,6 @@ export default function SelectorCantidad({
         style={({ pressed }) => [styles.boton, sinMas && styles.inactivo, pressed && styles.presionado]}
         onPress={onMas}
         disabled={sinMas}
-        hitSlop={4}
         accessibilityRole="button"
         accessibilityState={{ disabled: sinMas }}
         accessibilityLabel={`Sumar 1 unidad${sufijo}`}
@@ -70,8 +68,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIO.pill,
   },
   boton: {
-    width: 40,
-    height: 40,
+    width: ZONA_TACTIL,
+    height: ZONA_TACTIL,
     borderRadius: RADIO.pill,
     alignItems: 'center',
     justifyContent: 'center',

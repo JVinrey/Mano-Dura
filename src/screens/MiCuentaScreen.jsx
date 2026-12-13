@@ -30,7 +30,7 @@ import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
+import { CENTRADO, COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
 import {
   ESTADOS_PAGO,
   TEXTO_ESTADO_PAGO,
@@ -250,6 +250,7 @@ export default function MiCuentaScreen({
 
 const styles = StyleSheet.create({
   container: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.xxl,
   },

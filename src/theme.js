@@ -13,8 +13,8 @@ export const COLORES = {
   fondo: '#FAFAFA', // Fondo de todas las pantallas
   superficie: '#FFFFFF', // Tarjetas y barra inferior
   texto: '#0A0A0A', // Títulos, nombres y precios
-  textoSuave: '#737373', // Detalles y subtítulos (contraste AA sobre blanco)
-  textoTenue: '#A3A3A3', // Solo texto no esencial: placeholders
+  textoSuave: '#6B6B6B', // Detalles, subtítulos y placeholders (contraste AA también sobre relleno)
+  textoTenue: '#8A8A8A', // Solo bordes y adornos (3:1): no usar para texto
   borde: '#EBEBEB', // Líneas finas que separan
   relleno: '#F4F4F5', // Inputs, botones secundarios y miniaturas
   primario: '#0A0A0A', // Acción principal: botones negros
@@ -36,6 +36,14 @@ export const RADIO = { sm: 10, md: 14, lg: 20, pill: 999 };
 
 // Escala de espacios: usar siempre estos valores para mantener el mismo ritmo
 export const ESPACIO = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
+
+// En tablet y web el contenido no se estira de borde a borde: queda en una columna centrada.
+// CENTRADO se suma al contentContainerStyle de cada pantalla.
+export const ANCHO_MAXIMO = 680;
+export const CENTRADO = { width: '100%', maxWidth: ANCHO_MAXIMO, alignSelf: 'center' };
+
+// Lado mínimo de lo que se toca con el dedo
+export const ZONA_TACTIL = 44;
 
 // Escala tipográfica: cada estilo de texto de la app sale de acá
 export const TIPO = {

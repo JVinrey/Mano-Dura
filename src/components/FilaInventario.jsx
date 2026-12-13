@@ -6,7 +6,8 @@
  *
  * Props:
  * - producto
- * - onSumar / onRestar: función (producto). Deben ser siempre las mismas funciones.
+ * - mostrarCodigo: agrega el código de barras (solo al buscar por código)
+ * - onSumar / onRestar / onEditar: función (producto). Deben ser siempre las mismas funciones.
  */
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -19,19 +20,30 @@ import Miniatura from './ui/Miniatura';
 import SelectorCantidad from './ui/SelectorCantidad';
 import Tarjeta from './ui/Tarjeta';
 
-function FilaInventario({ producto, onSumar, onRestar }) {
+function FilaInventario({ producto, mostrarCodigo = false, onSumar, onRestar, onEditar }) {
   const estadoStock = describirStock(producto.stock);
   return (
     <Tarjeta>
       <View style={styles.filaProducto}>
-        <Miniatura imagen={producto.imagen} nombre={producto.nombre} tamano={48} />
-        <View style={styles.info}>
-          <Text style={styles.nombre} numberOfLines={2}>
-            {producto.nombre}
-          </Text>
-          <Text style={styles.detalle}>{formatearPrecio(producto.precio)}</Text>
-          {estadoStock.tono ? <Etiqueta texto={estadoStock.texto} tono={estadoStock.tono} /> : null}
-        </View>
+        {/* Tocar la foto o el nombre abre la edición */}
+        <Pressable
+          style={({ pressed }) => [styles.producto, pressed && styles.presionado]}
+          onPress={() => onEditar(producto)}
+          accessibilityRole="button"
+          accessibilityLabel={`Editar ${producto.nombre}, ${formatearPrecio(producto.precio)}`}
+        >
+          <Miniatura imagen={producto.imagen} nombre={producto.nombre} tamano={48} />
+          <View style={styles.info}>
+            <Text style={styles.nombre} numberOfLines={2}>
+              {producto.nombre}
+            </Text>
+            <Text style={styles.detalle}>
+              {formatearPrecio(producto.precio)} · <Text style={styles.editar}>Editar</Text>
+            </Text>
+            {mostrarCodigo && producto.codigoBarras ? <Text style={styles.detalle}>{producto.codigoBarras}</Text> : null}
+            {estadoStock.tono ? <Etiqueta texto={estadoStock.texto} tono={estadoStock.tono} /> : null}
+          </View>
+        </Pressable>
 
         {/* Ajuste rápido de stock: control segmentado − / cantidad / + */}
         <SelectorCantidad
@@ -66,8 +78,24 @@ export default memo(FilaInventario);
 const styles = StyleSheet.create({
   filaProducto: {
     flexDirection: 'row',
+    flexWrap: 'wrap', // En pantallas angostas el ajuste de stock baja a otra línea
+    justifyContent: 'flex-end',
     alignItems: 'center',
     gap: ESPACIO.md,
+  },
+  producto: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 150,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ESPACIO.md,
+  },
+  editar: {
+    color: COLORES.texto,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
   info: {
     flex: 1,

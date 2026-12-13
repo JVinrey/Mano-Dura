@@ -15,6 +15,7 @@
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
+import AtribucionOpenFoodFacts from '../components/AtribucionOpenFoodFacts';
 import FilaCatalogo from '../components/FilaCatalogo';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
@@ -22,7 +23,7 @@ import CampoTexto from '../components/ui/CampoTexto';
 import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
-import { ESPACIO, TIPO } from '../theme';
+import { CENTRADO, ESPACIO, TIPO } from '../theme';
 import { esStockBajo } from '../utils/stock';
 
 export default function CatalogoScreen({
@@ -110,6 +111,7 @@ export default function CatalogoScreen({
         data={visibles}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={cabecera}
+        ListFooterComponent={visibles.length > 0 ? <AtribucionOpenFoodFacts /> : null}
         contentContainerStyle={styles.lista}
         keyboardShouldPersistTaps="handled"
         // Se muestra cuando no hay nada que mostrar: distinguimos "no hay productos"
@@ -149,6 +151,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   lista: {
+    ...CENTRADO,
     padding: ESPACIO.xl, // El padding va dentro de la lista para que el scroll llegue a los bordes
     paddingTop: ESPACIO.xxl,
   },

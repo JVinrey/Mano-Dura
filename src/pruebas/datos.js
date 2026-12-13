@@ -12,6 +12,7 @@ export const ADMIN = { id: '1', nombre: 'Dueño', rol: 'admin', correo: 'admin@c
 export const crearProducto = (datos = {}) => ({
   id: '1',
   nombre: 'Arroz',
+  codigoBarras: null,
   precio: 1.5,
   stock: 10,
   imagen: null,

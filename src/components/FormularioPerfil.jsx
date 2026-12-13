@@ -4,10 +4,10 @@
  * Nombre, correo, teléfono, dirección, cédula y una foto de la cámara o de
  * la galería. Los errores se muestran en el formulario (también en web).
  */
-import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
+import useFoto from '../estado/useFoto';
 import { guardarPerfil, obtenerPerfil } from '../services/baseDatos';
 import { ErrorNegocio } from '../services/errores';
 import { COLORES, ESPACIO, TIPO } from '../theme';
@@ -24,7 +24,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
   const [telefono, setTelefono] = useState('');
   const [direccion, setDireccion] = useState('');
   const [cedula, setCedula] = useState('');
-  const [imagen, setImagen] = useState(null);
+  const { foto: imagen, error: errorFoto, fijar: setImagen, ...camara } = useFoto();
   const [errores, setErrores] = useState(SIN_ERRORES);
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
@@ -52,7 +52,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
     return () => {
       vigente = false;
     };
-  }, [usuarioId]);
+  }, [usuarioId, setImagen]);
 
   const cambiar = (campo, setter) => (valor) => {
     setter(valor);
@@ -60,38 +60,17 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
     setExito('');
   };
 
-  const elegirImagen = async (origen) => {
+  const tomarFoto = () => {
     setError('');
-    if (origen === 'camara' && Platform.OS === 'web') {
-      setError('La cámara no está disponible en el navegador. Elige una imagen de tu equipo.');
-      return;
-    }
-    try {
-      const permiso =
-        origen === 'camara'
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permiso.granted) {
-        setError(origen === 'camara' ? 'Debes permitir el acceso a la cámara' : 'Debes permitir el acceso a la galería');
-        return;
-      }
-      const resultado =
-        origen === 'camara'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5 })
-          : await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ['images'],
-              allowsEditing: true,
-              aspect: [1, 1],
-              quality: 0.5,
-            });
-      if (!resultado.canceled && resultado.assets?.length) {
-        setImagen(resultado.assets[0].uri);
-        setExito('');
-      }
-    } catch (e) {
-      console.log('Error al elegir la imagen del perfil:', e);
-      setError(origen === 'camara' ? 'No se pudo tomar la foto' : 'No se pudo seleccionar la imagen');
-    }
+    setExito('');
+    if (Platform.OS === 'web') setError('La cámara no está disponible en el navegador. Elige una imagen de tu equipo.');
+    else camara.tomar();
+  };
+
+  const elegirFoto = () => {
+    setError('');
+    setExito('');
+    camara.elegir();
   };
 
   const validar = () => {
@@ -142,9 +121,9 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
       <View style={styles.foto}>
         <Miniatura imagen={imagen} nombre={nombre || 'Perfil'} tamano={88} />
         <View style={styles.botonesFoto}>
-          <Boton texto="Tomar foto" variante="secundario" compacto onPress={() => elegirImagen('camara')} />
-          <Boton texto="Galería" variante="secundario" compacto onPress={() => elegirImagen('galeria')} />
-          {imagen ? <Boton texto="Quitar" variante="fantasma" compacto onPress={() => setImagen(null)} /> : null}
+          <Boton texto="Tomar foto" variante="secundario" compacto onPress={tomarFoto} />
+          <Boton texto="Galería" variante="secundario" compacto onPress={elegirFoto} />
+          {imagen ? <Boton texto="Quitar" variante="fantasma" compacto onPress={camara.quitar} /> : null}
         </View>
       </View>
 
@@ -168,9 +147,9 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
       <CampoTexto etiqueta="Dirección" value={direccion} onChangeText={cambiar('direccion', setDireccion)} />
       <CampoTexto etiqueta="Cédula" value={cedula} onChangeText={cambiar('cedula', setCedula)} keyboardType="number-pad" />
 
-      {error ? (
+      {error || errorFoto ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
-          {error}
+          {error || errorFoto}
         </Text>
       ) : null}
       {exito ? (

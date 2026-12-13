@@ -6,7 +6,7 @@
  *
  * Props: usuario, datos (useDatosTienda), mensajeInicial, onSalir.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import BandaConexion from '../components/BandaConexion';
 import useCuentaClientes from '../estado/useCuentaClientes';
@@ -62,6 +62,13 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     return volver();
   });
 
+  // Un formulario con cambios sin guardar se registra aquí y pregunta antes de salir
+  const cuidador = useRef(null);
+  const cuidarSalida = useCallback((funcion) => {
+    cuidador.current = funcion;
+  }, []);
+  const salirHacia = (accion) => (cuidador.current ? cuidador.current(accion) : accion());
+
   // El detalle de un cliente taparía los comprobantes: se cierra antes
   const verComprobantes = () => {
     cliente.cerrar();
@@ -70,8 +77,8 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
   };
 
   useToqueDeAviso(({ tipo }) => {
-    if (tipo === 'reserva_nueva') ir('solicitudes');
-    else if (tipo === 'pago_nuevo') verComprobantes();
+    if (tipo === 'reserva_nueva') salirHacia(() => ir('solicitudes'));
+    else if (tipo === 'pago_nuevo') salirHacia(verComprobantes);
     else return;
     recargar().catch(() => {}); // Sin conexión se ve lo último leído
   });
@@ -97,6 +104,7 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
         solicitudes={solicitudes}
         productos={productos}
         comprobantesPorAprobar={porAprobar}
+        clientes={clientes}
         onVerComprobantes={verComprobantes}
       />
     ),
@@ -117,6 +125,9 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
         productos={productos}
         sinConexion={sinConexion}
         onAgregar={inventario.agregarProducto}
+        onEditar={inventario.editarProducto}
+        onEliminar={inventario.eliminarProducto}
+        onCuidarSalida={cuidarSalida}
         onSumarStock={inventario.sumarStock}
         onRestarStock={inventario.restarStock}
         onAjustarStock={inventario.ajustarStock}
@@ -153,8 +164,10 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     <MarcoPrincipal
       opciones={opciones}
       actual={actual}
-      onIr={ir}
-      onSalir={onSalir}
+      onIr={(pantalla) => {
+        if (pantalla !== actual) salirHacia(() => ir(pantalla));
+      }}
+      onSalir={() => salirHacia(onSalir)}
       banda={
         <BandaConexion
           conexion={datos.conexion}

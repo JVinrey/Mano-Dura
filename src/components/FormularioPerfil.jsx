@@ -13,6 +13,7 @@ import { guardarPerfil, obtenerPerfil } from '../services/baseDatos';
 import { ErrorNegocio } from '../services/errores';
 import { COLORES, ESPACIO, TIPO } from '../theme';
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import CampoTexto from './ui/CampoTexto';
 import Miniatura from './ui/Miniatura';
 import Tarjeta from './ui/Tarjeta';
@@ -160,6 +161,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
           {error || errorFoto}
         </Text>
       ) : null}
+      {!error && errorFoto && camara.bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
       {exito ? (
         <Text style={styles.exito} accessibilityLiveRegion="polite">
           {exito}
@@ -194,6 +196,10 @@ const styles = StyleSheet.create({
   error: {
     color: COLORES.peligro,
     fontSize: 14,
+    marginBottom: ESPACIO.md,
+  },
+  ajustes: {
+    alignSelf: 'flex-start',
     marginBottom: ESPACIO.md,
   },
   exito: {

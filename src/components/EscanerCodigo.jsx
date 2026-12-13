@@ -19,7 +19,7 @@
  */
 import { CameraView } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import useFuncionEstable from '../estado/useFuncionEstable';
@@ -27,6 +27,7 @@ import usePermisoCamara from '../estado/usePermisoCamara';
 import { CENTRADO, COLORES, ESPACIO, RADIO, TIPO } from '../theme';
 import { FORMATOS_PRODUCTO, normalizarCodigo } from '../utils/codigoBarras';
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import CampoTexto from './ui/CampoTexto';
 import ContenedorTeclado from './ui/ContenedorTeclado';
 import Encabezado from './ui/Encabezado';
@@ -34,8 +35,6 @@ import ZonaSegura from './ui/ZonaSegura';
 
 // Fuera del componente: un objeto nuevo en cada dibujo reconfiguraría la cámara
 const AJUSTES_LECTOR = { barcodeTypes: FORMATOS_PRODUCTO };
-
-const abrirAjustes = () => Linking.openSettings().catch((e) => console.log('No se pudieron abrir los ajustes:', e));
 
 export default function EscanerCodigo({ onCodigo, onCerrar }) {
   const { estado, pedir, marcarFalla } = usePermisoCamara();
@@ -116,7 +115,7 @@ export default function EscanerCodigo({ onCodigo, onCerrar }) {
                 ? 'El navegador tiene bloqueada la cámara para este sitio. Actívala en los permisos del sitio o escribe el código.'
                 : 'El permiso de la cámara está bloqueado. Actívalo en los ajustes del celular o escribe el código.'}
             </Text>
-            {enWeb ? null : <Boton texto="Abrir ajustes" onPress={abrirAjustes} />}
+            <BotonAjustes />
           </>
         );
       case 'noDisponible':

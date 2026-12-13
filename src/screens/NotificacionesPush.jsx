@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Boton from '../components/ui/Boton';
+import BotonAjustes from '../components/ui/BotonAjustes';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
@@ -35,6 +36,7 @@ export default function NotificacionesPush({ onTokenObtenido }) {
   const [estado, setEstado] = useState('pendiente'); // 'pendiente' | 'ok' | 'error'
   const [mensaje, setMensaje] = useState('Todavía no se pidieron permisos');
   const [cargando, setCargando] = useState(false);
+  const [bloqueado, setBloqueado] = useState(false); // Permiso negado para siempre
   const [token, setToken] = useState('');
   const [tokenVisible, setTokenVisible] = useState(false); // Por defecto se muestra oculto
   const [ultimoAviso, setUltimoAviso] = useState(null); // Última notificación recibida
@@ -71,6 +73,7 @@ export default function NotificacionesPush({ onTokenObtenido }) {
     setCargando(false);
     setEstado(resultado.ok ? 'ok' : 'error');
     setMensaje(resultado.mensaje);
+    setBloqueado(Boolean(resultado.bloqueado));
     if (resultado.token) {
       setToken(resultado.token);
       onTokenObtenido?.(resultado.token);
@@ -126,6 +129,7 @@ export default function NotificacionesPush({ onTokenObtenido }) {
         >
           {mensaje}
         </Text>
+        {bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
         <Boton
           texto={token ? 'Volver a obtener token' : 'Solicitar permisos y obtener token'}
           onPress={registrar}
@@ -208,6 +212,7 @@ const styles = StyleSheet.create({
   caption: { ...TIPO.caption },
   mensaje: { ...TIPO.cuerpo, marginTop: ESPACIO.md, marginBottom: ESPACIO.lg },
   error: { color: COLORES.peligro },
+  ajustes: { alignSelf: 'flex-start', marginBottom: ESPACIO.md },
   detalle: { ...TIPO.detalle, fontSize: 14, marginTop: ESPACIO.xs },
   separado: { marginBottom: ESPACIO.lg },
   bloqueToken: { marginTop: ESPACIO.md, marginBottom: ESPACIO.sm, padding: ESPACIO.md },

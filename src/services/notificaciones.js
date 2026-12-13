@@ -68,12 +68,15 @@ export async function registrarParaPush() {
     // 3. Revisamos el permiso actual y solo lo pedimos si todavía no se concedió
     const actual = await Notifications.getPermissionsAsync();
     let concedido = actual.granted;
-    if (!concedido) {
+    let puedePreguntar = actual.canAskAgain !== false;
+    if (!concedido && puedePreguntar) {
       const nuevo = await Notifications.requestPermissionsAsync();
       concedido = nuevo.granted;
+      puedePreguntar = nuevo.canAskAgain !== false;
     }
     if (!concedido) {
-      return { ok: false, mensaje: 'Permiso denegado; actívalo en los ajustes del teléfono' };
+      // bloqueado: el sistema ya no vuelve a preguntar (solo se cambia en los ajustes)
+      return { ok: false, bloqueado: !puedePreguntar, mensaje: 'Permiso denegado; actívalo en los ajustes del teléfono' };
     }
 
     // 4. El projectId lo asigna EAS (eas init) y se guarda en app.json → extra.eas.projectId

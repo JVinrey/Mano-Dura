@@ -20,7 +20,7 @@
  * - onCuidarSalida(funcion | null): registra quién decide si se puede ir a otra pestaña
  */
 import { useEffect, useRef, useState } from 'react';
-import { Image, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import useFoto from '../estado/useFoto';
 import useFuncionEstable from '../estado/useFuncionEstable';
@@ -36,6 +36,7 @@ import { NOMBRE_MAXIMO, cambiosDeProducto, textosDeProducto, validarProducto } f
 import AtribucionOpenFoodFacts from './AtribucionOpenFoodFacts';
 import EscanerCodigo from './EscanerCodigo';
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import CampoTexto from './ui/CampoTexto';
 import Confirmacion from './ui/Confirmacion';
 import Encabezado from './ui/Encabezado';
@@ -479,15 +480,7 @@ export default function FormularioProducto({
             <Text style={styles.error} accessibilityLiveRegion="polite">
               {errorSensor}
             </Text>
-            {sensorBloqueado && Platform.OS !== 'web' ? (
-              <Boton
-                texto="Abrir ajustes"
-                variante="secundario"
-                compacto
-                onPress={() => Linking.openSettings()}
-                style={styles.alInicio}
-              />
-            ) : null}
+            {sensorBloqueado ? <BotonAjustes style={styles.alInicio} /> : null}
           </View>
         ) : null}
 

@@ -32,8 +32,8 @@ Nació como proyecto académico (materia de aplicaciones híbridas: prácticas d
 | Framework | React Native + **Expo SDK 57** (JavaScript, sin TypeScript) |
 | Navegación | Manual por estado (`pantallaActual` en `App.js`) + `MenuInferior`. No usa Expo Router todavía. |
 | Estado | `App.js` ("levantar el estado") mantiene en memoria lo que se muestra, pero **la fuente de verdad es el servidor**: productos, inventario y solicitudes (el backend las llama "reservas"). Tras cada operación `App.js` vuelve a leer del servidor (`recargar`). |
-| Backend | `https://mano-dura-api.onrender.com`, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
-| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (solo el perfil local), `expo-secure-store` (token de sesión de la tienda y token de laboratorio), `@expo/vector-icons` (íconos del menú) |
+| Backend | `https://mano-dura-api-laravel.onrender.com`, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`, ver `.env.example`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
+| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (solo el perfil local), `expo-secure-store` (token de sesión), `@expo/vector-icons` (íconos del menú) |
 | Pruebas | Jest + `jest-expo`. Comando: `npm test` (`jest --runInBand`). |
 | Build | EAS Build, perfil `development` (APK de distribución interna). Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
 | Gestor de paquetes | **Solo npm** (`package-lock.json`). Instalar siempre con `npx expo install <paquete>`. |
@@ -43,9 +43,7 @@ Nació como proyecto académico (materia de aplicaciones híbridas: prácticas d
 
 El login es **real**: `LoginScreen` envía correo y clave a `POST /auth/login` (`src/services/sesion.js`). El servidor devuelve un **JWT** y el usuario (`rol` = `admin` o `cliente`). El token se guarda con `expo-secure-store` (en web, solo en memoria) y al abrir la app se recupera con `GET /auth/yo`. **Salir** borra el token. Si el servidor responde 401 (token vencido), la app vuelve al login con el aviso "Tu sesión expiró".
 
-Las cuentas las crea el backend (el administrador con `ADMIN_CORREO`/`ADMIN_CLAVE`; los clientes con `POST /auth/registro`). El login tiene un modo **Crear cuenta** (mismo `LoginScreen`, sin pantalla nueva): nombre, correo, teléfono, contraseña y confirmación; al crearla entra directamente. Si la tienda ya había registrado a esa persona por teléfono (cliente de mostrador), el servidor vincula la cuenta y conserva su historial; la pantalla lo explica y, al entrar, se avisa "Tu cuenta quedó vinculada…". `src/data/usuarios.js` solo alimenta el acceso rápido: esas credenciales funcionan únicamente si existen en el servidor con la misma clave.
-
-La pantalla de login incluye un bloque **"Acceso rápido (solo pruebas)"** con tres botones (Admin, Ana, Luis) que **solo rellenan** los campos; hay que presionar Ingresar. Es temporal: está marcado con `// TODO(remove): acceso rápido solo pruebas` en `LoginScreen.jsx` y **debe borrarse antes de entregar o publicar**.
+Las cuentas las crea el backend (el administrador con `ADMIN_CORREO`/`ADMIN_CLAVE`; los clientes con `POST /auth/registro`). El login tiene un modo **Crear cuenta** (mismo `LoginScreen`, sin pantalla nueva): nombre, correo, teléfono, contraseña y confirmación; al crearla entra directamente. Si la tienda ya había registrado a esa persona por teléfono (cliente de mostrador), el servidor vincula la cuenta y conserva su historial; la pantalla lo explica y, al entrar, se avisa "Tu cuenta quedó vinculada…".
 
 El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones`, `actual`, `onCambiar`; los íconos son Ionicons de `@expo/vector-icons`).
 
@@ -58,7 +56,6 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 | Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar / Sensores**. Lista: alta de producto (foto, ubicación GPS, "Ver en mapa") y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`). Sensores: lectura cruda de GPS y acelerómetro (`src/components/LecturaSensores.jsx`); la suscripción se cancela al salir del chip. |
 | Clientes | `src/screens/ClientesAdminScreen.jsx` | Chips **Clientes / Comprobantes**. Clientes: lista (nombre, teléfono, deuda, "Usa la app" o "Mostrador", "Sobre el límite"), búsqueda por nombre o teléfono y **Registrar cliente** (nombre y teléfono = cliente de mostrador). Al tocar un cliente se abre su **detalle en la misma pestaña** (`src/components/DetalleCliente.jsx`, botón "‹ Clientes" para volver): deuda, límite de crédito editable (vacío = valor por defecto), **Anotar cargo** y **Ajuste** con confirmación en pantalla, e historial. Comprobantes (`src/components/RevisionComprobantes.jsx`): filtro Por aprobar / Aprobados / Rechazados, cliente, monto, fecha y captura privada (PDF = etiqueta "PDF"); **Aprobar** con confirmación y **Rechazar** con motivo obligatorio. El menú muestra el número de comprobantes Por aprobar. |
 | Avisos | `src/screens/NotificacionesPush.jsx` | Permisos, ExpoPushToken (oculto por defecto), notificación local de prueba, último aviso recibido/tocado. |
-| API | `src/screens/PublicacionesAPI.jsx` | Consulta una API pública de práctica con estados de carga, éxito y error (Práctica 3.3). |
 
 **Cliente**
 
@@ -71,14 +68,13 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 
 Un cliente solo ve sus propias solicitudes: lo hace cumplir el servidor (y la app filtra además por `clienteId`). En **web** los datos también vienen del servidor; solo la sesión y el perfil viven en memoria.
 
-El administrador tiene **seis** pestañas: con más de cinco, `MenuInferior` usa rótulos e íconos compactos (token `TIPO.menuCompacto` en `theme.js`) para entrar en un celular de ~360 dp.
+Cada rol tiene como máximo cinco pestañas. Si hubiera más, `MenuInferior` usaría rótulos e íconos compactos (token `TIPO.menuCompacto` en `theme.js`) para entrar en un celular de ~360 dp.
 
-La barra superior tiene, para los dos roles, el botón **Cuenta** (perfil local y token). No confundir con la pestaña **Mi cuenta** del cliente (deuda y pagos). Dentro hay chips **Perfil | Token**:
+La barra superior tiene, para los dos roles, el botón **Cuenta** (perfil local). No confundir con la pestaña **Mi cuenta** del cliente (deuda y pagos). Muestra:
 
 | Sección | Archivo | Qué permite |
 |---|---|---|
 | Perfil | `src/components/FormularioPerfil.jsx` | Nombre, correo, teléfono, dirección, cédula y foto (cámara o galería). Se guarda en SQLite **solo en este dispositivo** (el backend no tiene perfiles), un registro por cuenta. En web no hay cámara: se elige un archivo y el perfil se pierde al recargar. |
-| Token | `src/screens/AutenticacionToken.jsx` | Práctica aparte del login de la tienda. Entra a DummyJSON (`/auth/login`), guarda el Bearer token, consulta `/auth/me`, prueba un token inválido (401/403) y borra solo esa sesión de laboratorio. |
 
 ### 2.3 Arquitectura y convenciones
 
@@ -144,7 +140,7 @@ Ya **no hay bandera de sincronización** ni el subtítulo "Sincronización pendi
 
 - Requiere internet: sin conexión no se ven ni guardan datos (se muestra el error con Reintentar).
 - El servidor gratuito de Render tarda 30–60 s en despertar tras un rato sin uso.
-- La app no tiene recuperación de clave; el "Acceso rápido" debe eliminarse antes de entregar.
+- La app no tiene recuperación de clave.
 - En **web** la sesión y el perfil viven en memoria: al recargar la página hay que entrar de nuevo. El servidor debe permitir el origen web por CORS (`CORS_ORIGENES`).
 - Probar en el celular el registro push y la sesión persistente requiere una development build que incluya `expo-secure-store` y `expo-notifications`.
 - El cliente sube comprobantes solo como imagen (galería o cámara); los PDF se muestran como "PDF" sin vista previa.

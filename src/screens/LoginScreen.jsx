@@ -20,7 +20,6 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
-import { USUARIOS } from '../data/usuarios';
 import { mensajeDeError } from '../services/errores';
 import { iniciarSesion as iniciarSesionServidor, registrarCuenta } from '../services/sesion';
 import { COLORES, ESPACIO, TIPO } from '../theme';
@@ -95,14 +94,6 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
   };
 
   const enRegistro = modo === 'registro';
-
-  // TODO(remove): acceso rápido solo pruebas
-  // Rellena el formulario con la cuenta elegida. NO inicia sesión: hay que tocar "Ingresar".
-  const autocompletar = (cuenta) => {
-    setCorreo(cuenta.correo);
-    setClave(cuenta.clave);
-    setError('');
-  };
 
   // Al escribir se borra el error: el usuario ya lo está corrigiendo
   const escribir = (setter) => (valor) => {
@@ -247,25 +238,6 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
             disabled={enviando}
             style={styles.cambiarModo}
           />
-
-          {/* TODO(remove): acceso rápido solo pruebas */}
-          {enRegistro ? null : (
-            <View style={styles.accesoRapido}>
-              <Text style={styles.rotuloAcceso}>Acceso rápido (solo pruebas)</Text>
-              <View style={styles.filaAcceso}>
-                {USUARIOS.map((cuenta) => (
-                  <Boton
-                    key={cuenta.id}
-                    texto={cuenta.id === 'admin' ? 'Admin' : cuenta.nombre}
-                    variante="secundario"
-                    compacto
-                    onPress={() => autocompletar(cuenta)}
-                    accessibilityLabel={`Rellenar con la cuenta de ${cuenta.nombre}`}
-                  />
-                ))}
-              </View>
-            </View>
-          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -346,17 +318,5 @@ const styles = StyleSheet.create({
     ...TIPO.caption,
     textAlign: 'center',
     marginTop: ESPACIO.sm,
-  },
-  accesoRapido: {
-    marginTop: ESPACIO.xxl,
-    alignItems: 'center',
-    gap: ESPACIO.sm,
-  },
-  rotuloAcceso: {
-    ...TIPO.caption,
-  },
-  filaAcceso: {
-    flexDirection: 'row',
-    gap: ESPACIO.sm,
   },
 });

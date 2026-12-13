@@ -6,8 +6,8 @@
  * - cerrarSesion: da de baja el celular para avisos push y borra el token.
  *
  * Dónde se guarda: con expo-secure-store en Android/iOS. En web (o si el
- * almacén seguro no está disponible) queda solo en memoria de esta ejecución,
- * igual que el token del laboratorio: al recargar la página hay que entrar de nuevo.
+ * almacén seguro no está disponible) queda solo en memoria de esta ejecución:
+ * al recargar la página hay que entrar de nuevo.
  *
  * Registro push (nunca bloquea la entrada): al iniciar sesión, crear cuenta o
  * recuperar la sesión se pide el permiso de notificaciones (solo si todavía no

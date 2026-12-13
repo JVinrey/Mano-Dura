@@ -18,7 +18,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORES, LINEA, MENU_MAXIMO_NORMAL, RADIO, TIPO } from '../theme';
 
 export default function MenuInferior({ opciones, actual, onCambiar }) {
-  // Con 6 pestañas (administrador) el texto y el icono se achican para que entren en ~360 dp
+  // Con más de 5 pestañas el texto y el icono se achican para que entren en ~360 dp
   const compacto = opciones.length > MENU_MAXIMO_NORMAL;
   return (
     <View style={styles.barraMenu} accessibilityRole="tablist">

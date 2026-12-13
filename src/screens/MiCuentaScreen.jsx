@@ -1,7 +1,7 @@
 /**
  * MiCuentaScreen — Deuda, comprobantes e historial del cliente (pestaña "Mi cuenta").
  *
- * No confundir con el botón "Cuenta" de la barra superior (perfil local y token).
+ * No confundir con el botón "Cuenta" de la barra superior (perfil local).
  *
  * Props:
  * - cuenta: { deuda, limiteCredito, movimientos } (null si todavía no se cargó)

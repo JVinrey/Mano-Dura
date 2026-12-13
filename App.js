@@ -14,7 +14,7 @@
  *   pantalla -> función de App -> validar -> tienda (servidor) -> recargar() -> props
  *
  * Hay dos roles: 'cliente' (catálogo, carrito, mis solicitudes, mi cuenta) y
- * 'admin' (inicio, solicitudes, inventario, clientes, avisos, API). Cada uno ve
+ * 'admin' (inicio, solicitudes, inventario, clientes, avisos). Cada uno ve
  * su propio menú. Los datos de la versión 2 (cuenta, clientes, comprobantes) se
  * cargan solo para el rol que los usa.
  */
@@ -35,7 +35,6 @@ import InventarioScreen from './src/screens/InventarioScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import MiCuentaScreen from './src/screens/MiCuentaScreen';
 import NotificacionesPush from './src/screens/NotificacionesPush';
-import PublicacionesAPI from './src/screens/PublicacionesAPI';
 import SolicitudesAdminScreen from './src/screens/SolicitudesAdminScreen';
 import SolicitudesLocales from './src/screens/SolicitudesLocales';
 import { alSesionExpirada } from './src/services/api';
@@ -58,7 +57,7 @@ export default function App() {
   // Cada vez que se llama a la función "set...", React vuelve a dibujar la pantalla.
   const [usuario, setUsuario] = useState(null); // null = sin sesión | { id, nombre, rol, correo, clienteId }
   // cliente: 'catalogo' | 'carrito' | 'misSolicitudes' | 'miCuenta'
-  // admin: 'inicio' | 'solicitudes' | 'inventario' | 'clientes' | 'avisos' | 'publicaciones'
+  // admin: 'inicio' | 'solicitudes' | 'inventario' | 'clientes' | 'avisos'
   // ambos: 'cuenta' (barra superior; no es una pestaña del menú)
   const [pantallaActual, setPantallaActual] = useState('catalogo');
   const [productos, setProductos] = useState([]); // Productos del servidor
@@ -671,7 +670,6 @@ export default function App() {
           { clave: 'inventario', texto: 'Inventario', icono: 'cube' },
           { clave: 'clientes', texto: 'Clientes', icono: 'people', contador: comprobantesPorAprobar },
           { clave: 'avisos', texto: 'Avisos', icono: 'notifications' },
-          { clave: 'publicaciones', texto: 'API', icono: 'cloud-download' },
         ]
       : [
           { clave: 'catalogo', texto: 'Catálogo', icono: 'storefront' },
@@ -738,8 +736,6 @@ export default function App() {
       );
     } else if (pantallaActual === 'avisos') {
       pantalla = <NotificacionesPush onTokenObtenido={sesion.registrarTokenPush} />;
-    } else if (pantallaActual === 'publicaciones') {
-      pantalla = <PublicacionesAPI />;
     } else {
       pantalla = (
         <InicioScreen
@@ -817,7 +813,7 @@ export default function App() {
             variante="fantasma"
             compacto
             onPress={() => setPantallaActual('cuenta')}
-            accessibilityLabel="Abrir cuenta, perfil y token"
+            accessibilityLabel="Abrir cuenta y perfil"
           />
           <Boton texto="Salir" variante="fantasma" compacto onPress={cerrarSesion} accessibilityLabel="Cerrar sesión" />
         </View>

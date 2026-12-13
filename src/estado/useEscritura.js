@@ -7,15 +7,16 @@
  * guardó pero falla la lectura posterior, la acción cuenta como guardada: decir
  * lo contrario haría que la persona la repita y la duplique.
  *
- * escribir(accion, { exito, alGuardar }) devuelve una promesa que nunca falla:
+ * escribir(accion, { exito, alGuardar, debeReleer }) devuelve una promesa que nunca falla:
  * - accion: función que llama al servidor
  * - exito: texto del aviso, o función (valor) => texto
  * - alGuardar: función (valor) que corre apenas se guardó, antes de releer
+ * - debeReleer: función (valor); false si el servidor todavía no recibió nada
  * Resultado: { ok, valor, error, ocupado }. ocupado = había otra en curso.
  */
 import { useCallback, useRef, useState } from 'react';
 
-import { mensajeDeError } from '../services/errores';
+import { mensajeDeError, mensajeDeEscritura } from '../services/errores';
 import useMontado from './useMontado';
 
 // Texto para cuando se guardó pero no se pudo volver a leer
@@ -29,7 +30,7 @@ export default function useEscritura({ recargar, mostrar }) {
   const montado = useMontado();
 
   const escribir = useCallback(
-    async (accion, { exito = '', alGuardar } = {}) => {
+    async (accion, { exito = '', alGuardar, debeReleer = () => true } = {}) => {
       if (ocupado.current) {
         return { ok: false, ocupado: true, error: 'Espera a que termine la operación anterior' };
       }
@@ -40,7 +41,7 @@ export default function useEscritura({ recargar, mostrar }) {
         try {
           valor = await accion();
         } catch (e) {
-          return { ok: false, error: mensajeDeError(e) };
+          return { ok: false, error: mensajeDeEscritura(e) };
         }
         // La sesión se cerró mientras se guardaba: no hay a quién avisarle
         if (!montado.current) return { ok: false, error: '' };
@@ -49,7 +50,7 @@ export default function useEscritura({ recargar, mostrar }) {
         if (texto) mostrar(texto);
         alGuardar?.(valor);
         try {
-          await recargar();
+          if (debeReleer(valor)) await recargar();
         } catch (e) {
           mostrar(avisoSinActualizar(texto, e));
         }

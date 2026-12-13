@@ -9,7 +9,7 @@
  */
 import { useRef } from 'react';
 
-import { mensajeDeError } from '../services/errores';
+import { mensajeDeEscritura } from '../services/errores';
 import * as tienda from '../services/tienda';
 import { avisoSinActualizar } from './useEscritura';
 import useFuncionEstable from './useFuncionEstable';
@@ -36,7 +36,7 @@ export default function useInventario({ recargar, mostrar }) {
       aviso = await enFila(accion);
     } catch (e) {
       if (!montado.current) return false;
-      mostrar(mensajeDeError(e));
+      mostrar(mensajeDeEscritura(e));
       recargar().catch(() => {}); // Muestra el stock real aunque la acción falló
       return false;
     }

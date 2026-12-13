@@ -19,6 +19,7 @@
  * - RESPUESTA_INVALIDA: respondió algo que no es de la tienda, o la respuesta llegó cortada
  * - SESION_EXPIRADA: el token ya no sirve (hay que iniciar sesión otra vez)
  * - DATOS_INVALIDOS: validación local (perfil)
+ * - SIN_ALMACENAMIENTO: no se pudo guardar en el celular
  */
 export class ErrorNegocio extends Error {
   constructor(codigo, mensaje) {
@@ -26,6 +27,17 @@ export class ErrorNegocio extends Error {
     this.name = 'ErrorNegocio';
     this.codigo = codigo;
   }
+}
+
+/**
+ * Igual que mensajeDeError, para una escritura que no se puede repetir sin riesgo
+ * (un cargo, un producto): si se agotó el tiempo, quizá sí se guardó.
+ */
+export function mensajeDeEscritura(e) {
+  if (e instanceof ErrorNegocio && e.codigo === 'TIEMPO_AGOTADO') {
+    return 'La tienda tardó en responder y no sabemos si se guardó. Actualiza y revisa antes de repetirlo';
+  }
+  return mensajeDeError(e);
 }
 
 // Traduce un error a un texto claro para la persona

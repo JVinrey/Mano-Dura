@@ -37,9 +37,9 @@ npm run lint       # revisar el estilo del código
 | **Solicitud** (cliente) | Carrito con cantidades, nota opcional y **Enviar solicitud**; también edita una solicitud Pendiente. |
 | **Mis solicitudes** (cliente) | Estado, código de retiro, ítems y total; Editar solo si está Pendiente; Cancelar (con confirmación) si está Pendiente o En preparación. |
 | **Mi cuenta** (cliente) | Deuda, límite de crédito y si las solicitudes están bloqueadas; subir comprobante (galería o cámara + monto); comprobantes propios con estado y motivo de rechazo; historial de movimientos (cargo / pago / ajuste). |
-| **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy), **Comprobantes por aprobar** (con botón Revisar) y productos con stock bajo. |
+| **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy), **Comprobantes por aprobar** (con botón Revisar), **valor del inventario**, **total por cobrar** y productos con stock bajo. |
 | **Solicitudes** (admin) | Todas las solicitudes, filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago (Efectivo / Transferencia / Crédito / **Parcial** con monto pagado) y Entregar, Cancelar con confirmación. El menú muestra el número de Pendientes. |
-| **Inventario** (admin) | Chips **Lista / Contar / Sensores**. Lista: alta con **foto** y **ubicación**, stock con **− / +**. Contar: **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. Sensores: lectura cruda de GPS y de los ejes X/Y/Z. |
+| **Inventario** (admin) | Chips **Lista / Contar / Sensores**. Lista: buscar por nombre o código, **crear, editar y eliminar** productos (nombre, precio, código de barras, foto y ubicación), **escanear** códigos y stock con **− / +**. Al escanear un producto nuevo, Open Food Facts propone nombre y foto. Contar: **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. Sensores: lectura cruda de GPS y de los ejes X/Y/Z. |
 | **Cuenta** (ambos roles) | Se abre desde la barra superior, sin pestaña nueva. Perfil: nombre, correo, teléfono, dirección, cédula y foto, guardados en SQLite solo en el dispositivo. |
 | **Clientes** (admin) | Chips **Clientes / Comprobantes**. Clientes: lista con teléfono, deuda y si usa la app, búsqueda, registrar cliente de mostrador; al tocar uno se abre su detalle en la misma pestaña (límite de crédito, Anotar cargo, Ajuste con confirmación, historial). Comprobantes: filtro Por aprobar / Aprobados / Rechazados, captura privada (PDF sin vista previa), Aprobar con confirmación y Rechazar con motivo. El menú muestra los comprobantes por aprobar. |
 | **Avisos** (admin) | Permisos de notificaciones, **ExpoPushToken**, notificación local de prueba y último aviso recibido. Cada solicitud registrada dispara una notificación local. |
@@ -54,7 +54,9 @@ npm run lint       # revisar el estilo del código
 | React | 19.2.3 | Motor de UI |
 | React Native | 0.86.3 | Componentes nativos |
 | React Native Web | ^0.21.2 | Ejecución en navegador |
-| expo-image-picker | ~57.0.20 | Acceso a la cámara del dispositivo |
+| expo-image-picker | ~57.0.22 | Tomar o elegir fotos |
+| expo-camera | ~57.0.6 | Escáner de códigos de barras |
+| expo-file-system | ~57.0.7 | Leer las fotos para subirlas y descargar la sugerida |
 | expo-status-bar | ~57.0.1 | Barra de estado del sistema |
 | expo-notifications | ~57.0.24 | Notificaciones locales y push |
 | expo-device / expo-constants | ~57.0.2 / ~57.0.22 | Detectar celular físico y leer el `projectId` de EAS |
@@ -65,7 +67,7 @@ npm run lint       # revisar el estilo del código
 | jest / jest-expo | ~29.7.0 / ~57.0.6 | `npm test` |
 | @testing-library/react-native | ^14.1.1 | Pruebas de los flujos completos (desarrollo) |
 
-Datos: servidor de Mano Poderosa (Laravel + PostgreSQL) vía `fetch`. En el celular, SQLite (`expo-sqlite`, `mano_dura.db`) guarda el perfil, la última copia de los datos, las solicitudes por enviar y el carrito; en web lo hace `localStorage` (`baseDatos.web.js`), salvo el perfil, que queda en memoria. Íconos del menú: `@expo/vector-icons`.
+Datos: servidor de Mano Poderosa (Laravel + PostgreSQL) vía `fetch`. En el celular, SQLite (`expo-sqlite`, `mano_dura.db`) guarda el perfil, la última copia de los datos, las solicitudes por enviar y el carrito; en web lo hace `localStorage` (`baseDatos.web.js`), salvo el perfil, que queda en memoria. Íconos del menú: `@expo/vector-icons`. API de terceros: [Open Food Facts](https://world.openfoodfacts.org) (datos ODbL, fotos CC BY-SA).
 
 ---
 
@@ -91,7 +93,11 @@ camara/
     │   ├── useCarrito.js        # Solicitud que se está armando o editando
     │   ├── useSolicitudesCliente.js # Enviar, editar y cancelar las propias
     │   ├── useSolicitudesAdmin.js   # Avanzar, cancelar y entregar
-    │   ├── useInventario.js     # Alta de productos y stock, en fila
+    │   ├── useInventario.js     # Crear, editar y eliminar productos, y stock, en fila
+    │   ├── useFoto.js           # Foto de cámara o galería, con permisos y errores
+    │   ├── useUbicacion.js      # GPS del depósito, con permisos y errores
+    │   ├── usePermisoCamara.js  # Situación de la cámara para el escáner
+    │   ├── useSugerencia.js     # Consulta Open Food Facts para el alta
     │   ├── useCuentaClientes.js # Clientes, deuda y comprobantes
     │   ├── useDetalleCliente.js # Cliente abierto por el administrador
     │   ├── useFuncionEstable.js # Misma función entre dibujos (para filas con memo)
@@ -112,12 +118,16 @@ camara/
     │   ├── cola.js              # Textos de las solicitudes por enviar
     │   ├── uuid.js              # Clave única de cada solicitud
     │   ├── listas.js            # Conserva los elementos que no cambiaron al recargar
+    │   ├── codigoBarras.js      # Validar y normalizar códigos (EAN, UPC)
+    │   ├── productos.js         # Validación, cambios, búsqueda y totales del inventario
     │   ├── mapa.js              # Abre una ubicación en Google Maps
     │   └── cuenta.js            # Deuda, comprobantes y validaciones v2 (monto, parcial, ajuste, registro)
     ├── services/
     │   ├── api.js               # fetch al servidor: URL, Bearer token, 70 s, errores en español
     │   ├── sesion.js            # Login / restaurar / logout (SecureStore) y registro push
     │   ├── tienda.js            # Productos, inventario, solicitudes, cuenta, clientes y comprobantes
+    │   ├── openFoodFacts.js     # API de terceros: nombre y foto por código de barras
+    │   ├── archivos.js · archivos.web.js # Adjuntar y descargar imágenes
     │   ├── mapeos.js            # Objetos del servidor -> forma que usan las pantallas
     │   ├── baseDatos.js         # SQLite: copia, cola, borrador y perfil, por cuenta
     │   ├── baseDatos.web.js     # La misma API sobre localStorage
@@ -134,6 +144,9 @@ camara/
     │   ├── MenuInferior.jsx     # Barra inferior genérica (opciones por rol, íconos, contador)
     │   ├── ConteoSacudidas.jsx  # Conteo con acelerómetro (usado por Inventario > Contar)
     │   ├── LecturaSensores.jsx  # GPS y acelerómetro en crudo (Inventario > Sensores)
+    │   ├── FormularioProducto.jsx # Alta y edición de un producto
+    │   ├── EscanerCodigo.jsx    # Cámara que lee códigos, o escribirlos
+    │   ├── AtribucionOpenFoodFacts.jsx # Crédito y licencias
     │   ├── FormularioPerfil.jsx # Perfil local (Cuenta > Perfil)
     │   ├── HistorialMovimientos.jsx # Libro de la cuenta (Mi cuenta y detalle de cliente)
     │   ├── DetalleCliente.jsx   # Clientes > detalle: límite, cargo, ajuste, historial
@@ -158,9 +171,9 @@ camara/
         ├── SolicitudesLocales.jsx # Cliente: Mis solicitudes (editar / cancelar)
         ├── MiCuentaScreen.jsx   # Cliente: deuda, comprobantes e historial
         ├── ClientesAdminScreen.jsx # Admin: clientes (con detalle) y comprobantes
-        ├── InicioScreen.jsx     # Admin: contadores y stock bajo
+        ├── InicioScreen.jsx     # Admin: contadores, valor del inventario, por cobrar y stock bajo
         ├── SolicitudesAdminScreen.jsx # Admin: avanzar, entregar con código, cancelar
-        ├── InventarioScreen.jsx # Admin: Lista (alta, stock) y Contar (sacudidas)
+        ├── InventarioScreen.jsx # Admin: Lista (buscar, escanear, stock), Contar y Sensores
         ├── NotificacionesPush.jsx # Admin: pestaña Avisos
         └── CuentaScreen.jsx     # Perfil local (barra superior, ambos roles)
 ```
@@ -186,7 +199,7 @@ LoginScreen ── credenciales incorrectas ──► muestra error en rojo
 
 La navegación es manual: cada navegador usa `useHistorial`, que guarda el camino de pantallas visitadas. No se usa ninguna librería de navegación.
 
-**Botón Atrás de Android:** vuelve a la pantalla anterior; si el administrador tiene abierto el detalle de un cliente, primero lo cierra; en la pantalla inicial del rol deja salir de la app. Una pantalla no se repite en el camino, y volver a la inicial lo reinicia.
+**Botón Atrás de Android:** vuelve a la pantalla anterior; si el administrador tiene abierto el detalle de un cliente, primero lo cierra; en Inventario cierra el escáner y después el formulario, y pregunta si hay cambios sin guardar (el menú y Salir también preguntan); en la pantalla inicial del rol deja salir de la app. Una pantalla no se repite en el camino, y volver a la inicial lo reinicia.
 
 **Deslizar para actualizar:** Inicio, Solicitudes, Inventario, Clientes (lista, detalle y comprobantes), Catálogo, Mis solicitudes y Mi cuenta releen el servidor. Si falla, se conserva lo que se veía y aparece el motivo. En web no existe el gesto.
 
@@ -251,6 +264,8 @@ La conexión que informa el celular solo sirve para decidir **cuándo** intentar
 |---|---|
 | `listarProductos` | `GET /productos` |
 | `agregarProducto` | `POST /productos` y, si hay foto, `POST /productos/:id/imagen` (multipart) |
+| `editarProducto` | `PATCH /productos/:id` solo con lo que cambió; si cambió la foto, además `POST /productos/:id/imagen` |
+| `eliminarProducto` | `DELETE /productos/:id` (baja lógica: las solicitudes conservan el producto) |
 | `cambiarStock` | +1: `POST /productos/:id/reposicion`; −1: lee el producto y `POST /productos/:id/conteo` |
 | `fijarStock` | `POST /productos/:id/conteo` |
 | `listarSolicitudes` | `GET /reservas` (cliente: las suyas; admin: todas) |
@@ -269,7 +284,7 @@ La conexión que informa el celular solo sirve para decidir **cuándo** intentar
 
 `mapeos.js` convierte cada objeto: ids de producto a texto, `imagenUrl` a URL absoluta, fechas ISO a milisegundos y reserva → solicitud (`cliente` = `clienteId`, `clienteNombre`, `items`). El admin no recibe `codigo` (queda `null`).
 
-Los errores llegan como `ErrorNegocio` con el `codigo` del servidor (`STOCK_INSUFICIENTE`, `TRANSICION_INVALIDA`, `CODIGO_INCORRECTO`, `NO_ENCONTRADO`…) o uno propio (`SIN_CONEXION`, `TIEMPO_AGOTADO`, `SESION_EXPIRADA`); `mensajeDeError` los traduce a un texto en pantalla. Un 401 con sesión abierta borra el token y vuelve al login.
+Los errores llegan como `ErrorNegocio` con el `codigo` del servidor (`STOCK_INSUFICIENTE`, `TRANSICION_INVALIDA`, `CODIGO_INCORRECTO`, `CODIGO_BARRAS_EN_USO`, `NO_ENCONTRADO`…) o uno propio (`SIN_CONEXION`, `TIEMPO_AGOTADO`, `SESION_EXPIRADA`); `mensajeDeError` los traduce a un texto en pantalla. Un 401 con sesión abierta borra el token y vuelve al login.
 
 ### Ciclo de vida de una solicitud
 
@@ -306,43 +321,57 @@ El cliente puede editar solo mientras está **Pendiente** y cancelar mientras es
 - **BandaConexion**: franja debajo de la barra superior; con los datos al día no aparece.
 
 ### InicioScreen y SolicitudesAdminScreen
-- Inicio: contadores por estado y stock bajo. Solicitudes: nombre del cliente y número de solicitud, filtro por estado, avanzar, ingresar el código (4 dígitos) que dicta el cliente, forma de pago (Efectivo / Transferencia / Crédito) y Entregar, Cancelar con confirmación.
+- Inicio: contadores por estado, valor del inventario (precio × stock), total por cobrar (suma de deudas; un saldo a favor no resta) y stock bajo. Solicitudes: nombre del cliente y número de solicitud, filtro por estado, avanzar, ingresar el código (4 dígitos) que dicta el cliente, forma de pago (Efectivo / Transferencia / Crédito) y Entregar, Cancelar con confirmación.
 
 ### InventarioScreen
-- **Props:** `productos`, `onAgregar`, `onSumarStock`, `onRestarStock`, `onAjustarStock`, `mensaje`, `onCerrarMensaje` (errores del servidor en un `Aviso`)
 - Chips **Lista / Contar / Sensores**: Contar muestra `ConteoSacudidas`. Sensores muestra `LecturaSensores` (latitud, longitud, precisión y ejes X/Y/Z). Al cambiar de chip se desmonta el lector y se cancela la suscripción del acelerómetro. En el navegador el acelerómetro avisa que no está disponible; el GPS usa el permiso del sitio y, si falla, muestra el error en pantalla.
-- Formulario con nombre, precio, stock y botón **Tomar foto**.
-- Validaciones: ningún campo vacío; precio mayor a 0; stock entero mayor o igual a 0. Acepta coma o punto en el precio. La foto es opcional.
-- Cada producto de la lista tiene un botón **+1** para reponer stock.
+- Lista: búsqueda por nombre (sin distinguir tildes) o código, botón **Escanear**, **+ Nuevo** y, en cada fila, stock con − / +. Tocar el producto abre su edición.
 
-#### Uso de la cámara (`expo-image-picker`)
+#### FormularioProducto (crear, editar y eliminar)
 
-La función `tomarFoto` sigue tres pasos:
+| Acción | Qué pasa |
+|---|---|
+| Crear | Se crea el producto y después se sube la foto. |
+| Editar | Se envía solo lo que cambió; sin cambios no se llama al servidor. El stock no se edita aquí. Foto, ubicación y código se pueden quitar. |
+| Eliminar | Pregunta antes. Deja de verse en el catálogo y en el inventario; las solicitudes que ya lo incluyen conservan su nombre y precio. |
+| Falla la foto | Los datos quedan guardados, se avisa y **Guardar cambios** reintenta solo la foto. |
+| Falla el guardado | Lo escrito sigue en pantalla. Un código repetido se marca en su campo y ofrece abrir el otro producto. |
 
-1. **Pide permiso** con `requestCameraPermissionsAsync()`. Si el usuario lo niega, muestra un error.
-2. **Abre la cámara** con `launchCameraAsync()` (permite recortar la foto en formato cuadrado).
-3. **Guarda la URI** de la foto en el estado `imagen` y muestra una vista previa.
+Validaciones: nombre obligatorio (120 caracteres como máximo), precio mayor a 0 (acepta coma o punto), stock inicial entero desde 0 y dígito verificador del código.
 
-```js
-const permiso = await ImagePicker.requestCameraPermissionsAsync();
-if (!permiso.granted) {
-  setError('Debes permitir el acceso a la cámara');
-  return;
-}
+#### Uso de la cámara
 
-const resultado = await ImagePicker.launchCameraAsync({
-  mediaTypes: ['images'],
-  allowsEditing: true,
-  aspect: [1, 1],
-  quality: 0.5,
-});
+La cámara tiene dos usos, ambos para cargar productos más rápido y con menos errores: **fotografiarlos** (`useFoto`, con `expo-image-picker`) y **leer su código de barras** (`EscanerCodigo`, con `CameraView` de `expo-camera`). No se graba video ni audio: `app.json` deja fuera el micrófono.
 
-if (!resultado.canceled) {
-  setImagen(resultado.assets[0].uri);
-}
+```
+Escanear ─► ¿el código ya está en el inventario? ─ sí ─► abre ese producto
+                          │ no
+                          ▼
+            alta con el código puesto ─► Open Food Facts ─► propone nombre y foto
+                                                            (la persona revisa y guarda)
 ```
 
-Al presionar **Agregar producto**, se crea el producto en el servidor y la foto se sube con `POST /productos/:id/imagen`; luego aparece en el Catálogo y en el Inventario desde `imagenUrl`. El mensaje que ve el usuario al pedir el permiso está configurado en `app.json` con el plugin `expo-image-picker`.
+| Situación | Qué se ve |
+|---|---|
+| Permiso no pedido | Para qué se usa la cámara y **Permitir cámara** |
+| Denegado | Se puede volver a pedir |
+| Denegado para siempre | **Abrir ajustes** (en el navegador, cómo activarla) |
+| Sin cámara o no enciende | Aviso |
+| En todos los casos | Campo para **escribir el código** |
+
+- Lee EAN-13, EAN-8, UPC-A y UPC-E. Entrega una sola lectura por apertura y la cámara se apaga al cerrar.
+- **Un producto, un código:** UPC-A y UPC-E se guardan como EAN-13 (`036000291452` → `0036000291452`), porque Android e iOS informan el mismo código con distinta cantidad de dígitos.
+
+#### Open Food Facts
+
+`openFoodFacts.js` consulta `GET https://world.openfoodfacts.org/api/v3/product/{codigo}.json` (la v2 está marcada como obsoleta en su documentación). No necesita clave.
+
+- **Ayuda, no requisito:** si no hay red, tarda más de 8 s, llega al límite, responde HTML o no tiene el producto, se explica y el alta sigue a mano. Nunca reemplaza lo que la persona escribió.
+- **Privacidad:** solo viaja el código de barras. No se envía el token de la tienda ni datos personales.
+- **Límites:** su tope es 15 consultas por minuto; la app se detiene en 10 y recuerda lo ya consultado mientras está abierta.
+- **Códigos internos** (empiezan en 2, 02 o 04) no se consultan: cada tienda arma los suyos y afuera pueden ser otro producto.
+- **La foto se descarga y se sube al servidor** como cualquier otra. Así se valida igual, sigue disponible si Open Food Facts falla y los clientes no se conectan a un tercero al ver el catálogo.
+- **Licencias:** el crédito (datos ODbL, fotos CC BY-SA) aparece junto a la sugerencia, con enlace a la ficha, y al final de Inventario y Catálogo.
 
 ### Conteo con acelerómetro (`ConteoSacudidas`, práctica de sensores)
 
@@ -366,7 +395,7 @@ No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` 
 
 ### Pruebas
 
-`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). `App.test.js` prueba los flujos completos con React Native Testing Library: entrar y salir, enviar, editar, entregar, botón Atrás, deslizar para actualizar, respuestas tardías y fallas. `src/pruebas/sinConexion.test.js` prueba la app sin red sobre un SQLite real (el de Node): cola, reconexión, respuesta perdida, cierre a mitad del envío, 401, dos cuentas. `baseDatos.test.js` aplica la misma batería a la versión nativa y a la web. Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
+`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). `App.test.js` prueba los flujos completos con React Native Testing Library: entrar y salir, enviar, editar, entregar, botón Atrás, deslizar para actualizar, respuestas tardías y fallas. `src/pruebas/sinConexion.test.js` prueba la app sin red sobre un SQLite real (el de Node): cola, reconexión, respuesta perdida, cierre a mitad del envío, 401, dos cuentas. `baseDatos.test.js` aplica la misma batería a la versión nativa y a la web. `src/pruebas/inventario.test.js` cubre crear, buscar, editar, eliminar, salir con cambios, el escáner (cámara simulada y cada permiso) y las respuestas de Open Food Facts; `LoginScreen.test.js`, el ingreso y el registro. Ninguna prueba sale a internet. Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
 
 ### MenuInferior
 - **Props:** `opciones` (`{ clave, texto, icono, contador }`), `actual`, `onCambiar`
@@ -387,13 +416,15 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 - **El negro es el color de acción** (botones principales, filtro elegido, pestaña activa). El color se reserva para comunicar estados: verde = entregado, ámbar = stock bajo, rojo = agotado / cancelar / error.
 - **Líneas finas en vez de sombras**: las tarjetas tienen un borde de 1 píxel físico (`StyleSheet.hairlineWidth`).
 - **Jerarquía con tipografía**: títulos grandes y apretados, rótulos de sección en mayúsculas chicas con letras separadas, números con ancho fijo (`tabular-nums`) para que no "bailen".
+- **Se toca con el dedo:** todo control mide 44 px o más (`ZONA_TACTIL`).
+- **Pantallas anchas:** el contenido queda en una columna centrada de 680 px (`CENTRADO`).
 - **Botones**: `primario` (negro), `secundario` (gris claro), `peligro` (rojo suave) y `fantasma` (solo texto, para acciones de poca importancia como "Salir").
 
 | Token | Hex | Uso |
 |---|---|---|
 | `texto` / `primario` | `#0A0A0A` | Títulos, precios, botones principales, pestaña activa |
-| `textoSuave` | `#737373` | Detalles, subtítulos y rótulos de sección |
-| `textoTenue` | `#A3A3A3` | Placeholders y elementos no esenciales |
+| `textoSuave` | `#6B6B6B` | Detalles, subtítulos, rótulos y placeholders (AA también sobre `relleno`) |
+| `textoTenue` | `#8A8A8A` | Solo bordes y adornos, nunca texto |
 | `fondo` | `#FAFAFA` | Fondo de todas las pantallas |
 | `superficie` | `#FFFFFF` | Tarjetas y barra inferior |
 | `relleno` | `#F4F4F5` | Inputs, botones secundarios, miniaturas sin foto |
@@ -408,12 +439,13 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 
 - **Primera vez con internet:** sin una copia guardada se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
 - **Segundo plano:** con la app cerrada no se envía la cola; se envía al abrirla.
-- **Development build:** `expo-network` y `expo-crypto` son nativos: hay que generar una build nueva.
+- **Development build:** `expo-network`, `expo-crypto`, `expo-camera` y `expo-file-system` son nativos: hay que generar una build nueva.
 - **Web:** la sesión y el perfil viven en memoria (al recargar hay que entrar de nuevo, con conexión; la cola y el carrito siguen); el servidor debe permitir el origen por CORS.
+- **Open Food Facts:** cubre sobre todo alimentos envasados y lo completa el público: puede faltar un producto o tener datos incorrectos.
 - **Comprobantes:** el cliente sube solo imágenes (galería o cámara); los PDF que lleguen se muestran como "PDF" sin vista previa.
 
 ---
 
 ## Resumen para exponer (2 minutos)
 
-> Mano Poderosa es una app móvil híbrida construida con React Native y Expo para gestionar una tienda pequeña. Tiene dos roles: el cliente arma un carrito y envía solicitudes de pedido; el administrador las avanza, las entrega validando un código de retiro y administra el inventario (con foto de la cámara y conteo por sacudidas). Los datos viven en un servidor propio (Laravel + PostgreSQL), se manejan con hooks propios por tema y se distribuyen a las pantallas por props. La misma base de código corre en Android, iOS y Web.
+> Mano Poderosa es una app móvil híbrida construida con React Native y Expo para gestionar una tienda pequeña. Tiene dos roles: el cliente arma un carrito y envía solicitudes de pedido; el administrador las avanza, las entrega validando un código de retiro y administra el inventario (crear, editar y eliminar, con escáner de códigos, foto y conteo por sacudidas). Al escanear un producto nuevo, la API abierta de Open Food Facts propone su nombre y su foto. Los datos viven en un servidor propio (Laravel + PostgreSQL), se manejan con hooks propios por tema y se distribuyen a las pantallas por props. La misma base de código corre en Android, iOS y Web.

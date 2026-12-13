@@ -9,6 +9,7 @@
  * - usuarioId
  * - alSincronizar(resumen, { recargar }): hubo envíos o rechazos que no se
  *   pidieron desde el carrito. recargar = false si quien lo pidió ya va a releer.
+ * - alFallar(error): un envío no pudo hablar con el servidor
  *
  * Devuelve:
  * - entradas: las de la cola, de la más antigua a la más nueva
@@ -33,7 +34,7 @@ import useMontado from './useMontado';
 
 const SIN_RESULTADOS = { enviadas: [], rechazadas: [], error: null, reintentarEn: null };
 
-export default function useCola({ usuarioId, alSincronizar }) {
+export default function useCola({ usuarioId, alSincronizar, alFallar }) {
   const [entradas, setEntradas] = useState([]);
   const [enviandoId, setEnviandoId] = useState(null);
   const [sincronizando, setSincronizando] = useState(false);
@@ -87,6 +88,8 @@ export default function useCola({ usuarioId, alSincronizar }) {
 
     if (!montado.current) return resumen;
     if (enCurso.current === 0) setSincronizando(false);
+    // Un error interno es de esa solicitud: la tienda sí respondió
+    if (resumen.error && resumen.error.codigo !== 'ERROR_INTERNO') alFallar(resumen.error);
     if (resumen.reintentarEn && resumen.error?.codigo !== 'SESION_EXPIRADA') {
       setEspera({ ms: resumen.reintentarEn });
     }

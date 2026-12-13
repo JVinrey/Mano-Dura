@@ -263,6 +263,18 @@ describe('solicitudes sin conexión', () => {
     expect(notificaciones.notificarSolicitudRegistrada).toHaveBeenCalledTimes(1);
   });
 
+  it('si falla el envío aparece la banda, aunque el celular crea que tiene red', async () => {
+    await abrirApp();
+    servidor.caido = true;
+    await pedirArroz();
+    expect(screen.getByText(/^Sin conexión · datos del/)).toBeOnTheScreen();
+    servidor.caido = false;
+    await tocar('Reintentar la conexión');
+    await asentar();
+    expect(servidor.reservas.size).toBe(1);
+    expect(screen.queryByText(/^Sin conexión/)).toBeNull();
+  });
+
   it('también se envía al volver a primer plano y con "Sincronizar ahora"', async () => {
     await abrirApp();
     await cortar();

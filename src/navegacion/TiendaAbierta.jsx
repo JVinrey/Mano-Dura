@@ -18,7 +18,7 @@ export default function TiendaAbierta({ usuario, mensajeInicial, onSalir }) {
   // Con un navegador en pantalla, él decide qué releer al volver la red
   useReconexion(() => {
     if (datos.errorCarga) datos.cargar();
-  }, datos.marcarSinRed);
+  }, () => datos.marcarFalla());
 
   if (datos.cargando || datos.errorCarga) {
     return <PantallaCarga error={datos.errorCarga} onReintentar={datos.cargar} onSalir={onSalir} />;

@@ -45,6 +45,7 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
 
   const cola = useCola({
     usuarioId: usuario.id,
+    alFallar: datos.marcarFalla,
     // Envíos que se hicieron solos: se avisa igual que los del carrito
     alSincronizar: (resumen, { recargar: hayQueReleer }) => {
       mostrar(textoResumen(resumen));
@@ -58,7 +59,6 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
     const { error } = await cola.sincronizar({ recargar: false });
     // Si no hubo forma de hablar con la tienda, leer solo alargaría la espera
     if (error && error.codigo !== 'ERROR_INTERNO') {
-      if (error.codigo === 'SIN_CONEXION') datos.marcarSinRed();
       throw error;
     }
     await recargar();

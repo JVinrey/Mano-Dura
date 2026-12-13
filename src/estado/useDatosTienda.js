@@ -13,12 +13,13 @@
  * más nueva, se descarta.
  *
  * Devuelve { productos, solicitudes, comprobantes, clientes, cuenta,
- *            cargando, errorCarga, conexion, cargar(), recargar(), marcarSinRed() }
+ *            cargando, errorCarga, conexion, cargar(), recargar(), marcarFalla(error) }
  * - conexion: { estado, actualizadoEn }. estado es 'alDia' | 'actualizando' (se ve
  *   la copia y falta la respuesta) | 'sinConexion' | 'sinRespuesta'
  * - cargar(): primera lectura, con "Cargando…" o error si no hay copia. No lanza.
  * - recargar(): relee sin ocultar lo que ya se ve. Lanza si falla.
- * - marcarSinRed(): el celular avisó que perdió la red
+ * - marcarFalla(error): otra parte de la app no pudo hablar con el servidor. Sin
+ *   argumento: el celular avisó que perdió la red.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -40,6 +41,11 @@ export default function useDatosTienda({ id, rol, clienteId }) {
   const ultimaAplicada = useRef(0);
   const montado = useMontado();
 
+  const marcarFalla = useCallback((error) => {
+    const estado = !error || error.codigo === 'SIN_CONEXION' ? 'sinConexion' : 'sinRespuesta';
+    setConexion((previa) => ({ ...previa, estado }));
+  }, []);
+
   const recargar = useCallback(async () => {
     const esAdmin = rol === 'admin';
     // El cliente lee su cuenta solo si su usuario tiene un cliente asociado
@@ -60,8 +66,7 @@ export default function useDatosTienda({ id, rol, clienteId }) {
     } catch (e) {
       // Una falla vieja no dice nada si ya llegó una respuesta más nueva
       if (numero > ultimaAplicada.current) {
-        const estado = e.codigo === 'SIN_CONEXION' ? 'sinConexion' : 'sinRespuesta';
-        setConexion((previa) => ({ ...previa, estado }));
+        marcarFalla(e);
       }
       throw e;
     }
@@ -83,7 +88,7 @@ export default function useDatosTienda({ id, rol, clienteId }) {
     if (montado.current) {
       guardarCopia(id, leidos, ahora).catch((e) => console.log('No se pudo guardar la copia local:', e));
     }
-  }, [id, rol, clienteId, montado]);
+  }, [id, rol, clienteId, montado, marcarFalla]);
 
   // Al entrar y en cada "Reintentar" ("cargando" ya empieza en true)
   useEffect(() => {
@@ -123,7 +128,5 @@ export default function useDatosTienda({ id, rol, clienteId }) {
     setIntento((n) => n + 1);
   };
 
-  const marcarSinRed = useCallback(() => setConexion((previa) => ({ ...previa, estado: 'sinConexion' })), []);
-
-  return { ...datos, cargando, errorCarga, conexion, cargar, recargar, marcarSinRed };
+  return { ...datos, cargando, errorCarga, conexion, cargar, recargar, marcarFalla };
 }

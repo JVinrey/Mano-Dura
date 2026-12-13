@@ -1,0 +1,24 @@
+/**
+ * archivos.web.js — Versión para el navegador de archivos.js (mismas funciones, sobre Blob).
+ */
+export function tipoDeImagen(uri) {
+  const limpia = String(uri).split('?')[0].toLowerCase();
+  if (limpia.endsWith('.png')) return 'image/png';
+  if (limpia.endsWith('.webp')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+// La URI es blob: o data:. Se usa el File del selector o se convierte a Blob.
+export async function adjuntarArchivo(formulario, { uri, nombre, archivoWeb = null }) {
+  const blob = archivoWeb || (await (await fetch(uri)).blob());
+  formulario.append('archivo', blob, nombre);
+}
+
+// "encabezados" se ignora: el navegador no deja cambiar el User-Agent
+export async function descargarImagen(url, { signal }) {
+  const respuesta = await fetch(url, { signal, credentials: 'omit' });
+  if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+  const blob = await respuesta.blob();
+  if (!blob.type.startsWith('image/')) throw new Error('No es una imagen');
+  return { uri: URL.createObjectURL(blob), bytes: blob.size };
+}

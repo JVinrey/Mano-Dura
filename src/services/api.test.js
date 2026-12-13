@@ -6,6 +6,7 @@ import {
   obtenerToken,
   pedir,
   pedirArchivo,
+  TIEMPO_MAXIMO,
   URL_SERVIDOR,
   urlAbsoluta,
 } from './api';
@@ -81,6 +82,21 @@ describe('api', () => {
     abortado.name = 'AbortError';
     global.fetch.mockRejectedValue(abortado);
     await expect(pedir('/productos')).rejects.toMatchObject({ codigo: 'TIEMPO_AGOTADO' });
+  });
+
+  // El fetch de Expo (Android e iOS) rechaza con un FetchError, sin name = 'AbortError'
+  it('reconoce el tiempo agotado aunque el error no se llame AbortError', async () => {
+    jest.useFakeTimers();
+    global.fetch.mockImplementation(
+      (_url, { signal }) =>
+        new Promise((_resolver, rechazar) => {
+          signal.addEventListener('abort', () => rechazar(new Error('fetch failed: canceled')));
+        })
+    );
+    const pedido = pedir('/productos').catch((e) => e);
+    jest.advanceTimersByTime(TIEMPO_MAXIMO);
+    expect((await pedido).codigo).toBe('TIEMPO_AGOTADO');
+    jest.useRealTimers();
   });
 
   it('con 401 y sesión abierta borra el token y avisa que la sesión expiró', async () => {

@@ -8,8 +8,8 @@
  * Props:
  * - productos: lista de productos
  * - sinConexion: true si la última comunicación con el servidor falló
- * - onAgregar: función que agrega un producto (nombre, precio, stock, imagen, ubicacion);
- *   devuelve una promesa con true si el servidor lo guardó
+ * - onAgregar: función que agrega un producto ({ nombre, precio, stock, imagen, ubicacion });
+ *   devuelve una promesa con { ok, error, errorFoto } (ver useInventario)
  * - onSumarStock: función que suma 1 al stock de un producto
  * - onRestarStock: función que resta 1 al stock de un producto (mínimo 0)
  * - onAjustarStock: función (productoId, nuevoStock) para aplicar un conteo físico
@@ -208,10 +208,19 @@ export default function InventarioScreen({
 
     // Solo si el servidor lo guardó limpiamos y cerramos
     setAgregando(true);
-    const guardado = await onAgregar(nombre.trim(), precioNumero, stockNumero, imagen, ubicacion);
+    const { ok, error: problema, errorFoto } = await onAgregar({
+      nombre: nombre.trim(),
+      precio: precioNumero,
+      stock: stockNumero,
+      imagen,
+      ubicacion,
+    });
     setAgregando(false);
-    if (!guardado) return; // El error se muestra en el aviso de arriba
-    setExito(`Producto agregado: ${nombre.trim()}`);
+    if (!ok) {
+      setError(problema);
+      return;
+    }
+    setExito(`Producto agregado: ${nombre.trim()}${errorFoto ? `. No se pudo subir la foto: ${errorFoto}` : ''}`);
     setNombre('');
     setPrecio('');
     setStock('');

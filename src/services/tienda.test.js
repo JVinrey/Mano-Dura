@@ -1,10 +1,18 @@
+import { convertFormDataAsync } from 'expo/src/winter/fetch/convertFormData';
+import { File, Paths } from 'expo-file-system';
+import FormDataDelCelular from 'react-native/Libraries/Network/FormData';
+
 import { fijarToken } from './api';
+import { tipoDeImagen } from './archivos';
 import {
+  agregarProducto,
   anotarCargo,
   aprobarPago,
   cambiarLimiteCredito,
   cambiarStock,
   crearSolicitud,
+  editarProducto,
+  eliminarProducto,
   entregarSolicitud,
   listarClientes,
   listarPagos,
@@ -15,7 +23,6 @@ import {
   registrarAjuste,
   registrarCliente,
   subirComprobante,
-  tipoDeImagen,
 } from './tienda';
 
 function respuestaJson(status, cuerpo) {
@@ -194,5 +201,111 @@ describe('tienda', () => {
     expect(opciones.headers['Content-Type']).toBeUndefined();
     expect(pago).toMatchObject({ id: '5', estado: 'por_aprobar' });
   });
+
+  // En el celular, FormData es el de React Native y fetch arma el cuerpo con
+  // convertFormDataAsync. Se usan los dos reales: con la forma clásica
+  // { uri, name, type } falla y no se sube ninguna foto.
+  it('el archivo adjunto es uno que el fetch de Expo sabe enviar', async () => {
+    // jest-expo simula este módulo
+    const { installFormDataPatch } = jest.requireActual('expo/src/winter/FormData');
+    const FormDataDeNode = global.FormData;
+    global.FormData = installFormDataPatch(FormDataDelCelular);
+    try {
+      const foto = new File(Paths.cache, 'captura.png');
+      foto.write('bytes-de-la-foto');
+      global.fetch.mockResolvedValue(respuestaJson(201, { pago: { id: 5 } }));
+      await subirComprobante({ imagen: { uri: foto.uri, tipo: 'image/png' }, monto: 10 });
+
+      const { body } = await convertFormDataAsync(global.fetch.mock.calls[0][1].body, 'limite');
+      const texto = new TextDecoder().decode(body);
+      expect(texto).toContain('name="archivo"; filename="comprobante.png"');
+      expect(texto).toContain('content-type: image/png');
+      expect(texto).toContain('bytes-de-la-foto');
+    } finally {
+      global.FormData = FormDataDeNode;
+    }
+  });
 });
 
+describe('productos', () => {
+  const producto = { id: 5, nombre: 'Pan', precio: 0.25, stock: 3, codigoBarras: null, imagenUrl: null };
+  const llamadas = () => global.fetch.mock.calls.map(([url, { method }]) => `${method} ${url.split('/api/v1')[1]}`);
+
+  beforeEach(() => {
+    fijarToken('t');
+    global.fetch = jest.fn();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('crea con todos los campos y después sube la foto', async () => {
+    global.fetch
+      .mockResolvedValueOnce(respuestaJson(201, { producto }))
+      .mockResolvedValueOnce(respuestaJson(200, { producto: { ...producto, imagenUrl: '/api/v1/archivos/7' } }));
+    const guardado = await agregarProducto({
+      nombre: 'Pan',
+      precio: 0.25,
+      stock: 3,
+      codigoBarras: '5449000000996',
+      imagen: 'file:///pan.jpg',
+      ubicacion: { latitud: -0.1, longitud: -78.4, precision: 9 },
+    });
+    expect(llamadas()).toEqual(['POST /productos', 'POST /productos/5/imagen']);
+    expect(cuerpoEnviado(0)).toEqual({
+      nombre: 'Pan',
+      precio: 0.25,
+      stock: 3,
+      codigoBarras: '5449000000996',
+      latitud: -0.1,
+      longitud: -78.4,
+      precision: 9,
+    });
+    expect(guardado.errorFoto).toBeNull();
+    expect(guardado.producto.imagen).toMatch(/archivos\/7$/);
+  });
+
+  it('si la foto falla, el producto creado igual se devuelve con el motivo', async () => {
+    global.fetch
+      .mockResolvedValueOnce(respuestaJson(201, { producto }))
+      .mockResolvedValueOnce(respuestaJson(413, { error: { codigo: 'ARCHIVO_DEMASIADO_GRANDE', mensaje: 'Pesa más de 5 MB.' } }));
+    const guardado = await agregarProducto({ nombre: 'Pan', precio: 0.25, stock: 3, imagen: 'file:///pan.jpg' });
+    expect(guardado.producto.id).toBe('5');
+    expect(guardado.errorFoto).toMatchObject({ message: 'Pesa más de 5 MB.' });
+  });
+
+  it('edita enviando solo lo que cambió, sin stock', async () => {
+    global.fetch.mockResolvedValue(respuestaJson(200, { producto }));
+    await editarProducto('5', { precio: 0.3 });
+    expect(llamadas()).toEqual(['PATCH /productos/5']);
+    expect(cuerpoEnviado(0)).toEqual({ precio: 0.3 });
+  });
+
+  it('quita la foto, la ubicación y el código con null', async () => {
+    global.fetch.mockResolvedValue(respuestaJson(200, { producto }));
+    await editarProducto('5', { imagen: null, ubicacion: null, codigoBarras: null });
+    expect(cuerpoEnviado(0)).toEqual({ codigoBarras: null, imagenUrl: null, latitud: null, longitud: null, precision: null });
+  });
+
+  it('con solo la foto no hace PATCH, y si la subida falla lanza el error', async () => {
+    global.fetch.mockResolvedValueOnce(respuestaJson(200, { producto }));
+    await editarProducto('5', { imagen: 'file:///pan.jpg' });
+    expect(llamadas()).toEqual(['POST /productos/5/imagen']);
+
+    global.fetch.mockRejectedValueOnce(new TypeError('sin red'));
+    await expect(editarProducto('5', { imagen: 'file:///pan.jpg' })).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
+  });
+
+  it('si el PATCH falla no intenta subir la foto', async () => {
+    global.fetch.mockResolvedValue(respuestaJson(409, { error: { codigo: 'CODIGO_BARRAS_EN_USO', mensaje: 'Ya existe.' } }));
+    await expect(editarProducto('5', { codigoBarras: '5449000000996', imagen: 'file:///pan.jpg' })).rejects.toMatchObject({
+      codigo: 'CODIGO_BARRAS_EN_USO',
+    });
+    expect(llamadas()).toEqual(['PATCH /productos/5']);
+  });
+
+  it('elimina con DELETE', async () => {
+    global.fetch.mockResolvedValue(respuestaJson(200, { producto }));
+    await eliminarProducto('5');
+    expect(llamadas()).toEqual(['DELETE /productos/5']);
+  });
+});

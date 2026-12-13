@@ -32,6 +32,7 @@ export function productoDesdeServidor(p) {
   return {
     id: String(p.id),
     nombre: p.nombre,
+    codigoBarras: p.codigoBarras || null,
     precio: aNumero(p.precio),
     stock: aNumero(p.stock),
     imagen: urlAbsoluta(p.imagenUrl),

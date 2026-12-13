@@ -148,7 +148,9 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
     });
     datos = await leerCuerpo(respuesta); // dentro del tiempo máximo: el cuerpo también puede demorarse
   } catch (e) {
-    if (e?.name === 'AbortError') {
+    // Se pregunta a la señal y no al error: en el celular el fetch de Expo rechaza con
+    // un error propio que no se llama AbortError
+    if (control.signal.aborted || e?.name === 'AbortError') {
       throw new ErrorNegocio('TIEMPO_AGOTADO', 'El servidor tardó demasiado en responder. Intenta de nuevo');
     }
     throw new ErrorNegocio('SIN_CONEXION', 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo');

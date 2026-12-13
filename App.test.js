@@ -324,7 +324,7 @@ describe('administrador', () => {
     expect(screen.getByText('Datos inválidos')).toBeOnTheScreen();
     expect(screen.getByLabelText('Nombre').props.value).toBe('Pan');
 
-    tienda.agregarProducto.mockResolvedValue({ id: '3', imagenSubida: false });
+    tienda.agregarProducto.mockResolvedValue({ producto: crearProducto({ id: '3', nombre: 'Pan' }), errorFoto: null });
     await tocar('Agregar producto');
     expect(tienda.agregarProducto).toHaveBeenLastCalledWith(
       expect.objectContaining({ nombre: 'Pan', precio: 0.25, stock: 12, imagen: null, ubicacion: null })

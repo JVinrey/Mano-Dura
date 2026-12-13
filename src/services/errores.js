@@ -13,7 +13,8 @@
  * - NO_AUTENTICADO: correo o clave incorrectos
  * - LIMITE_CREDITO_SUPERADO: la deuda del cliente supera su límite (no puede reservar)
  * - VALIDACION: datos inválidos; detalles = [{ campo, mensaje }]
- * - PAGO_YA_REVISADO, MONTO_PAGADO_INVALIDO, CORREO_EN_USO, TELEFONO_EN_USO: mensaje del servidor
+ * - PAGO_YA_REVISADO, MONTO_PAGADO_INVALIDO, CORREO_EN_USO, TELEFONO_EN_USO, CODIGO_BARRAS_EN_USO:
+ *   mensaje del servidor
  * Códigos propios de la app:
  * - SIN_CONEXION / TIEMPO_AGOTADO: no se pudo hablar con el servidor
  * - RESPUESTA_INVALIDA: respondió algo que no es de la tienda, o la respuesta llegó cortada

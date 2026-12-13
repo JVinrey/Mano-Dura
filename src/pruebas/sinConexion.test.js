@@ -542,6 +542,17 @@ describe('sesión y cola', () => {
     expect(sesion.confirmarSesion).toHaveBeenCalledTimes(llamadas);
   });
 
+  it('al volver la red reintenta avisar los cierres de sesión pendientes, también en el login', async () => {
+    await abrirApp(null);
+    expect(screen.getByLabelText('Correo')).toBeOnTheScreen();
+    const antes = sesion.reintentarCierresPendientes.mock.calls.length;
+    await cortar();
+    await reconectar();
+    expect(sesion.reintentarCierresPendientes).toHaveBeenCalledTimes(antes + 1);
+    await volverAPrimerPlano();
+    expect(sesion.reintentarCierresPendientes).toHaveBeenCalledTimes(antes + 2);
+  });
+
   it('al desmontar no quedan oyentes de la red', async () => {
     await (await abrirApp()).unmount();
     expect(cuantosOyentes()).toBe(0);

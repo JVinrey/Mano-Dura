@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Único lugar para editar cifras y datos del equipo. Después: node scripts/actualizar-datos.js (Markdown) y node scripts/generar-informe.js (PDF). Un valor que empieza con [COMPLETAR se ve resaltado en el PDF.",
+  "_ayuda": "Único lugar para editar cifras y datos del equipo. Después: node scripts/actualizar-datos.js (Markdown) y python scripts/generar-informe.py (PDF). Un valor que empieza con [COMPLETAR se ve resaltado en el PDF.",
   "equipo": {
     "integrantes": [
       "[COMPLETAR: apellidos y nombres del integrante 1]",
@@ -40,28 +40,32 @@
     "apk": "[COMPLETAR: enlace de descarga del APK generado con EAS]"
   },
   "estado": {
-    "backendPublicado": "No. El backend Laravel todavía no está publicado: la dirección por defecto de la app no responde.",
-    "apk": "No. El APK todavía no existe: falta compilarlo con EAS (perfil preview), instalarlo y probarlo en un celular.",
-    "pruebaCelular": "No. Nada se probó todavía en un celular ni en un emulador Android.",
-    "push": "No demostrado. El código existe en la app y en la API; falta la recepción en un celular con el APK.",
-    "correcciones": "en la rama fix/revision-final, todavía sin integrar"
+    "backendPublicado": "No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.",
+    "apk": "Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.",
+    "pruebaCelular": "Emulador sí: tres rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.",
+    "push": "Demostrada de punta a punta en el emulador: Laravel, Expo, Firebase y aviso con la app en primer plano, en segundo plano y cerrada. Falta en un celular físico.",
+    "correcciones": "integradas en la rama feat/entrega-final",
+    "emulador": "emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)",
+    "apkPrueba": "APK universal de 106.002.427 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 6 min 7 s desde el commit 4611a95"
   },
   "cifras": {
     "fechaCorridas": "13 de diciembre de 2026",
-    "pruebasApp": 327,
-    "suitesApp": 19,
-    "pruebasBackend": 561,
-    "comprobacionesBackend": 3105,
+    "pruebasApp": 366,
+    "suitesApp": 24,
+    "pruebasBackend": 576,
+    "comprobacionesBackend": 3373,
     "archivosPruebaBackend": 20,
-    "newmanPeticiones": 47,
-    "newmanComprobaciones": 84,
+    "newmanPeticiones": 51,
+    "newmanComprobaciones": 91,
     "newmanFallas": 0,
     "capturas": 37,
-    "incidencias": 35
+    "incidencias": 51,
+    "capturasAndroid": 26,
+    "capturasEmulador": 77
   },
   "versiones": {
     "app": "1.0.0",
-    "versionCode": "[COMPLETAR: versionCode que asigne EAS al compilar]",
+    "versionCode": "1",
     "paquete": "com.manodura.tienda",
     "expo": "57.0.34",
     "reactNative": "0.86.3",
@@ -100,7 +104,7 @@
       "ruta": "/auth/logout",
       "rol": "Autenticado",
       "proposito": "Revocar el token actual y el registro push",
-      "estado": "en integración"
+      "estado": "integrado"
     },
     {
       "metodo": "GET",
@@ -156,7 +160,7 @@
       "ruta": "/productos/{id}/salida",
       "rol": "Admin",
       "proposito": "Restar stock en una sola operación",
-      "estado": "en integración"
+      "estado": "integrado"
     },
     {
       "metodo": "POST",
@@ -345,74 +349,74 @@
     {
       "n": 1,
       "punto": "La aplicación se instala y abre sin errores críticos.",
-      "estado": "no",
-      "detalle": "El APK todavía no existe. La versión web abre sin errores contra el backend local."
+      "estado": "parcial",
+      "detalle": "El APK de prueba (perfil demo) se instala y abre en un emulador Android 16 sin cierres ni ANR en logcat. Falta el APK de EAS en un celular físico."
     },
     {
       "n": 2,
       "punto": "Existe login, registro, dashboard y mínimo tres pantallas funcionales adicionales.",
       "estado": "si",
-      "detalle": "Login, registro, Inicio y 8 pestañas más con datos reales (sección 6). Probado en el navegador."
+      "detalle": "Login, registro, Inicio y 8 pestañas más con datos reales (sección 6), recorridas en el emulador Android y en el navegador."
     },
     {
       "n": 3,
       "punto": "El CRUD principal funciona completamente.",
       "estado": "si",
-      "detalle": "Productos: crear, leer, editar y eliminar contra PostgreSQL (navegador, Newman y PHPUnit). También solicitudes y clientes."
+      "detalle": "Productos: crear, leer, editar y eliminar contra PostgreSQL desde el APK en el emulador, con Newman y con PHPUnit. También solicitudes y clientes."
     },
     {
       "n": 4,
       "punto": "React Native consume la API REST de Laravel.",
-      "estado": "parcial",
-      "detalle": "Comprobado con la versión web de la misma app contra Laravel local. Falta el APK contra el backend publicado."
+      "estado": "si",
+      "detalle": "El APK en el emulador consume la API Laravel local (cada acción comprobada en PostgreSQL). Falta repetirlo contra el backend publicado."
     },
     {
       "n": 5,
       "punto": "Laravel guarda y consulta información en PostgreSQL.",
       "estado": "si",
-      "detalle": "{cifras.pruebasBackend} pruebas contra PostgreSQL real; consultas a la base durante el recorrido."
+      "detalle": "{cifras.pruebasBackend} pruebas contra PostgreSQL real; consultas a la base durante las rondas en el emulador."
     },
     {
       "n": 6,
       "punto": "La gestión de estado actualiza correctamente la interfaz.",
       "estado": "si",
-      "detalle": "Hooks por tema; pruebas de interfaz con respuestas tardías y fallas parciales."
+      "detalle": "Hooks por tema; pruebas de interfaz con respuestas tardías y fallas parciales; recorridos en el emulador."
     },
     {
       "n": 7,
       "punto": "Se utiliza una capacidad nativa o sensor relevante.",
-      "estado": "parcial",
-      "detalle": "Cámara, escáner, GPS, acelerómetro y notificaciones implementados; probados con simulaciones. Falta el celular."
+      "estado": "si",
+      "detalle": "Cámara (fotos y escáner EAN-13 real), GPS, acelerómetro y notificaciones probados en el emulador Android con sus permisos. Falta repetirlo en un celular físico."
     },
     {
       "n": 8,
       "punto": "Existe persistencia local y evidencia offline-first.",
-      "estado": "parcial",
-      "detalle": "Cola, copia y carrito comprobados en el navegador y en Jest con SQLite real. Falta el modo avión en el celular."
+      "estado": "si",
+      "detalle": "Sin red en el emulador (Wi-Fi y datos apagados): copia con fecha, pedido Por enviar, cola conservada tras cerrar la app y envío único al volver la red."
     },
     {
       "n": 9,
       "punto": "Se aplicaron validaciones y medidas de seguridad.",
       "estado": "si",
-      "detalle": "Validación en app y API, Sanctum, roles, límites de intentos, claves fuera del código. Correcciones de la revisión final en integración."
+      "detalle": "Validación en app y API, Sanctum con cierre de sesión en el servidor, roles, límite de intentos por correo e IP, claves fuera del código, allowBackup desactivado."
     },
     {
       "n": 10,
       "punto": "Se realizaron pruebas, depuración y optimización.",
       "estado": "si",
-      "detalle": "Plan de pruebas, registro de incidencias y optimizaciones medidas (secciones 11 y anexos)."
+      "detalle": "Plan de pruebas con resultados del emulador, registro de incidencias (incluidos fallos que solo aparecieron en Android) y optimizaciones medidas."
     },
     {
       "n": 11,
       "punto": "Se generó y probó el APK/AAB.",
-      "estado": "no",
-      "detalle": "Pendiente del equipo: build preview con EAS y prueba en un celular."
+      "estado": "parcial",
+      "detalle": "APK compilado y probado en un emulador Android 16. Falta el APK de EAS (perfil preview) contra el backend publicado y la prueba en un celular físico."
     },
     {
       "n": 12,
       "punto": "El informe, repositorio, README y evidencias están completos.",
       "estado": "parcial",
-      "detalle": "Informe, README y evidencias listos. Faltan enlaces públicos, APK y capturas del celular."
+      "detalle": "Informe, README, evidencias y capturas de Android listos. Faltan enlaces públicos, APK definitivo, capturas del celular y los datos del equipo."
     },
     {
       "n": 13,
@@ -423,12 +427,13 @@
     {
       "n": 14,
       "punto": "Las notificaciones se encuentran implementadas y demostrables.",
-      "estado": "parcial",
-      "detalle": "Implementadas en la app y en la API. La recepción en un celular no se demostró."
+      "estado": "si",
+      "detalle": "Push real demostrada en el emulador: pedido nuevo, aviso con la app abierta, en segundo plano y cerrada, y el toque abre Solicitudes. Falta en un celular físico."
     }
   ],
   "evidencias": {
     "capturasCelular": "[COMPLETAR: capturas del celular en docs/entrega/capturas/celular/]",
-    "newman": "docs/entrega/evidencias/newman-2026-12-13.txt"
+    "newman": "docs/entrega/evidencias/newman-2026-12-13.txt",
+    "capturasAndroid": "docs/entrega/capturas/android/"
   }
 }

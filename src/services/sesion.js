@@ -2,7 +2,8 @@
  * sesion.js — Inicio y cierre de sesión contra el servidor de Mano Poderosa.
  *
  * - iniciarSesion: POST /auth/login y guarda el token (JWT) y el usuario.
- * - restaurarSesion: al abrir la app, lee el token guardado y lo confirma con GET /auth/yo.
+ * - restaurarSesion: al abrir la app entra con el token y el usuario guardados, sin esperar al servidor.
+ * - confirmarSesion: comprueba ese token con GET /auth/yo y trae el usuario actualizado.
  * - cerrarSesion: da de baja el celular para avisos push y borra el token.
  *
  * Dónde se guarda: con expo-secure-store en Android/iOS. En web (o si el
@@ -56,6 +57,17 @@ async function leerTokenGuardado() {
     }
   }
   return memoria.token;
+}
+
+// Usuario guardado, o null si falta o no se puede leer
+async function leerUsuarioGuardado() {
+  if (!(await almacenDisponible())) return memoria.usuario;
+  try {
+    const usuario = JSON.parse(await SecureStore.getItemAsync(CLAVE_USUARIO));
+    return usuario?.id && usuario?.rol ? usuario : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -140,28 +152,49 @@ export async function registrarCuenta({ nombre, correo, telefono, clave }) {
 }
 
 /**
- * Recupera la sesión guardada al abrir la app.
- * Devuelve el usuario, o null si no había sesión o el token ya no sirve.
- * Si no hay conexión lanza el error, para que la app ofrezca "Reintentar".
+ * Recupera la sesión guardada al abrir la app. Devuelve el usuario, o null si no
+ * había sesión o el token ya no sirve.
+ *
+ * Con token y usuario guardados entra en el acto, sin red: después hay que llamar
+ * a confirmarSesion(). Si falta el usuario (o está dañado) lo pide al servidor y,
+ * si no hay conexión, lanza el error para que la app ofrezca "Reintentar".
  */
 export async function restaurarSesion() {
   const token = await leerTokenGuardado();
   if (!token) return null;
   fijarToken(token);
+  const guardado = await leerUsuarioGuardado();
+  if (guardado) return guardado;
   try {
-    const datos = await pedir('/auth/yo');
-    const usuario = usuarioDesdeServidor(datos.usuario);
-    await guardar(token, usuario); // por si cambió el nombre o el rol
-    registrarPushEnServidor();
-    return usuario;
+    return await confirmarSesion();
   } catch (e) {
-    if (e.codigo === 'SESION_EXPIRADA' || e.status === 401) {
-      await borrarSesionGuardada();
-      return null;
-    }
+    if (e.codigo === 'SESION_EXPIRADA') return null;
     fijarToken(null);
     throw e;
   }
+}
+
+/**
+ * Comprueba la sesión abierta con el servidor y devuelve el usuario actualizado.
+ * Si el token ya no sirve lo borra y lanza SESION_EXPIRADA; con cualquier otra
+ * falla la sesión sigue abierta. Devuelve null si mientras tanto se cerró.
+ */
+export async function confirmarSesion() {
+  const token = obtenerToken();
+  if (!token) return null;
+  let datos;
+  try {
+    datos = await pedir('/auth/yo');
+  } catch (e) {
+    // pedir() ya olvidó el token; si entró otra persona, hay uno nuevo que no se toca
+    if (e.codigo === 'SESION_EXPIRADA' && !obtenerToken()) await borrarSesionGuardada();
+    throw e;
+  }
+  if (obtenerToken() !== token) return null; // sin esto se volvería a guardar una sesión ya cerrada
+  const usuario = usuarioDesdeServidor(datos.usuario);
+  await guardar(token, usuario); // por si cambió el nombre o el rol
+  registrarPushEnServidor();
+  return usuario;
 }
 
 /**

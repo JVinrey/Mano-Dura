@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { obtenerToken } from './api';
 import { registrarParaPush } from './notificaciones';
-import { cerrarSesion, iniciarSesion, registrarCuenta, restaurarSesion } from './sesion';
+import { cerrarSesion, confirmarSesion, iniciarSesion, registrarCuenta, restaurarSesion } from './sesion';
 
 jest.mock('expo-secure-store', () => ({
   isAvailableAsync: jest.fn(),
@@ -67,6 +67,65 @@ describe('sesion', () => {
     await expect(restaurarSesion()).resolves.toBeNull();
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('mano_dura_sesion_token');
     expect(obtenerToken()).toBeNull();
+  });
+
+  describe('sin esperar al servidor', () => {
+    const ANA = { id: '2', nombre: 'Ana', rol: 'cliente', correo: 'ana@mitienda.com', clienteId: '1' };
+    const guardados = (token, usuario) =>
+      SecureStore.getItemAsync.mockImplementation(async (clave) => (clave.endsWith('token') ? token : usuario));
+
+    it('con token y usuario guardados entra sin red y deja el token listo', async () => {
+      guardados('jwt-guardado', JSON.stringify(ANA));
+      await expect(restaurarSesion()).resolves.toEqual(ANA);
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(obtenerToken()).toBe('jwt-guardado');
+    });
+
+    it('con el usuario guardado dañado lo pide al servidor; sin red ofrece reintentar', async () => {
+      guardados('jwt-guardado', '{roto');
+      global.fetch.mockRejectedValue(new TypeError('Network request failed'));
+      await expect(restaurarSesion()).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
+      expect(obtenerToken()).toBeNull();
+    });
+
+    it('confirmar trae el usuario actualizado y lo guarda', async () => {
+      guardados('jwt-guardado', JSON.stringify(ANA));
+      await restaurarSesion();
+      global.fetch.mockResolvedValue(respuestaJson(200, { usuario: { ...USUARIO_SERVIDOR, nombre: 'Ana María' } }));
+      await expect(confirmarSesion()).resolves.toMatchObject({ nombre: 'Ana María' });
+      expect(JSON.parse(SecureStore.setItemAsync.mock.lastCall[1]).nombre).toBe('Ana María');
+    });
+
+    it('si al confirmar no hay red, la sesión sigue abierta', async () => {
+      guardados('jwt-guardado', JSON.stringify(ANA));
+      await restaurarSesion();
+      SecureStore.deleteItemAsync.mockClear();
+      global.fetch.mockRejectedValue(new TypeError('Network request failed'));
+      await expect(confirmarSesion()).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
+      expect(obtenerToken()).toBe('jwt-guardado');
+      expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+    });
+
+    it('si al confirmar el token venció, lo borra', async () => {
+      guardados('jwt-guardado', JSON.stringify(ANA));
+      await restaurarSesion();
+      global.fetch.mockResolvedValue(respuestaJson(401, {}));
+      await expect(confirmarSesion()).rejects.toMatchObject({ codigo: 'SESION_EXPIRADA' });
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('mano_dura_sesion_token');
+    });
+
+    it('una confirmación que llega después de salir no vuelve a guardar la sesión', async () => {
+      guardados('jwt-guardado', JSON.stringify(ANA));
+      await restaurarSesion();
+      let responder;
+      global.fetch.mockReturnValue(new Promise((resolver) => (responder = resolver)));
+      const confirmacion = confirmarSesion();
+      await cerrarSesion();
+      SecureStore.setItemAsync.mockClear();
+      responder(respuestaJson(200, { usuario: USUARIO_SERVIDOR }));
+      await expect(confirmacion).resolves.toBeNull();
+      expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+    });
   });
 
   it('sin sesión guardada no llama al servidor', async () => {

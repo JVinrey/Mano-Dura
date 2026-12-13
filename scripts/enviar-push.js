@@ -41,7 +41,7 @@ async function enviar() {
       body: cuerpo,
       sound: 'default',
       channelId: 'default', // Mismo canal que crea la app en Android
-      data: { pantalla: 'reservas', tipo: 'push_prueba' },
+      data: { pantalla: 'misSolicitudes', tipo: 'push_prueba' },
     }),
   });
   const resultado = await respuesta.json();

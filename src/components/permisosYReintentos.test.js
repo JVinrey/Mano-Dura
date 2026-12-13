@@ -6,6 +6,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Linking } from 'react-native';
 
+import { marcarDestino } from '../estado/fotoPendiente';
+
 import MiCuentaScreen from '../screens/MiCuentaScreen';
 import { fijarToken } from '../services/api';
 import ImagenComprobante from './ImagenComprobante';
@@ -15,6 +17,7 @@ jest.mock('expo-image-picker', () => ({
   requestMediaLibraryPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
+  getPendingResultAsync: jest.fn(),
 }));
 
 const permiso = (granted, canAskAgain) => ({ granted, canAskAgain, status: granted ? 'granted' : 'denied' });
@@ -67,14 +70,12 @@ describe('foto pendiente (Android cerró la app con la cámara abierta)', () => 
   const sistema = Platform.OS;
   beforeEach(() => {
     Platform.OS = 'android';
-    ImagePicker.getPendingResultAsync = jest.fn();
   });
   afterEach(() => {
     Platform.OS = sistema;
   });
 
   it('Mi cuenta recupera la captura que se estaba eligiendo', async () => {
-    const { marcarDestino } = require('../estado/fotoPendiente');
     marcarDestino('comprobante');
     ImagePicker.getPendingResultAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///cache/c.jpg' }] });
     await render(<MiCuentaScreen cuenta={cuenta} comprobantes={[]} onSubirComprobante={jest.fn()} />);
@@ -83,7 +84,6 @@ describe('foto pendiente (Android cerró la app con la cámara abierta)', () => 
   });
 
   it('si la foto era para otro formulario, no la toma', async () => {
-    const { marcarDestino } = require('../estado/fotoPendiente');
     marcarDestino('perfil:2');
     await render(<MiCuentaScreen cuenta={cuenta} comprobantes={[]} onSubirComprobante={jest.fn()} />);
     expect(ImagePicker.getPendingResultAsync).not.toHaveBeenCalled();

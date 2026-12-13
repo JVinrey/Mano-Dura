@@ -196,6 +196,14 @@ describe.each(VERSIONES)('base local $nombre', ({ nombre, limpiar, abrir, danar 
     });
   });
 
+  it('borrar el perfil de una cuenta no toca el de otra', async () => {
+    await base.guardarPerfil({ usuarioId: ANA, nombre: 'Ana', correo: 'ana@correo.com', cedula: '1712345678' });
+    await base.guardarPerfil({ usuarioId: LUIS, nombre: 'Luis', correo: 'luis@correo.com' });
+    await base.borrarPerfil(ANA);
+    await expect(base.obtenerPerfil(ANA)).resolves.toBeNull();
+    await expect(base.obtenerPerfil(LUIS)).resolves.toMatchObject({ nombre: 'Luis' });
+  });
+
   if (nombre === 'nativa') {
     it('una instalación anterior migra sin perder el perfil ni sus tablas viejas', async () => {
       const real = sqliteDeNode.baseReal();

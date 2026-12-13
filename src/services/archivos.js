@@ -33,6 +33,20 @@ export async function adjuntarArchivo(formulario, { uri, nombre, tipo = null }) 
 }
 
 /**
+ * Borra un archivo de la app (caché o documentos), por ejemplo la foto del perfil al
+ * cerrar sesión. Una URI de otro lado (servidor, galería) no se toca.
+ * Devuelve true si el archivo era de la app.
+ */
+export function borrarArchivoPropio(uri) {
+  if (typeof uri !== 'string' || !uri.startsWith('file:')) return false;
+  const propio = [Paths.cache, Paths.document].some((carpeta) => uri.startsWith(carpeta.uri));
+  if (!propio) return false;
+  const archivo = new File(uri);
+  if (archivo.exists) archivo.delete();
+  return true;
+}
+
+/**
  * Descarga una foto a la carpeta temporal y devuelve { uri, bytes } (bytes = tamaño).
  * signal permite cancelarla.
  */

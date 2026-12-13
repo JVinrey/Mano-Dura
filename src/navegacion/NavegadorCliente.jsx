@@ -10,11 +10,7 @@
  * - mensajeInicial: aviso para mostrar al entrar
  * - onSalir: cierra la sesión
  */
-import { StyleSheet, View } from 'react-native';
-import { useState } from 'react';
-
 import BandaConexion from '../components/BandaConexion';
-import Confirmacion from '../components/ui/Confirmacion';
 import useCarrito from '../estado/useCarrito';
 import useCola from '../estado/useCola';
 import useCuentaClientes from '../estado/useCuentaClientes';
@@ -29,10 +25,10 @@ import CuentaScreen from '../screens/CuentaScreen';
 import MiCuentaScreen from '../screens/MiCuentaScreen';
 import SolicitudesLocales from '../screens/SolicitudesLocales';
 import { notificarSolicitudRegistrada } from '../services/notificaciones';
-import { COLORES, ESPACIO } from '../theme';
 import { sigueActiva, textoResumen } from '../utils/cola';
 import MarcoPrincipal from './MarcoPrincipal';
 import useBotonAtras from './useBotonAtras';
+import useConfirmarSalida from './useConfirmarSalida';
 import useHistorial from './useHistorial';
 import useToqueDeAviso from './useToqueDeAviso';
 
@@ -41,7 +37,6 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
   const { actual, ir, volver } = useHistorial('catalogo');
   const { mensaje, mostrar, cerrar } = useMensaje(mensajeInicial);
   const { guardando, escribir } = useEscritura({ recargar, mostrar });
-  const [confirmandoSalida, setConfirmandoSalida] = useState(false);
 
   const cola = useCola({
     usuarioId: usuario.id,
@@ -91,8 +86,8 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
 
   const sinConexion = datos.conexion.estado === 'sinConexion' || datos.conexion.estado === 'sinRespuesta';
 
-  // Salir no pierde la cola, pero nadie la envía hasta volver a entrar: se avisa antes
-  const salir = () => (cola.entradas.length > 0 ? setConfirmandoSalida(true) : onSalir());
+  // Salir no pierde la cola, pero nadie la envía hasta volver a entrar; el perfil sí se borra
+  const salida = useConfirmarSalida({ usuarioId: usuario.id, porEnviar: cola.entradas.length, onSalir });
 
   const opciones = [
     { clave: 'catalogo', texto: 'Catálogo', icono: 'storefront' },
@@ -169,7 +164,7 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
       opciones={opciones}
       actual={actual}
       onIr={ir}
-      onSalir={salir}
+      onSalir={salida.pedir}
       banda={
         <>
           <BandaConexion
@@ -178,18 +173,7 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
             onReintentar={refrescar}
             reintentando={refrescando}
           />
-          {confirmandoSalida ? (
-            <View style={styles.salida}>
-              <Confirmacion
-                texto={`Tienes ${
-                  cola.entradas.length === 1 ? '1 solicitud' : `${cola.entradas.length} solicitudes`
-                } por enviar. Si sales, quedan guardadas en este dispositivo y se enviarán cuando vuelvas a entrar con esta cuenta.`}
-                textoConfirmar="Salir"
-                onConfirmar={onSalir}
-                onVolver={() => setConfirmandoSalida(false)}
-              />
-            </View>
-          ) : null}
+          {salida.aviso}
         </>
       }
     >
@@ -197,11 +181,3 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
     </MarcoPrincipal>
   );
 }
-
-const styles = StyleSheet.create({
-  salida: {
-    paddingHorizontal: ESPACIO.xl,
-    paddingBottom: ESPACIO.md,
-    backgroundColor: COLORES.superficie,
-  },
-});

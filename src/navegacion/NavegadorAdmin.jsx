@@ -28,6 +28,7 @@ import { ESTADOS_PAGO } from '../utils/cuenta';
 import { ESTADOS } from '../utils/solicitudes';
 import MarcoPrincipal from './MarcoPrincipal';
 import useBotonAtras from './useBotonAtras';
+import useConfirmarSalida from './useConfirmarSalida';
 import useHistorial from './useHistorial';
 import useToqueDeAviso from './useToqueDeAviso';
 
@@ -68,6 +69,8 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     cuidador.current = funcion;
   }, []);
   const salirHacia = (accion) => (cuidador.current ? cuidador.current(accion) : accion());
+  // Al salir se borra el perfil guardado en el celular: se pregunta antes
+  const salida = useConfirmarSalida({ usuarioId: usuario.id, onSalir });
 
   // El detalle de un cliente taparía los comprobantes: se cierra antes
   const verComprobantes = () => {
@@ -167,14 +170,17 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
       onIr={(pantalla) => {
         if (pantalla !== actual) salirHacia(() => ir(pantalla));
       }}
-      onSalir={() => salirHacia(onSalir)}
+      onSalir={() => salirHacia(salida.pedir)}
       banda={
-        <BandaConexion
-          conexion={datos.conexion}
-          ayuda="Puedes consultar. Para guardar cambios necesitas conexión."
-          onReintentar={refrescar}
-          reintentando={refrescando}
-        />
+        <>
+          <BandaConexion
+            conexion={datos.conexion}
+            ayuda="Puedes consultar. Para guardar cambios necesitas conexión."
+            onReintentar={refrescar}
+            reintentando={refrescando}
+          />
+          {salida.aviso}
+        </>
       }
     >
       {pantallas[actual]()}

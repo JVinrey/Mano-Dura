@@ -22,6 +22,7 @@ import {
 } from './src/pruebas/datos';
 import { vaciarBases } from './src/pruebas/sqliteDeNode';
 import * as api from './src/services/api';
+import { guardarPerfil, obtenerPerfil } from './src/services/baseDatos';
 import { ErrorNegocio } from './src/services/errores';
 import * as notificaciones from './src/services/notificaciones';
 import * as sesion from './src/services/sesion';
@@ -156,6 +157,37 @@ describe('sesión', () => {
     expect(boton('Ingresar')).toBeOnTheScreen();
     expect(screen.queryByText('Arroz')).toBeNull();
     expect(sesion.cerrarSesion).toHaveBeenCalledTimes(1);
+  });
+
+  it('con un perfil guardado, Salir avisa que se borra y lo borra al confirmar', async () => {
+    await abrirComo(ADMIN);
+    await guardarPerfil({ usuarioId: ADMIN.id, nombre: 'Dueño', correo: 'admin@correo.com', cedula: '1712345678' });
+    await guardarPerfil({ usuarioId: ANA.id, nombre: 'Ana', correo: 'ana@correo.com' });
+    await tocar('Cerrar sesión');
+    expect(screen.getByText(/se borra de este dispositivo tu perfil/)).toBeOnTheScreen();
+    expect(sesion.cerrarSesion).not.toHaveBeenCalled();
+
+    await tocar('Volver');
+    expect(screen.getByRole('header', { name: 'Inicio' })).toBeOnTheScreen();
+    await tocar('Cerrar sesión');
+    await tocar('Salir');
+
+    expect(boton('Ingresar')).toBeOnTheScreen();
+    expect(sesion.cerrarSesion).toHaveBeenCalledTimes(1);
+    await waitFor(async () => expect(await obtenerPerfil(ADMIN.id)).toBeNull());
+    expect(await obtenerPerfil(ANA.id)).toMatchObject({ nombre: 'Ana' }); // el de otra cuenta queda
+  });
+
+  it('si la sesión expira no borra el perfil', async () => {
+    await abrirComo(ANA);
+    await guardarPerfil({ usuarioId: ANA.id, nombre: 'Ana', correo: 'ana@correo.com' });
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
+    api.fijarToken('vencido');
+    await act(async () => {
+      await api.pedir('/productos').catch(() => {});
+    });
+    expect(boton('Ingresar')).toBeOnTheScreen();
+    expect(await obtenerPerfil(ANA.id)).toMatchObject({ nombre: 'Ana' });
   });
 
   it('si el servidor rechaza el token vuelve al login con un aviso', async () => {

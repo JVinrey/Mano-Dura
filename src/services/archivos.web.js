@@ -14,6 +14,11 @@ export async function adjuntarArchivo(formulario, { uri, nombre, archivoWeb = nu
   formulario.append('archivo', blob, nombre);
 }
 
+// En el navegador las fotos son URLs blob: o data:, sin archivo que borrar
+export function borrarArchivoPropio() {
+  return false;
+}
+
 // "encabezados" se ignora: el navegador no deja cambiar el User-Agent
 export async function descargarImagen(url, { signal }) {
   const respuesta = await fetch(url, { signal, credentials: 'omit' });

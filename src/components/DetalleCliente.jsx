@@ -17,11 +17,13 @@
  * - onAnotarCargo: ({ monto, descripcion }) => Promise<string>
  * - onRegistrarAjuste: ({ monto, descripcion }) => Promise<string>
  *
- * Todo cambio pide confirmación en pantalla antes de guardarse.
+ * Todo cambio pide confirmación en pantalla antes de guardarse, y salir con algo
+ * escrito sin guardar (volver, otra pestaña, Atrás) pregunta antes de perderlo.
  */
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { CENTRADO, COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 import {
   formatearEfecto,
@@ -75,10 +77,15 @@ export default function DetalleCliente({
   const [confirmando, setConfirmando] = useState(null);
 
   const limitePersonal = cliente?.limitePersonalizado;
-  const limite = limiteEditado ?? (limitePersonal == null ? '' : String(limitePersonal));
+  const limiteGuardado = limitePersonal == null ? '' : String(limitePersonal);
+  const limite = limiteEditado ?? limiteGuardado;
+
+  const salir = useCuidarCambios(
+    () => (limiteEditado !== null && limiteEditado.trim() !== limiteGuardado) || monto.trim() || descripcion.trim()
+  );
 
   const volver = (
-    <Boton texto="‹ Clientes" variante="fantasma" compacto onPress={onVolver} style={styles.volver} accessibilityLabel="Volver a la lista de clientes" />
+    <Boton texto="‹ Clientes" variante="fantasma" compacto onPress={() => salir(onVolver)} style={styles.volver} accessibilityLabel="Volver a la lista de clientes" />
   );
 
   if (!cliente) {

@@ -30,6 +30,7 @@ import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { CENTRADO, COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
 import {
   ESTADOS_PAGO,
@@ -63,6 +64,7 @@ export default function MiCuentaScreen({
   const [nota, setNota] = useState('');
   const [errorMonto, setErrorMonto] = useState('');
   const [error, setError] = useState(''); // Error general (permiso, archivo o servidor)
+  useCuidarCambios(() => imagen || monto.trim() || nota.trim());
 
   const deuda = cuenta?.deuda ?? 0;
   const limite = cuenta?.limiteCredito ?? 0;

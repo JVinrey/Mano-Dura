@@ -27,6 +27,7 @@ import SolicitudesLocales from '../screens/SolicitudesLocales';
 import { notificarSolicitudRegistrada } from '../services/notificaciones';
 import { sigueActiva, textoResumen } from '../utils/cola';
 import MarcoPrincipal from './MarcoPrincipal';
+import { useSalidaCuidada } from './salidaCuidada';
 import useBotonAtras from './useBotonAtras';
 import useConfirmarSalida from './useConfirmarSalida';
 import useHistorial from './useHistorial';
@@ -75,11 +76,20 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
   const acciones = useSolicitudesCliente({ usuario, productos, carrito, cola, escribir, mostrar, ir });
   const { subirComprobante } = useCuentaClientes({ escribir });
 
-  useBotonAtras(volver);
+  // Mi cuenta y el perfil tienen formularios: preguntan antes de perder lo escrito
+  const cuidado = useSalidaCuidada();
+  useBotonAtras(() => {
+    if (cuidado.cancelar()) return true;
+    if (cuidado.hayCambios()) {
+      cuidado.salirHacia(volver);
+      return true;
+    }
+    return volver();
+  });
 
   useToqueDeAviso(({ pantalla, tipo }) => {
-    if (pantalla === 'misSolicitudes' || tipo === 'reserva_lista') ir('misSolicitudes');
-    else if (tipo === 'pago_aprobado' || tipo === 'pago_rechazado') ir('miCuenta');
+    if (pantalla === 'misSolicitudes' || tipo === 'reserva_lista') cuidado.salirHacia(() => ir('misSolicitudes'));
+    else if (tipo === 'pago_aprobado' || tipo === 'pago_rechazado') cuidado.salirHacia(() => ir('miCuenta'));
     else return;
     recargar().catch(() => {}); // Sin conexión se ve lo último leído
   });
@@ -163,8 +173,10 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
     <MarcoPrincipal
       opciones={opciones}
       actual={actual}
-      onIr={ir}
-      onSalir={salida.pedir}
+      onIr={(pantalla) => {
+        if (pantalla !== actual) cuidado.salirHacia(() => ir(pantalla));
+      }}
+      onSalir={() => cuidado.salirHacia(salida.pedir)}
       banda={
         <>
           <BandaConexion
@@ -173,11 +185,12 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
             onReintentar={refrescar}
             reintentando={refrescando}
           />
+          {cuidado.aviso}
           {salida.aviso}
         </>
       }
     >
-      {pantallas[actual]()}
+      <cuidado.Proveedor>{pantallas[actual]()}</cuidado.Proveedor>
     </MarcoPrincipal>
   );
 }

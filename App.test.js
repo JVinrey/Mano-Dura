@@ -384,6 +384,30 @@ describe('administrador', () => {
     expect(screen.getByRole('header', { name: 'Clientes' })).toBeOnTheScreen();
   });
 
+  it('con un cargo a medio escribir, volver o cambiar de pestaña pregunta antes de perderlo', async () => {
+    await abrirComo(ADMIN, { clientes: [crearCliente()] });
+    await pestana('Clientes');
+    tienda.obtenerCliente.mockResolvedValue(crearCliente());
+    await tocar('Ana, deuda 5.00 dólares. Abrir detalle');
+    await fireEvent.changeText(screen.getByLabelText('Monto'), '2');
+
+    await tocar('Volver a la lista de clientes');
+    expect(screen.getByText('Hay cambios sin guardar. ¿Salir y perderlos?')).toBeOnTheScreen();
+    await tocar('Volver');
+    expect(screen.getByLabelText('Monto').props.value).toBe('2');
+
+    await pestana('Inicio');
+    expect(screen.getByRole('header', { name: 'Ana' })).toBeOnTheScreen();
+    await tocar('Sí, descartar');
+    expect(screen.getByRole('header', { name: 'Inicio' })).toBeOnTheScreen();
+  });
+
+  it('"Por cobrar" de Clientes usa el mismo criterio que Inicio: un saldo a favor no resta', async () => {
+    await abrirComo(ADMIN, { clientes: [crearCliente({ deuda: 5 }), crearCliente({ id: '2', nombre: 'Luis', deuda: -3 })] });
+    await pestana('Clientes');
+    expect(screen.getByText('Por cobrar $5.00')).toBeOnTheScreen();
+  });
+
   it('desde Inicio revisa los comprobantes y aprueba uno', async () => {
     await abrirComo(ADMIN, { pagos: [crearComprobante()] });
     await tocar('Revisar comprobantes por aprobar');
@@ -457,6 +481,17 @@ describe('botón Atrás de Android', () => {
     expect(await atras()).toBe(true);
     expect(screen.getByRole('header', { name: 'Inicio' })).toBeOnTheScreen();
     expect(await atras()).toBe(false);
+  });
+
+  it('con un comprobante a medio cargar, Atrás pregunta antes de perderlo', async () => {
+    await abrirComo(ANA);
+    await pestana('Mi cuenta');
+    await fireEvent.changeText(screen.getByLabelText('Monto pagado'), '4');
+    expect(await atras()).toBe(true);
+    expect(screen.getByText('Hay cambios sin guardar. ¿Salir y perderlos?')).toBeOnTheScreen();
+    expect(await atras()).toBe(true); // el segundo Atrás responde "no"
+    expect(screen.getByRole('header', { name: 'Mi cuenta' })).toBeOnTheScreen();
+    expect(screen.queryByText('Hay cambios sin guardar. ¿Salir y perderlos?')).toBeNull();
   });
 
   it('en el login no queda nadie atendiendo el botón', async () => {

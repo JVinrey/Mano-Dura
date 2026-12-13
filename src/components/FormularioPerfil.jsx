@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import useFoto from '../estado/useFoto';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { guardarPerfil, obtenerPerfil } from '../services/baseDatos';
 import { ErrorNegocio } from '../services/errores';
 import { COLORES, ESPACIO, TIPO } from '../theme';
@@ -30,6 +31,11 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
   const [exito, setExito] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  // Lo último leído o guardado: lo distinto a esto se perdería al salir
+  const [guardado, setGuardado] = useState(null);
+  const actual = { nombre, correo, telefono, direccion, cedula, imagen };
+  const base = guardado ?? { nombre: nombreSesion };
+  useCuidarCambios(() => !cargando && Object.keys(actual).some((campo) => (actual[campo] ?? '') !== (base[campo] ?? '')));
 
   useEffect(() => {
     let vigente = true;
@@ -42,6 +48,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
         setDireccion(perfil.direccion);
         setCedula(perfil.cedula);
         setImagen(perfil.imagen);
+        setGuardado(perfil);
       })
       .catch(() => {
         if (vigente) setError('No se pudo leer el perfil guardado');
@@ -101,6 +108,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
         cedula,
         imagen,
       });
+      setGuardado(actual);
       setExito('Perfil guardado en este dispositivo');
     } catch (e) {
       setError(e instanceof ErrorNegocio ? e.message : 'No se pudo guardar el perfil');

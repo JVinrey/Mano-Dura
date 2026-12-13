@@ -33,7 +33,7 @@ Nació como proyecto académico (materia de aplicaciones híbridas: prácticas d
 | Navegación | Manual, en `src/navegacion/`: `NavegadorAdmin`, `NavegadorCliente` e historial propio (`useHistorial`) con botón Atrás de Android. No usa Expo Router. |
 | Estado | Hooks por tema en `src/estado/` mantienen en memoria lo que se muestra, pero **la fuente de verdad es el servidor**: productos, inventario y solicitudes (el backend las llama "reservas"). Tras cada operación se vuelve a leer del servidor (`recargar`). |
 | Backend | `https://mano-dura-api-laravel.onrender.com`, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`, ver `.env.example`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
-| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (solo el perfil local), `expo-secure-store` (token de sesión), `@expo/vector-icons` (íconos del menú) |
+| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (copia local, cola, carrito y perfil), `expo-network`, `expo-crypto`, `expo-secure-store` (token de sesión), `@expo/vector-icons` (íconos del menú) |
 | Pruebas | Jest + `jest-expo` y React Native Testing Library para los flujos completos. Comando: `npm test` (`jest --runInBand`). |
 | Build | EAS Build, perfil `development` (APK de distribución interna). Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
 | Gestor de paquetes | **Solo npm** (`package-lock.json`). Instalar siempre con `npx expo install <paquete>`. |
@@ -125,7 +125,7 @@ Las reglas las aplica el **servidor** en transacciones; la app valida antes solo
 
 Ya **no hay bandera de sincronización** ni el subtítulo "Sincronización pendiente": todo se guarda directamente en el servidor.
 
-**Base local SQLite** (`src/services/baseDatos.js`, base `mano_dura.db`): solo queda la tabla `perfiles` (`usuario_id` texto PK, `nombre`, `correo`, `telefono`, `direccion`, `cedula`, `imagen`, `actualizado_en`). Las tablas antiguas `productos`, `solicitudes` y `solicitud_items` de instalaciones previas no se borran, pero la app ya no las usa. En web, `baseDatos.web.js` guarda el perfil en memoria.
+**Base local SQLite** (`src/services/baseDatos.js`, base `mano_dura.db`): tablas `cache` (última copia del servidor), `cola` (solicitudes por enviar), `borradores` (carrito) y `perfiles` (`usuario_id` texto PK, `nombre`, `correo`, `telefono`, `direccion`, `cedula`, `imagen`, `actualizado_en`). Las tablas antiguas `productos`, `solicitudes` y `solicitud_items` de instalaciones previas no se borran, pero la app ya no las usa. La versión del esquema va en `PRAGMA user_version`. En web, `baseDatos.web.js` usa `localStorage` para las tres primeras y memoria para el perfil.
 
 **Inventario**
 
@@ -138,7 +138,7 @@ Ya **no hay bandera de sincronización** ni el subtítulo "Sincronización pendi
 
 ### 2.5 Limitaciones conocidas
 
-- Requiere internet: sin conexión no se ven ni guardan datos (se muestra el error con Reintentar).
+- Sin conexión se ve la última copia y se pueden armar solicitudes nuevas, que se envían al volver la red. Todo lo demás (editar, cancelar, comprobantes, administración) exige conexión.
 - El servidor gratuito de Render tarda 30–60 s en despertar tras un rato sin uso.
 - La app no tiene recuperación de clave.
 - En **web** la sesión y el perfil viven en memoria: al recargar la página hay que entrar de nuevo. El servidor debe permitir el origen web por CORS (`CORS_ORIGENES`).

@@ -60,10 +60,12 @@ npm run lint       # revisar el estilo del código
 | expo-device / expo-constants | ~57.0.2 / ~57.0.22 | Detectar celular físico y leer el `projectId` de EAS |
 | expo-dev-client | ~57.0.20 | Development build (necesaria para push en Android) |
 | expo-secure-store | ~57.0.4 | Token de sesión de la tienda cifrado en el dispositivo |
+| expo-network | ~57.0.3 | Saber cuándo vuelve la red para reintentar |
+| expo-crypto | ~57.0.4 | Clave única (UUID v4) de cada solicitud |
 | jest / jest-expo | ~29.7.0 / ~57.0.6 | `npm test` |
 | @testing-library/react-native | ^14.1.1 | Pruebas de los flujos completos (desarrollo) |
 
-Datos: servidor de Mano Poderosa (Laravel + PostgreSQL) vía `fetch`. Solo el perfil queda en SQLite local (`expo-sqlite`, `mano_dura.db`); en web, en memoria (`baseDatos.web.js`). Íconos del menú: `@expo/vector-icons`.
+Datos: servidor de Mano Poderosa (Laravel + PostgreSQL) vía `fetch`. En el celular, SQLite (`expo-sqlite`, `mano_dura.db`) guarda el perfil, la última copia de los datos, las solicitudes por enviar y el carrito; en web lo hace `localStorage` (`baseDatos.web.js`), salvo el perfil, que queda en memoria. Íconos del menú: `@expo/vector-icons`.
 
 ---
 
@@ -80,7 +82,9 @@ camara/
 └── src/
     ├── estado/                  # Hooks: estado y acciones de cada tema
     │   ├── useSesion.js         # Quién está adentro: restaurar, entrar, salir, sesión expirada
-    │   ├── useDatosTienda.js    # Copia de lo leído del servidor: cargar() y recargar()
+    │   ├── useDatosTienda.js    # Datos del servidor con respaldo local: cargar() y recargar()
+    │   ├── useCola.js           # Solicitudes por enviar: guardar, enviar, descartar
+    │   ├── useReconexion.js     # Avisa al volver la red o la app a primer plano
     │   ├── useEscritura.js      # Pasos de todo guardado: bloquear, guardar, avisar, recargar
     │   ├── useRefresco.js       # Deslizar para actualizar
     │   ├── useMensaje.js        # Aviso que se oculta a los 3 segundos
@@ -100,11 +104,13 @@ camara/
     │   ├── useHistorial.js      # Pantalla actual y camino para volver
     │   ├── useBotonAtras.js     # Botón Atrás de Android
     │   └── useToqueDeAviso.js   # Abre la pantalla de la notificación tocada
-    ├── pruebas/                 # Datos de ejemplo y prueba de rendimiento
+    ├── pruebas/                 # Datos de ejemplo, SQLite y red simulados, pruebas sin conexión y de rendimiento
     ├── theme.js                 # Colores, espacios, radios y STOCK_BAJO (design tokens)
     ├── utils/
     │   ├── stock.js             # Reglas de "stock bajo" / "agotado"
     │   ├── solicitudes.js       # Estados, siguiente estado, totales y código de retiro
+    │   ├── cola.js              # Textos de las solicitudes por enviar
+    │   ├── uuid.js              # Clave única de cada solicitud
     │   ├── listas.js            # Conserva los elementos que no cambiaron al recargar
     │   ├── mapa.js              # Abre una ubicación en Google Maps
     │   └── cuenta.js            # Deuda, comprobantes y validaciones v2 (monto, parcial, ajuste, registro)
@@ -113,8 +119,11 @@ camara/
     │   ├── sesion.js            # Login / restaurar / logout (SecureStore) y registro push
     │   ├── tienda.js            # Productos, inventario, solicitudes, cuenta, clientes y comprobantes
     │   ├── mapeos.js            # Objetos del servidor -> forma que usan las pantallas
-    │   ├── baseDatos.js         # SQLite: solo el perfil local
-    │   ├── baseDatos.web.js     # Perfil en memoria para web
+    │   ├── baseDatos.js         # SQLite: copia, cola, borrador y perfil, por cuenta
+    │   ├── baseDatos.web.js     # La misma API sobre localStorage
+    │   ├── registrosLocales.js  # Lectura tolerante de lo guardado (común a las dos)
+    │   ├── sincronizacion.js    # Envía la cola: una a la vez y sin duplicar
+    │   ├── conexion.js          # Cambios de red (expo-network)
     │   ├── errores.js           # ErrorNegocio y mensajeDeError
     │   └── notificaciones.js    # Permisos, token y notificaciones
     ├── components/
@@ -210,8 +219,31 @@ App.js ─ useSesion
 | `productos`, `solicitudes`, `comprobantes`, `clientes` (admin), `cuenta` (cliente) | `useDatosTienda` |
 | Pantalla actual (cliente: `catalogo`, `carrito`, `misSolicitudes`, `miCuenta`; admin: `inicio`, `solicitudes`, `inventario`, `clientes`, `avisos`; ambos: `cuenta`) | `useHistorial` |
 | Carrito, nota y solicitud que se edita | `useCarrito` |
+| Solicitudes por enviar | `useCola` |
 | Detalle del cliente abierto | `useDetalleCliente` |
 | `guardando` / `mensaje` / `refrescando` | `useEscritura` / `useMensaje` / `useRefresco` |
+
+### Sin conexión
+
+El servidor sigue siendo la fuente de verdad; el celular guarda lo necesario para no depender de él en cada momento.
+
+- **Leer:** cada lectura correcta se guarda por cuenta. Al abrir se muestra esa copia en el acto y se pide la nueva a la vez. Si falla, una banda dice "Sin conexión · datos del …" y los datos siguen en pantalla.
+- **Pedir:** toda solicitud, también con conexión, se guarda primero en la cola con una clave única (UUID v4) y después se envía. Al repetir el envío con la misma clave, el servidor devuelve la reserva original en lugar de crear otra.
+- **Reintentar:** al volver la red, al volver a la app, al iniciar sesión, al deslizar, con **Sincronizar ahora** y solo, tras 5 s, 10 s, 20 s… hasta 5 min.
+- **Salir** borra la copia de esa cuenta y conserva su cola y su carrito, que nadie más ve ni envía. El token nunca se guarda en SQLite ni en `localStorage`.
+- **Exigen conexión** editar y cancelar solicitudes, los comprobantes y todo lo del administrador. El formulario lo avisa antes y conserva lo escrito si falla.
+
+```
+            ┌── sin red, demora, 5xx, 429, 401 ──┐
+            ▼                                    │
+Enviar ─► pendiente ─────── envío ───────────────┤
+                                                 ├─ 201 / 200 ─► registrada (sale de la cola)
+                                                 └─ 4xx ───────► no aceptada, con su motivo
+                                                                  ├─ Pasar al carrito (clave nueva)
+                                                                  └─ Descartar
+```
+
+La conexión que informa el celular solo sirve para decidir **cuándo** intentar; si hay conexión lo dice el resultado de la petición.
 
 ### Operaciones contra el servidor (`tienda.js`)
 
@@ -268,6 +300,10 @@ El cliente puede editar solo mientras está **Pendiente** y cancelar mientras es
 
 ### SolicitudesLocales (Mis solicitudes)
 - Solicitudes del cliente con estado, código, ítems y total. Editar solo si está Pendiente; Cancelar (con confirmación en línea) si está Pendiente o En preparación. Subtítulo "N solicitudes en curso".
+
+### PorEnviar y BandaConexion
+- **PorEnviar** (arriba de Mis solicitudes): cada solicitud en espera con su estado (Por enviar, Enviando, Sin confirmar, No aceptada), total estimado y acciones. "Sin confirmar" significa que la tienda pudo haberla recibido: al descartarla se explica que eso no la cancela.
+- **BandaConexion**: franja debajo de la barra superior; con los datos al día no aparece.
 
 ### InicioScreen y SolicitudesAdminScreen
 - Inicio: contadores por estado y stock bajo. Solicitudes: nombre del cliente y número de solicitud, filtro por estado, avanzar, ingresar el código (4 dígitos) que dicta el cliente, forma de pago (Efectivo / Transferencia / Crédito) y Entregar, Cancelar con confirmación.
@@ -330,7 +366,7 @@ No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` 
 
 ### Pruebas
 
-`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). `App.test.js` prueba los flujos completos con React Native Testing Library: entrar y salir, enviar, editar, entregar, botón Atrás, deslizar para actualizar, respuestas tardías y fallas. Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
+`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). `App.test.js` prueba los flujos completos con React Native Testing Library: entrar y salir, enviar, editar, entregar, botón Atrás, deslizar para actualizar, respuestas tardías y fallas. `src/pruebas/sinConexion.test.js` prueba la app sin red sobre un SQLite real (el de Node): cola, reconexión, respuesta perdida, cierre a mitad del envío, 401, dos cuentas. `baseDatos.test.js` aplica la misma batería a la versión nativa y a la web. Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
 
 ### MenuInferior
 - **Props:** `opciones` (`{ clave, texto, icono, contador }`), `actual`, `onCambiar`
@@ -370,8 +406,10 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 
 ## Limitaciones actuales (MVP)
 
-- **Requiere internet:** sin conexión se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
-- **Web:** la sesión y el perfil viven en memoria (al recargar hay que entrar de nuevo); el servidor debe permitir el origen por CORS.
+- **Primera vez con internet:** sin una copia guardada se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
+- **Segundo plano:** con la app cerrada no se envía la cola; se envía al abrirla.
+- **Development build:** `expo-network` y `expo-crypto` son nativos: hay que generar una build nueva.
+- **Web:** la sesión y el perfil viven en memoria (al recargar hay que entrar de nuevo, con conexión; la cola y el carrito siguen); el servidor debe permitir el origen por CORS.
 - **Comprobantes:** el cliente sube solo imágenes (galería o cámara); los PDF que lleguen se muestran como "PDF" sin vista previa.
 
 ---

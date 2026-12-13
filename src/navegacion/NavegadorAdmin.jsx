@@ -8,11 +8,13 @@
  */
 import { useCallback, useState } from 'react';
 
+import BandaConexion from '../components/BandaConexion';
 import useCuentaClientes from '../estado/useCuentaClientes';
 import useDetalleCliente from '../estado/useDetalleCliente';
 import useEscritura from '../estado/useEscritura';
 import useInventario from '../estado/useInventario';
 import useMensaje from '../estado/useMensaje';
+import useReconexion from '../estado/useReconexion';
 import useRefresco from '../estado/useRefresco';
 import useSolicitudesAdmin from '../estado/useSolicitudesAdmin';
 import ClientesAdminScreen from '../screens/ClientesAdminScreen';
@@ -37,10 +39,7 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
   const releerCliente = cliente.releer;
 
   // El cliente abierto también cambia con una entrega a crédito o un pago aprobado
-  const recargar = useCallback(
-    () => Promise.all([recargarDatos(), releerCliente()]),
-    [recargarDatos, releerCliente]
-  );
+  const recargar = useCallback(() => Promise.all([recargarDatos(), releerCliente()]), [recargarDatos, releerCliente]);
 
   const { mensaje, mostrar, cerrar } = useMensaje(mensajeInicial);
   const { guardando, escribir } = useEscritura({ recargar, mostrar });
@@ -48,6 +47,12 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
   const solicitudesAdmin = useSolicitudesAdmin({ escribir });
   const inventario = useInventario({ recargar, mostrar });
   const cuentas = useCuentaClientes({ escribir, clienteId: cliente.abiertoId });
+
+  // Sin avisar si falla: la banda ya dice que se ve la copia
+  useReconexion(() => {
+    recargar().catch(() => {});
+  });
+  const sinConexion = datos.conexion.estado === 'sinConexion' || datos.conexion.estado === 'sinRespuesta';
 
   useBotonAtras(() => {
     if (actual === 'clientes' && cliente.abiertoId) {
@@ -110,6 +115,7 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
       <InventarioScreen
         {...comunes}
         productos={productos}
+        sinConexion={sinConexion}
         onAgregar={inventario.agregarProducto}
         onSumarStock={inventario.sumarStock}
         onRestarStock={inventario.restarStock}
@@ -119,6 +125,7 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     clientes: () => (
       <ClientesAdminScreen
         {...comunes}
+        sinConexion={sinConexion}
         vista={vistaClientes}
         onCambiarVista={setVistaClientes}
         clientes={clientes}
@@ -143,7 +150,20 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
   };
 
   return (
-    <MarcoPrincipal opciones={opciones} actual={actual} onIr={ir} onSalir={onSalir}>
+    <MarcoPrincipal
+      opciones={opciones}
+      actual={actual}
+      onIr={ir}
+      onSalir={onSalir}
+      banda={
+        <BandaConexion
+          conexion={datos.conexion}
+          ayuda="Puedes consultar. Para guardar cambios necesitas conexión."
+          onReintentar={refrescar}
+          reintentando={refrescando}
+        />
+      }
+    >
       {pantallas[actual]()}
     </MarcoPrincipal>
   );

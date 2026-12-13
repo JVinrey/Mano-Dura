@@ -7,6 +7,7 @@
  *
  * Props:
  * - productos: lista de productos
+ * - sinConexion: true si la última comunicación con el servidor falló
  * - onAgregar: función que agrega un producto (nombre, precio, stock, imagen, ubicacion);
  *   devuelve una promesa con true si el servidor lo guardó
  * - onSumarStock: función que suma 1 al stock de un producto
@@ -29,6 +30,7 @@ import CampoTexto from '../components/ui/CampoTexto';
 import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
+import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
 import { COLORES, ESPACIO, RADIO, TIPO } from '../theme';
 import { abrirMapa } from '../utils/mapa';
@@ -46,6 +48,7 @@ const MODOS = [
 
 export default function InventarioScreen({
   productos,
+  sinConexion = false,
   onAgregar,
   onSumarStock,
   onRestarStock,
@@ -364,6 +367,7 @@ export default function InventarioScreen({
           ) : null}
 
           {/* Acción principal del formulario */}
+          <NotaConexion visible={sinConexion} />
           <Boton texto="Agregar producto" onPress={guardar} cargando={agregando} style={styles.botonGuardar} />
         </Tarjeta>
       )}

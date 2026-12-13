@@ -6,6 +6,8 @@
  *
  * Props:
  * - solicitudes: solo las del cliente que inició sesión
+ * - cola, enviandoId, sincronizando, carritoOcupado, onSincronizar, onPasarAlCarrito,
+ *   onDescartar: solicitudes por enviar (ver PorEnviar)
  * - onEditar: función (solicitud) que carga la solicitud en el carrito
  * - onCancelar: función (solicitud) que la cancela y devuelve el stock
  * - mensaje / onCerrarMensaje: aviso de la última acción (editar, cancelar, enviar)
@@ -18,6 +20,7 @@
 import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
+import PorEnviar from '../components/PorEnviar';
 import TarjetaSolicitud from '../components/TarjetaSolicitud';
 import Aviso from '../components/ui/Aviso';
 import Encabezado from '../components/ui/Encabezado';
@@ -28,6 +31,13 @@ import { ESTADOS_ACTIVOS } from '../utils/solicitudes';
 
 export default function SolicitudesLocales({
   solicitudes,
+  cola = [],
+  enviandoId = null,
+  sincronizando = false,
+  carritoOcupado = false,
+  onSincronizar,
+  onPasarAlCarrito,
+  onDescartar,
   onEditar,
   onCancelar,
   mensaje,
@@ -58,14 +68,30 @@ export default function SolicitudesLocales({
         // keyExtractor necesita un texto: el id del servidor es un número
         keyExtractor={(item) => String(item.id)}
         ListHeaderComponent={
-          <Encabezado titulo="Mis solicitudes" subtitulo={activas === 1 ? '1 solicitud en curso' : `${activas} solicitudes en curso`} />
+          <View>
+            <Encabezado
+              titulo="Mis solicitudes"
+              subtitulo={activas === 1 ? '1 solicitud en curso' : `${activas} solicitudes en curso`}
+            />
+            <PorEnviar
+              entradas={cola}
+              enviandoId={enviandoId}
+              sincronizando={sincronizando}
+              carritoOcupado={carritoOcupado}
+              onSincronizar={onSincronizar}
+              onPasarAlCarrito={onPasarAlCarrito}
+              onDescartar={onDescartar}
+            />
+          </View>
         }
         contentContainerStyle={styles.lista}
         ListEmptyComponent={
-          <EstadoVacio
-            titulo="Todavía no tienes solicitudes"
-            detalle="Agrega productos desde el Catálogo y envía tu primera solicitud."
-          />
+          cola.length === 0 ? (
+            <EstadoVacio
+              titulo="Todavía no tienes solicitudes"
+              detalle="Agrega productos desde el Catálogo y envía tu primera solicitud."
+            />
+          ) : null
         }
         renderItem={({ item }) => (
           <TarjetaSolicitud

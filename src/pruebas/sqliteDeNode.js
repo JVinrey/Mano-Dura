@@ -26,6 +26,14 @@ export function borrarBases() {
   bases.clear();
 }
 
+/** Deja las tablas sin filas, sin cerrar la conexión que ya tiene la app. */
+export function vaciarBases() {
+  bases.forEach((base) => {
+    const tablas = base.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
+    tablas.forEach(({ name }) => base.exec(`DELETE FROM ${name}`));
+  });
+}
+
 export async function openDatabaseAsync(nombre) {
   const base = baseReal(nombre);
   const db = {

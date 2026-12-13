@@ -6,6 +6,7 @@
  * - actual: pantalla abierta
  * - onIr: función (pantalla)
  * - onSalir: cierra la sesión
+ * - banda: aviso fijo debajo de la barra superior (opcional)
  * - children: la pantalla
  */
 import { StyleSheet, Text, View } from 'react-native';
@@ -15,7 +16,7 @@ import MenuInferior from '../components/MenuInferior';
 import Boton from '../components/ui/Boton';
 import { COLORES, ESPACIO, LINEA } from '../theme';
 
-export default function MarcoPrincipal({ opciones, actual, onIr, onSalir, children }) {
+export default function MarcoPrincipal({ opciones, actual, onIr, onSalir, banda = null, children }) {
   return (
     <View style={styles.marco}>
       <View style={styles.barraSuperior}>
@@ -33,6 +34,8 @@ export default function MarcoPrincipal({ opciones, actual, onIr, onSalir, childr
           <Boton texto="Salir" variante="fantasma" compacto onPress={onSalir} accessibilityLabel="Cerrar sesión" />
         </View>
       </View>
+
+      {banda}
 
       {/* Si una pantalla falla, el menú sigue funcionando. La key hace que el
           error de una pantalla no se quede pegado al abrir otra. */}

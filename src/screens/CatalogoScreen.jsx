@@ -4,6 +4,7 @@
  * Props:
  * - productos: lista de productos con su stock guardado
  * - carrito: { productoId: cantidad } con lo que ya está en la solicitud en curso
+ * - porEnviar: { productoId: unidades } que ya están en solicitudes por enviar
  * - disponibleDe: función (producto) que dice cuántas unidades se pueden pedir
  *   (por defecto, el stock). Al editar una solicitud incluye lo que ella ya apartó.
  * - onAgregar: función que se llama con el producto a agregar al carrito
@@ -27,6 +28,7 @@ import { esStockBajo } from '../utils/stock';
 export default function CatalogoScreen({
   productos,
   carrito = {},
+  porEnviar = {},
   disponibleDe = (producto) => producto.stock,
   onAgregar,
   mensaje,
@@ -130,6 +132,7 @@ export default function CatalogoScreen({
             <FilaCatalogo
               producto={item}
               enCarrito={enCarrito}
+              porEnviar={porEnviar[item.id] || 0}
               // Ya hay en el carrito todo lo que se puede pedir: no se puede agregar más
               tope={enCarrito >= disponibleDe(item)}
               onAgregar={onAgregar}

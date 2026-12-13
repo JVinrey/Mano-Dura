@@ -9,6 +9,7 @@
  *   (null mientras se carga)
  * - errorCarga: texto si no se pudo leer el detalle ('' = sin error)
  * - guardando: true mientras se guarda (bloquea botones)
+ * - sinConexion: true si la última comunicación con el servidor falló
  * - onVolver: vuelve a la lista
  * - onReintentar: vuelve a pedir el detalle
  * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
@@ -37,6 +38,7 @@ import Confirmacion from './ui/Confirmacion';
 import Encabezado from './ui/Encabezado';
 import EstadoVacio from './ui/EstadoVacio';
 import Etiqueta from './ui/Etiqueta';
+import NotaConexion from './ui/NotaConexion';
 import Tarjeta from './ui/Tarjeta';
 
 const TIPOS_MOVIMIENTO = [
@@ -50,6 +52,7 @@ export default function DetalleCliente({
   cliente,
   errorCarga = '',
   guardando = false,
+  sinConexion = false,
   onVolver,
   onReintentar,
   refrescando = false,
@@ -172,6 +175,7 @@ export default function DetalleCliente({
       </Tarjeta>
 
       {/* ---------- Límite de crédito ---------- */}
+      <NotaConexion visible={sinConexion} />
       <Text style={styles.tituloSeccion}>Límite de crédito</Text>
       <Tarjeta style={styles.formulario}>
         <CampoTexto

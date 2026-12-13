@@ -26,6 +26,9 @@ jest.mock('../components/ui/Etiqueta', () => () => {
 jest.mock('../services/tienda');
 jest.mock('../services/sesion');
 jest.mock('../services/notificaciones');
+jest.mock('expo-sqlite', () => jest.requireActual('./sqliteDeNode'));
+jest.mock('expo-network', () => jest.requireActual('./redSimulada'));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('crypto').randomUUID() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),

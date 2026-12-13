@@ -6,7 +6,7 @@
  * igual aunque cambie cómo está organizado el código.
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { BackHandler, Platform } from 'react-native';
+import { AppState, BackHandler, Platform } from 'react-native';
 
 import App from './App';
 import {
@@ -20,6 +20,7 @@ import {
   crearSolicitud,
   diferida,
 } from './src/pruebas/datos';
+import { vaciarBases } from './src/pruebas/sqliteDeNode';
 import * as api from './src/services/api';
 import { ErrorNegocio } from './src/services/errores';
 import * as notificaciones from './src/services/notificaciones';
@@ -39,6 +40,9 @@ jest.mock('./src/screens/CuentaScreen', () => {
 jest.mock('./src/services/tienda');
 jest.mock('./src/services/sesion');
 jest.mock('./src/services/notificaciones');
+jest.mock('expo-sqlite', () => jest.requireActual('./src/pruebas/sqliteDeNode'));
+jest.mock('expo-network', () => jest.requireActual('./src/pruebas/redSimulada'));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('crypto').randomUUID() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
@@ -68,8 +72,9 @@ const deslizar = () => {
   });
 };
 
-async function entrarDespuesDeSalir(usuario) {
+async function entrarDespuesDeSalir(usuario, { conPendientes = false } = {}) {
   await tocar('Cerrar sesión');
+  if (conPendientes) await tocar('Salir');
   sesion.iniciarSesion.mockResolvedValue(usuario);
   await fireEvent.changeText(screen.getByLabelText('Correo'), usuario.correo);
   await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta');
@@ -93,7 +98,9 @@ async function abrirComo(usuario, datos) {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  vaciarBases();
   // resetAllMocks borra también las respuestas del módulo simulado: se reponen aquí
+  AppState.addEventListener.mockReturnValue({ remove: jest.fn() });
   const Notifications = jest.requireMock('expo-notifications');
   Notifications.addNotificationResponseReceivedListener.mockReturnValue({ remove: jest.fn() });
   Notifications.addNotificationReceivedListener.mockReturnValue({ remove: jest.fn() });
@@ -193,7 +200,9 @@ describe('cliente', () => {
     await abrirComo(ANA);
     await tocar('Agregar Arroz a la solicitud');
     await pestana('Solicitud, 1');
-    tienda.crearSolicitud.mockRejectedValue(new ErrorNegocio('STOCK_INSUFICIENTE', 'No alcanza el stock de Arroz'));
+    tienda.crearSolicitud.mockRejectedValue(
+      Object.assign(new ErrorNegocio('STOCK_INSUFICIENTE', 'No alcanza el stock de Arroz'), { status: 409 })
+    );
     await tocar('Enviar solicitud');
 
     expect(screen.getByText('No alcanza el stock de Arroz')).toBeOnTheScreen();
@@ -477,7 +486,7 @@ describe('respuestas que llegan tarde', () => {
     await tocarSinEsperar('Enviar solicitud'); // Ana sale antes de que el servidor responda
 
     tienda.listarProductos.mockResolvedValue([crearProducto({ id: '5', nombre: 'Café' })]);
-    await entrarDespuesDeSalir(LUIS);
+    await entrarDespuesDeSalir(LUIS, { conPendientes: true });
     const lecturas = tienda.listarProductos.mock.calls.length;
     await act(async () => envio.resolver({ id: 7, codigo: '4821' }));
 
@@ -539,7 +548,9 @@ describe('fallas parciales', () => {
 
     tienda.crearSolicitud.mockResolvedValue({ id: 7, codigo: '4821' });
     await tocar('Enviar solicitud');
-    expect(tienda.crearSolicitud).toHaveBeenCalledWith({ items: [{ productoId: '1', cantidad: 1 }], nota: '' });
+    expect(tienda.crearSolicitud).toHaveBeenCalledWith(
+      expect.objectContaining({ items: [{ productoId: '1', cantidad: 1 }], nota: '' })
+    );
   });
 
   it('si una pantalla falla, el menú sigue funcionando y se puede reintentar', async () => {

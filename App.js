@@ -15,6 +15,9 @@
  *
  * Flujo de cada escritura:
  *   pantalla -> hook de src/estado -> tienda.js (servidor) -> recargar() -> props
+ *
+ * Sin conexión se ve la última copia guardada (useDatosTienda) y las solicitudes
+ * nuevas esperan en una cola (useCola).
  */
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
@@ -30,7 +33,7 @@ function Contenido() {
   const { activa, restaurando, error, avisoLogin, restaurar, entrar, salir } = useSesion();
 
   if (restaurando || error) return <PantallaCarga error={error} onReintentar={restaurar} />;
-  if (!activa) return <LoginScreen onLogin={entrar} aviso={avisoLogin} />;
+  if (!activa) return <LoginScreen key={avisoLogin} onLogin={entrar} aviso={avisoLogin} />;
   return (
     <TiendaAbierta
       key={activa.numero} // Otra sesión = estado nuevo: nada pasa de una cuenta a otra

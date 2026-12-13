@@ -7,6 +7,7 @@
  * Props:
  * - producto
  * - enCarrito: unidades que ya están en la solicitud
+ * - porEnviar: unidades que esperan en solicitudes por enviar
  * - tope: true si ya se agregó todo lo disponible
  * - onAgregar: función (producto). Debe ser siempre la misma función.
  */
@@ -20,7 +21,7 @@ import Etiqueta from './ui/Etiqueta';
 import Miniatura from './ui/Miniatura';
 import Tarjeta from './ui/Tarjeta';
 
-function FilaCatalogo({ producto, enCarrito, tope, onAgregar }) {
+function FilaCatalogo({ producto, enCarrito, porEnviar = 0, tope, onAgregar }) {
   const hayStock = producto.stock > 0;
   const estadoStock = describirStock(producto.stock);
   return (
@@ -41,6 +42,7 @@ function FilaCatalogo({ producto, enCarrito, tope, onAgregar }) {
           )}
         </View>
         {enCarrito > 0 ? <Text style={styles.detalle}>{enCarrito} en tu solicitud</Text> : null}
+        {porEnviar > 0 ? <Text style={styles.detalle}>{porEnviar} por enviar</Text> : null}
       </View>
 
       {/* Sin stock, o con todo el stock ya en el carrito, el botón queda deshabilitado */}

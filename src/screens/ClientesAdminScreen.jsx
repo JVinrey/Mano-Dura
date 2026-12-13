@@ -15,6 +15,7 @@
  * - clienteAbiertoId: id del cliente cuyo detalle se muestra (null = lista)
  * - clienteDetalle / errorDetalle: detalle cargado (o null) y error al leerlo
  * - guardando: true mientras se guarda
+ * - sinConexion: true si la última comunicación con el servidor falló
  * - mensaje / onCerrarMensaje: aviso de la última acción
  * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  * - onAbrirCliente(id) / onCerrarCliente() / onReintentarDetalle()
@@ -34,6 +35,7 @@ import CampoTexto from '../components/ui/CampoTexto';
 import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
+import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
 import { COLORES, ESPACIO, TIPO, formatearPrecio } from '../theme';
 import { ESTADOS_PAGO, filtrarClientes, hayErrores, validarClienteMostrador } from '../utils/cuenta';
@@ -49,6 +51,7 @@ export default function ClientesAdminScreen({
   clienteDetalle,
   errorDetalle,
   guardando = false,
+  sinConexion = false,
   mensaje,
   onCerrarMensaje,
   refrescando = false,
@@ -82,6 +85,7 @@ export default function ClientesAdminScreen({
           cliente={clienteDetalle && clienteDetalle.id === clienteAbiertoId ? clienteDetalle : null}
           errorCarga={errorDetalle}
           guardando={guardando}
+          sinConexion={sinConexion}
           onVolver={onCerrarCliente}
           onReintentar={onReintentarDetalle}
           refrescando={refrescando}
@@ -205,6 +209,7 @@ export default function ClientesAdminScreen({
               {errorRegistro}
             </Text>
           ) : null}
+          <NotaConexion visible={sinConexion} />
           <Boton texto="Registrar cliente" onPress={registrar} cargando={guardando} />
         </Tarjeta>
       ) : null}

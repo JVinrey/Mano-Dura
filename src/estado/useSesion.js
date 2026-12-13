@@ -1,7 +1,8 @@
 /**
  * useSesion — Quién está usando la app.
  *
- * Al abrir recupera la sesión guardada. Cada entrada recibe un "numero" nuevo:
+ * Al abrir recupera la sesión guardada y entra sin esperar al servidor, que la
+ * confirma después (o cuando vuelva la red). Cada entrada recibe un "numero" nuevo:
  * App.js lo usa como key, así React descarta TODO el estado de la cuenta
  * anterior (datos, carrito, historial) al salir, sin tener que limpiarlo a mano.
  *
@@ -14,8 +15,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { alSesionExpirada } from '../services/api';
+import { borrarCopia, leerCola } from '../services/baseDatos';
 import { mensajeDeError } from '../services/errores';
 import * as servicio from '../services/sesion';
+import useReconexion from './useReconexion';
+
+const SESION_EXPIRADA = 'Tu sesión expiró. Inicia sesión de nuevo';
 
 export default function useSesion() {
   const [activa, setActiva] = useState(null);
@@ -24,12 +29,54 @@ export default function useSesion() {
   const [avisoLogin, setAvisoLogin] = useState('');
   const [intento, setIntento] = useState(0); // cambia para volver a leer la sesión
   const numero = useRef(0);
+  // Cuenta abierta: las respuestas tardías la comparan, sin esperar a otro dibujo
+  const abierta = useRef(null); // null | { usuario, porConfirmar }
+  // Cuenta que se cerró y cuya copia local hay que borrar
+  const copiaPorBorrar = useRef(null);
 
-  const entrar = useCallback((usuario, { clienteVinculado = false } = {}) => {
+  const entrar = useCallback((usuario, { clienteVinculado = false, porConfirmar = false } = {}) => {
     numero.current += 1;
+    abierta.current = { usuario, porConfirmar };
     setAvisoLogin('');
     setActiva({ numero: numero.current, usuario, clienteVinculado });
   }, []);
+
+  const cerrar = useCallback(() => {
+    if (abierta.current) copiaPorBorrar.current = abierta.current.usuario.id;
+    abierta.current = null;
+    setActiva(null);
+  }, []);
+
+  // La copia se borra cuando la pantalla de la cuenta ya se desmontó: hasta ese
+  // momento, una lectura que estaba en camino todavía podría guardarla otra vez.
+  // La cola y el borrador quedan para cuando esa persona vuelva a entrar.
+  useEffect(() => {
+    if (activa || !copiaPorBorrar.current) return;
+    const usuarioId = copiaPorBorrar.current;
+    copiaPorBorrar.current = null;
+    borrarCopia(usuarioId).catch((e) => console.log('No se pudo borrar la copia local:', e));
+  }, [activa]);
+
+  // Comprueba con el servidor una sesión que se abrió con lo guardado. Sin red no
+  // pasa nada: se intenta de nuevo al volver. Un 401 lo atiende alSesionExpirada.
+  const confirmar = useCallback(async () => {
+    const cuenta = abierta.current;
+    if (!cuenta?.porConfirmar) return;
+    try {
+      const usuario = await servicio.confirmarSesion();
+      if (abierta.current !== cuenta) return;
+      abierta.current = { usuario: usuario || cuenta.usuario, porConfirmar: false };
+      if (!usuario || JSON.stringify(usuario) === JSON.stringify(cuenta.usuario)) return;
+      // Con otro rol u otro cliente cambian las pantallas y los datos: se empieza de cero
+      const { rol, clienteId } = cuenta.usuario;
+      if (usuario.rol !== rol || usuario.clienteId !== clienteId) numero.current += 1;
+      setActiva((previa) => previa && { ...previa, numero: numero.current, usuario });
+    } catch {
+      // Sigue con los datos guardados
+    }
+  }, []);
+
+  useReconexion(confirmar);
 
   // Al abrir la app y en cada "Reintentar" ("restaurando" ya empieza en true)
   useEffect(() => {
@@ -37,7 +84,9 @@ export default function useSesion() {
     servicio
       .restaurarSesion()
       .then((usuario) => {
-        if (vigente && usuario) entrar(usuario);
+        if (!vigente || !usuario) return;
+        entrar(usuario, { porConfirmar: true });
+        confirmar();
       })
       .catch((e) => {
         if (vigente) setError(mensajeDeError(e));
@@ -48,7 +97,7 @@ export default function useSesion() {
     return () => {
       vigente = false;
     };
-  }, [intento, entrar]);
+  }, [intento, entrar, confirmar]);
 
   const restaurar = () => {
     setRestaurando(true);
@@ -60,18 +109,26 @@ export default function useSesion() {
   useEffect(
     () =>
       alSesionExpirada(() => {
+        const usuarioId = abierta.current?.usuario.id;
         servicio.borrarSesionGuardada();
-        setActiva(null);
-        setAvisoLogin('Tu sesión expiró. Inicia sesión de nuevo');
+        cerrar();
+        setAvisoLogin(SESION_EXPIRADA);
+        if (!usuarioId) return;
+        leerCola(usuarioId)
+          .then((cola) => {
+            if (cola.length === 0 || abierta.current) return;
+            setAvisoLogin(`${SESION_EXPIRADA}. Tus solicitudes por enviar siguen guardadas en este dispositivo`);
+          })
+          .catch(() => {});
       }),
-    []
+    [cerrar]
   );
 
   // La pantalla vuelve al login enseguida; el servidor se entera en segundo plano
   const salir = useCallback(() => {
-    setActiva(null);
+    cerrar();
     return servicio.cerrarSesion();
-  }, []);
+  }, [cerrar]);
 
   return { activa, restaurando, error, avisoLogin, restaurar, entrar, salir };
 }

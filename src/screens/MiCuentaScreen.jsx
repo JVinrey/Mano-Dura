@@ -8,6 +8,7 @@
  * - comprobantes: comprobantes propios ({ id, monto, estado, motivoRechazo, nota, creadoEn })
  * - onSubirComprobante: función ({ imagen, monto, nota }) que devuelve una promesa con
  *   '' si se guardó o el texto del error
+ * - sinConexion: true si la última comunicación con el servidor falló
  * - guardando: true mientras se envía (bloquea el botón)
  * - mensaje / onCerrarMensaje: aviso de la última acción
  * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
@@ -27,6 +28,7 @@ import CampoTexto from '../components/ui/CampoTexto';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
+import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
 import { COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
 import {
@@ -48,6 +50,7 @@ export default function MiCuentaScreen({
   cuenta,
   comprobantes,
   onSubirComprobante,
+  sinConexion = false,
   guardando = false,
   mensaje,
   onCerrarMensaje,
@@ -206,6 +209,7 @@ export default function MiCuentaScreen({
             {error}
           </Text>
         ) : null}
+        <NotaConexion visible={sinConexion} />
         <Boton texto="Enviar comprobante" onPress={enviar} cargando={guardando} />
       </Tarjeta>
 

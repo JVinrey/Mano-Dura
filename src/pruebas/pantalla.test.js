@@ -88,7 +88,8 @@ it('el login deja los márgenes y tiene su contenedor de teclado', async () => {
   await abrirComo(null);
   const titulo = screen.getByRole('header', { name: 'Mano Poderosa' });
   expect(conMargen(titulo, 'paddingTop')).toBe(32 + 8);
-  expect(conMargen(titulo, 'paddingBottom')).toBe(48);
+  // Desde afuera del contenedor del teclado, que usa su propio paddingBottom
+  expect(conMargen(contenedoresTeclado()[0].parent, 'paddingBottom')).toBe(48);
   expect(contenedoresTeclado()).toHaveLength(1);
 });
 

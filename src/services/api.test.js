@@ -135,6 +135,21 @@ describe('api', () => {
     fijarToken(null);
   });
 
+  it('puede usar otro token que el de la sesión, y su 401 no la cierra', async () => {
+    const aviso = jest.fn();
+    const quitar = alSesionExpirada(aviso);
+    fijarToken('cuenta-actual');
+    global.fetch.mockResolvedValue(respuestaJson(401, {}));
+
+    await expect(pedir('/auth/logout', { metodo: 'POST', token: 'cuenta-anterior' })).rejects.toMatchObject({
+      codigo: 'SESION_EXPIRADA',
+    });
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer cuenta-anterior');
+    expect(obtenerToken()).toBe('cuenta-actual');
+    expect(aviso).not.toHaveBeenCalled();
+    quitar();
+  });
+
   it('con 401 sin sesión (login fallido) devuelve el error del servidor', async () => {
     const aviso = jest.fn();
     const quitar = alSesionExpirada(aviso);

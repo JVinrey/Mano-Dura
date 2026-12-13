@@ -18,8 +18,8 @@
  * - onCerrar: cierra sin leer nada
  */
 import { CameraView } from 'expo-camera';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import useFuncionEstable from '../estado/useFuncionEstable';
@@ -47,6 +47,12 @@ export default function EscanerCodigo({ onCodigo, onCerrar }) {
   // La cámara avisa varias veces por segundo: la referencia corta en el acto, antes
   // de que React vuelva a dibujar
   const entregado = useRef(false);
+
+  // Atrás cierra el teclado pero el campo conserva el foco: se le quita para que vuelva la cámara
+  useEffect(() => {
+    const oyente = Keyboard.addListener('keyboardDidHide', () => Keyboard.dismiss());
+    return () => oyente.remove();
+  }, []);
 
   const entregar = (codigo) => {
     if (entregado.current) return;

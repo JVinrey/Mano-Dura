@@ -90,6 +90,16 @@ export async function registrarParaPush() {
   }
 }
 
+/** true si la persona ya permitió los avisos. No pregunta nada. */
+export async function avisosPermitidos() {
+  if (ES_WEB) return false;
+  try {
+    return (await Notifications.getPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Invalida el registro push de este celular (borra su token de Firebase): el
  * ExpoPushToken anterior deja de recibir avisos. Se usa al cerrar sesión sin poder

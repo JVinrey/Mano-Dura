@@ -18,7 +18,7 @@ import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import Tarjeta from '../components/ui/Tarjeta';
-import { ES_WEB, notificarLocal, ocultarToken, registrarParaPush } from '../services/notificaciones';
+import { ES_WEB, avisosPermitidos, notificarLocal, ocultarToken, registrarParaPush } from '../services/notificaciones';
 import { CENTRADO, COLORES, ESPACIO, TIPO } from '../theme';
 
 // Texto y color de la etiqueta según el estado del registro
@@ -31,10 +31,12 @@ const ESTADOS = {
 // app.config.js anota si este build se compiló con google-services.json (Firebase)
 const SIN_FIREBASE = Constants.expoConfig?.extra?.pushConfigurado === false;
 
+const SIN_PEDIR = 'Todavía no se permitieron los avisos';
+
 // onTokenObtenido: NavegadorAdmin registra el token en el servidor para recibir sus avisos
 export default function NotificacionesPush({ onTokenObtenido }) {
   const [estado, setEstado] = useState('pendiente'); // 'pendiente' | 'ok' | 'error'
-  const [mensaje, setMensaje] = useState('Todavía no se pidieron permisos');
+  const [mensaje, setMensaje] = useState(SIN_PEDIR);
   const [cargando, setCargando] = useState(false);
   const [bloqueado, setBloqueado] = useState(false); // Permiso negado para siempre
   const [token, setToken] = useState('');
@@ -64,6 +66,19 @@ export default function NotificacionesPush({ onTokenObtenido }) {
     return () => {
       recibida.remove();
       pulsada.remove();
+    };
+  }, []);
+
+  // Al entrar a la cuenta la app ya pidió el permiso: se muestra lo que se respondió
+  useEffect(() => {
+    let vigente = true;
+    avisosPermitidos().then((permitidos) => {
+      if (!vigente || !permitidos) return;
+      setEstado((previo) => (previo === 'pendiente' ? 'ok' : previo));
+      setMensaje((previo) => (previo === SIN_PEDIR ? 'Los avisos están permitidos en este celular' : previo));
+    });
+    return () => {
+      vigente = false;
     };
   }, []);
 

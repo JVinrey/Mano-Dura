@@ -11,6 +11,8 @@
     },
     "android": {
       "package": "com.manodura.tienda",
+      "versionCode": 1,
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#0A0A0A",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -55,7 +57,8 @@
       ],
       "expo-sqlite",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      "expo-system-ui"
     ],
     "extra": {
       "eas": {

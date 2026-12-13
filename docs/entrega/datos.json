@@ -1,0 +1,342 @@
+{
+  "_ayuda": "Único lugar para editar cifras y datos del equipo. Después: node scripts/actualizar-datos.js (Markdown) y node scripts/generar-informe.js (PDF). Un valor que empieza con [COMPLETAR se ve resaltado en el PDF.",
+  "equipo": {
+    "integrantes": [
+      "[COMPLETAR: apellidos y nombres del integrante 1]",
+      "[COMPLETAR: apellidos y nombres del integrante 2]",
+      "[COMPLETAR: apellidos y nombres del integrante 3]"
+    ],
+    "grupo": "[COMPLETAR: número o nombre del grupo]",
+    "aportes": [
+      {
+        "integrante": "[COMPLETAR: integrante 1]",
+        "aporte": "[COMPLETAR: qué hizo, con archivos o módulos]"
+      },
+      {
+        "integrante": "[COMPLETAR: integrante 2]",
+        "aporte": "[COMPLETAR: qué hizo, con archivos o módulos]"
+      },
+      {
+        "integrante": "[COMPLETAR: integrante 3]",
+        "aporte": "[COMPLETAR: qué hizo, con archivos o módulos]"
+      }
+    ]
+  },
+  "curso": {
+    "universidad": "Universidad Laica Eloy Alfaro de Manabí (Uleam)",
+    "facultad": "Facultad de Ciencias de la Vida y Tecnologías",
+    "carrera": "Software",
+    "asignatura": "Aplicaciones Móviles Híbridas",
+    "nivel": "Séptimo",
+    "paralelo": "A",
+    "docente": "Ing. César Stalin Villavicencio Palacios, Mg.",
+    "fecha": "[COMPLETAR: fecha de entrega, por ejemplo 15 de diciembre de 2026]"
+  },
+  "enlaces": {
+    "repoApp": "[COMPLETAR: enlace público al repositorio de la app]",
+    "repoBackend": "[COMPLETAR: enlace público al repositorio del backend]",
+    "api": "[COMPLETAR: dirección del backend publicado en Render]",
+    "apk": "[COMPLETAR: enlace de descarga del APK generado con EAS]"
+  },
+  "estado": {
+    "backendPublicado": "No. El backend Laravel todavía no está publicado: la dirección por defecto de la app no responde.",
+    "apk": "No. El APK todavía no existe: falta compilarlo con EAS (perfil preview), instalarlo y probarlo en un celular.",
+    "pruebaCelular": "No. Nada se probó todavía en un celular ni en un emulador Android.",
+    "push": "No demostrado. El código existe en la app y en la API; falta la recepción en un celular con el APK.",
+    "correcciones": "en la rama fix/revision-final, todavía sin integrar"
+  },
+  "cifras": {
+    "fechaCorridas": "13 de diciembre de 2026",
+    "pruebasApp": 327,
+    "suitesApp": 19,
+    "pruebasBackend": 561,
+    "comprobacionesBackend": 3105,
+    "archivosPruebaBackend": 20,
+    "newmanPeticiones": 47,
+    "newmanComprobaciones": 84,
+    "newmanFallas": 0,
+    "capturas": 37
+  },
+  "versiones": {
+    "app": "1.0.0",
+    "versionCode": "[COMPLETAR: versionCode que asigne EAS al compilar]",
+    "paquete": "com.manodura.tienda",
+    "expo": "57.0.34",
+    "reactNative": "0.86.3",
+    "react": "19.2.3",
+    "laravel": "13.46.0",
+    "php": "8.4",
+    "sanctum": "4.5.0",
+    "postgresql": "17",
+    "phpunit": "12.5.48",
+    "node": "22"
+  },
+  "endpoints": [
+    {
+      "metodo": "GET",
+      "ruta": "/salud",
+      "rol": "Público",
+      "proposito": "Estado del servicio y de la base",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/registro",
+      "rol": "Público",
+      "proposito": "Crear cuenta de cliente (vincula por teléfono)",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/login",
+      "rol": "Público",
+      "proposito": "Iniciar sesión y recibir el token",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/logout",
+      "rol": "Autenticado",
+      "proposito": "Revocar el token actual y el registro push",
+      "estado": "en integración"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/auth/yo",
+      "rol": "Autenticado",
+      "proposito": "Usuario de la sesión",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/productos",
+      "rol": "Autenticado",
+      "proposito": "Catálogo (activos; admin puede ver todos)",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/productos/{id}",
+      "rol": "Autenticado",
+      "proposito": "Detalle de un producto",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/productos",
+      "rol": "Admin",
+      "proposito": "Crear producto",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "PATCH",
+      "ruta": "/productos/{id}",
+      "rol": "Admin",
+      "proposito": "Editar o reactivar producto",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/productos/{id}",
+      "rol": "Admin",
+      "proposito": "Baja lógica",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/productos/{id}/reposicion",
+      "rol": "Admin",
+      "proposito": "Sumar stock",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/productos/{id}/salida",
+      "rol": "Admin",
+      "proposito": "Restar stock en una sola operación",
+      "estado": "en integración"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/productos/{id}/conteo",
+      "rol": "Admin",
+      "proposito": "Fijar el stock contado",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/productos/{id}/imagen",
+      "rol": "Admin",
+      "proposito": "Subir la foto",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/productos/{id}/movimientos-stock",
+      "rol": "Admin",
+      "proposito": "Historial de stock",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/reservas",
+      "rol": "Autenticado",
+      "proposito": "Solicitudes (cliente: las suyas)",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/reservas/{id}",
+      "rol": "Dueño o admin",
+      "proposito": "Detalle de una solicitud",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/reservas",
+      "rol": "Cliente",
+      "proposito": "Crear solicitud (idempotente)",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/reservas/{id}",
+      "rol": "Cliente dueño",
+      "proposito": "Editar solicitud Pendiente",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/reservas/{id}/avanzar",
+      "rol": "Admin",
+      "proposito": "Pasar al estado siguiente",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/reservas/{id}/cancelar",
+      "rol": "Dueño o admin",
+      "proposito": "Cancelar y devolver stock",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/reservas/{id}/entregar",
+      "rol": "Admin",
+      "proposito": "Entregar con código y forma de pago",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/cuenta",
+      "rol": "Cliente",
+      "proposito": "Deuda, límite y movimientos propios",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/clientes",
+      "rol": "Admin",
+      "proposito": "Clientes con su deuda",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/clientes",
+      "rol": "Admin",
+      "proposito": "Registrar cliente de mostrador",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/clientes/{id}",
+      "rol": "Admin",
+      "proposito": "Detalle e historial de un cliente",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "PATCH",
+      "ruta": "/clientes/{id}/limite-credito",
+      "rol": "Admin",
+      "proposito": "Cambiar el límite de crédito",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/clientes/{id}/cargos",
+      "rol": "Admin",
+      "proposito": "Anotar venta fiada",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/clientes/{id}/ajustes",
+      "rol": "Admin",
+      "proposito": "Corregir la deuda con signo",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/pagos",
+      "rol": "Cliente",
+      "proposito": "Subir comprobante de pago",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/pagos",
+      "rol": "Autenticado",
+      "proposito": "Comprobantes (cliente: los suyos)",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/pagos/{id}",
+      "rol": "Dueño o admin",
+      "proposito": "Detalle de un comprobante",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/pagos/{id}/aprobar",
+      "rol": "Admin",
+      "proposito": "Aprobar: baja la deuda",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/pagos/{id}/rechazar",
+      "rol": "Admin",
+      "proposito": "Rechazar con motivo",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/archivos",
+      "rol": "Autenticado",
+      "proposito": "Subir archivo privado",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/archivos/{id}",
+      "rol": "Según visibilidad",
+      "proposito": "Descargar imagen o PDF",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/push-tokens",
+      "rol": "Autenticado",
+      "proposito": "Registrar el celular para avisos",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/push-tokens",
+      "rol": "Autenticado",
+      "proposito": "Dar de baja el celular",
+      "estado": "integrado"
+    }
+  ]
+}

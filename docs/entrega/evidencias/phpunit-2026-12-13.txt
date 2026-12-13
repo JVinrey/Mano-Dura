@@ -1,0 +1,24 @@
+php artisan test (PHPUnit 12.5, PostgreSQL 17, base de pruebas propia), 13 de diciembre de 2026, rama feat/entrega-final del backend
+
+ArchivosTest                               23 pruebas    112 comprobaciones  fallas 0
+AuthTest                                   60 pruebas    247 comprobaciones  fallas 0
+CodigoBarrasTest                           20 pruebas    117 comprobaciones  fallas 0
+CuentasTest                                71 pruebas    339 comprobaciones  fallas 0
+DemoSeederTest                             16 pruebas    209 comprobaciones  fallas 0
+EntregasTest                               56 pruebas    364 comprobaciones  fallas 0
+ErroresBaseDatosTest                        7 pruebas     29 comprobaciones  fallas 0
+EsquemaTest                                19 pruebas     79 comprobaciones  fallas 0
+InfraestructuraTest                        12 pruebas     47 comprobaciones  fallas 0
+PagosConcurrenciaTest                       2 pruebas     12 comprobaciones  fallas 0
+PagosTest                                  87 pruebas    460 comprobaciones  fallas 0
+PostmanTest                                 3 pruebas     59 comprobaciones  fallas 0
+ProductosTest                              49 pruebas    282 comprobaciones  fallas 0
+PushTest                                   25 pruebas     71 comprobaciones  fallas 0
+ReservasConcurrenciaTest                    6 pruebas     36 comprobaciones  fallas 0
+ReservasIdempotentesConcurrenciaTest        2 pruebas      8 comprobaciones  fallas 0
+ReservasIdempotentesTest                   18 pruebas     70 comprobaciones  fallas 0
+ReservasTest                               75 pruebas    482 comprobaciones  fallas 0
+ReglasReservaTest                           7 pruebas     74 comprobaciones  fallas 0
+SoporteTest                                 3 pruebas      8 comprobaciones  fallas 0
+
+Total: 561 pruebas, 3105 comprobaciones, 0 fallas, 0 errores, 280 s

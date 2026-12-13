@@ -45,9 +45,9 @@
     "pruebaCelular": "Emulador sí: cuatro rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.",
     "push": "Demostrada de punta a punta en el emulador: Laravel, Expo, Firebase y aviso con la app en primer plano, en segundo plano y cerrada, al administrador y al cliente. Falta en un celular físico.",
     "correcciones": "integradas en la rama feat/entrega-final",
-    "cierrePendiente": "probado en Jest y en el emulador (ronda 4): el token se revoca en el servidor unos segundos después de volver la red, al reabrir la app o al entrar con otra cuenta",
+    "cierrePendiente": "probado en Jest y en el emulador (ronda 4)",
     "emulador": "emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)",
-    "apkPrueba": "APK universal de 106.002.427 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 6 min 7 s desde el commit 4611a95"
+    "apkPrueba": "APK universal de 106.002.427 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 6 min 7 s desde el commit 4611a95 (rondas 1 a 3); la ronda 4 usó uno equivalente de 106.011.947 bytes desde d45061e"
   },
   "cifras": {
     "fechaCorridas": "13 de diciembre de 2026",
@@ -429,7 +429,7 @@
       "n": 14,
       "punto": "Las notificaciones se encuentran implementadas y demostrables.",
       "estado": "si",
-      "detalle": "Push real demostrada en el emulador: pedido nuevo, aviso con la app abierta, en segundo plano y cerrada, y el toque abre Solicitudes. Falta en un celular físico."
+      "detalle": "Push real demostrada en el emulador: pedido nuevo al administrador y pedido listo al cliente, con la app abierta, en segundo plano y cerrada; el toque abre Solicitudes y la lista abierta se actualiza sola. Falta en un celular físico."
     }
   ],
   "evidencias": {

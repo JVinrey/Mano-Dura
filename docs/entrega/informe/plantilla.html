@@ -339,7 +339,7 @@
   <tr><td>Celular físico</td><td><span class="completar">Sin hacer: falta el APK de EAS contra el backend publicado</span></td></tr>
 </table>
 <p class="nota">Emulador: {{estado.emulador}}. {{estado.apkPrueba}}; perfil <code>demo</code> con firma de depuración. La cámara muestra una escena virtual y el GPS y las sacudidas se simulan: no reemplaza a un celular.</p>
-<h3>Casos de prueba principales</h3>
+<h3 style="break-before: page">Casos de prueba principales</h3>
 <table class="datos">
   <thead><tr><th style="width:6%">ID</th><th style="width:26%">Caso</th><th>Obtenido</th><th style="width:20%">Dónde</th></tr></thead>
   <tr><td>S1, S4</td><td>Registro y login</td><td>Entra al menú de su rol; "Las contraseñas no coinciden" bajo el campo</td><td>Emulador, Jest</td></tr>
@@ -354,7 +354,7 @@
   <tr><td>N11–N13</td><td>Lista que se relee al llegar una push (administrador y cliente); Avisos con el permiso concedido</td><td>Correcto: el cambio aparece solo en ~1 s</td><td>Emulador</td></tr>
   <tr><td>O1–O4</td><td>Pedir sin red, cerrar la app y reconectar</td><td>"Por enviar"; cola conservada; una sola reserva al volver la red</td><td>Emulador + base</td></tr>
   <tr><td>O5</td><td>Respuesta perdida</td><td>Una reserva aunque se envíe tres veces</td><td>Navegador con proxy, PHPUnit</td></tr>
-  <tr><td>S7</td><td>Salir sin red</td><td>Antes del arreglo, el token seguía válido en el servidor. Con el arreglo, la revocación se envía al volver la red: {{estado.cierrePendiente}}</td><td>Jest; emulador + base</td></tr>
+  <tr><td>S7</td><td>Salir sin red</td><td>Antes del arreglo, el token seguía válido en el servidor. Con el arreglo se revoca ~1 s después de volver la red; también al reabrir la app o al entrar con otra cuenta</td><td>Jest; emulador + base</td></tr>
   <tr><td>—</td><td>Lo mismo en un celular físico</td><td><span class="completar">Pendiente</span></td><td>Celular</td></tr>
 </table>
 <p class="nota">Plan completo, con pasos, el resultado obtenido de cada caso y la lista de comprobación para el celular: <code>docs/entrega/PLAN_DE_PRUEBAS.md</code>.</p>
@@ -382,7 +382,7 @@
   <figure><img src="../capturas/android/incidencias/escaner-antes.png" alt=""><div class="pie">c) Escáner tras el teclado: antes</div></figure>
   <figure><img src="../capturas/android/incidencias/escaner-despues.png" alt=""><div class="pie">d) Escáner: después</div></figure>
 </div><figcaption>Antes y después en el emulador: teclado del login y cámara del escáner</figcaption></figure>
-<p class="nota">La ronda 4 verificó en el emulador la lista que se relee al llegar una push (<code>7be718e</code>), Avisos con el permiso ya concedido (<code>d6fbd72</code>) y el cierre de sesión sin red, que ahora queda pendiente y se completa al volver la red: {{estado.cierrePendiente}}. Solo su último hallazgo, Avisos sin el token ya registrado (<code>d097b41</code>), está probado únicamente en Jest.</p>
+<p class="nota">La ronda 4 verificó en el emulador la lista que se relee al llegar una push (<code>7be718e</code>), Avisos con el permiso ya concedido (<code>d6fbd72</code>) y el cierre de sesión sin red, que ahora queda pendiente y se completa al volver la red, al reabrir la app o al entrar con otra cuenta. Solo su último hallazgo, Avisos sin el token ya registrado (<code>d097b41</code>), está probado únicamente en Jest.</p>
 <h3>Otros errores encontrados y corregidos</h3>
 <table class="datos">
   <thead><tr><th style="width:30%">Problema</th><th>Causa y corrección</th><th style="width:15%">Commit</th></tr></thead>

@@ -447,7 +447,7 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 ## Limitaciones actuales (MVP)
 
 - **Sin publicar:** el backend Laravel todavía no está en Render y no hay APK de EAS. La app se probó con un APK local en un emulador Android 16, no en un celular físico.
-- **Cerrar sesión sin red:** la app sale y deja pendiente la revocación del token, que envía sola al volver la red, al abrirse o al entrar otra vez. Hasta entonces el token sigue válido en el servidor (como mucho 7 días, cuando vence). Estado: <!--d:estado.cierrePendiente-->probado en Jest y en el emulador (ronda 4): el token se revoca en el servidor unos segundos después de volver la red, al reabrir la app o al entrar con otra cuenta<!--/d-->.
+- **Cerrar sesión sin red:** la app sale y deja pendiente la revocación del token, que envía sola al volver la red, al abrirse o al entrar otra vez. Hasta entonces el token sigue válido en el servidor (como mucho 7 días, cuando vence). Estado: <!--d:estado.cierrePendiente-->probado en Jest y en el emulador (ronda 4)<!--/d-->.
 - **Primera vez con internet:** sin una copia guardada se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
 - **Segundo plano:** con la app cerrada no se envía la cola; se envía al abrirla.
 - **Development build:** `expo-network`, `expo-crypto`, `expo-camera` y `expo-file-system` son nativos: hay que generar una build nueva.

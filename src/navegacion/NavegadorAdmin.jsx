@@ -1,0 +1,150 @@
+/**
+ * NavegadorAdmin — Pantallas del administrador y el estado que comparten.
+ *
+ * Mismo esquema que NavegadorCliente: une los hooks de src/estado con las
+ * pantallas, que solo reciben datos y funciones por props.
+ *
+ * Props: usuario, datos (useDatosTienda), mensajeInicial, onSalir.
+ */
+import { useCallback, useState } from 'react';
+
+import useCuentaClientes from '../estado/useCuentaClientes';
+import useDetalleCliente from '../estado/useDetalleCliente';
+import useEscritura from '../estado/useEscritura';
+import useInventario from '../estado/useInventario';
+import useMensaje from '../estado/useMensaje';
+import useRefresco from '../estado/useRefresco';
+import useSolicitudesAdmin from '../estado/useSolicitudesAdmin';
+import ClientesAdminScreen from '../screens/ClientesAdminScreen';
+import CuentaScreen from '../screens/CuentaScreen';
+import InicioScreen from '../screens/InicioScreen';
+import InventarioScreen from '../screens/InventarioScreen';
+import NotificacionesPush from '../screens/NotificacionesPush';
+import SolicitudesAdminScreen from '../screens/SolicitudesAdminScreen';
+import { registrarTokenPush } from '../services/sesion';
+import { ESTADOS_PAGO } from '../utils/cuenta';
+import { ESTADOS } from '../utils/solicitudes';
+import MarcoPrincipal from './MarcoPrincipal';
+import useBotonAtras from './useBotonAtras';
+import useHistorial from './useHistorial';
+import useToqueDeAviso from './useToqueDeAviso';
+
+export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir }) {
+  const { productos, solicitudes, comprobantes, clientes, recargar: recargarDatos } = datos;
+  const { actual, ir, volver } = useHistorial('inicio');
+  const [vistaClientes, setVistaClientes] = useState('clientes'); // 'clientes' | 'comprobantes'
+  const cliente = useDetalleCliente();
+  const releerCliente = cliente.releer;
+
+  // El cliente abierto también cambia con una entrega a crédito o un pago aprobado
+  const recargar = useCallback(
+    () => Promise.all([recargarDatos(), releerCliente()]),
+    [recargarDatos, releerCliente]
+  );
+
+  const { mensaje, mostrar, cerrar } = useMensaje(mensajeInicial);
+  const { guardando, escribir } = useEscritura({ recargar, mostrar });
+  const { refrescando, refrescar } = useRefresco({ recargar, mostrar });
+  const solicitudesAdmin = useSolicitudesAdmin({ escribir });
+  const inventario = useInventario({ recargar, mostrar });
+  const cuentas = useCuentaClientes({ escribir, clienteId: cliente.abiertoId });
+
+  useBotonAtras(() => {
+    if (actual === 'clientes' && cliente.abiertoId) {
+      cliente.cerrar();
+      return true;
+    }
+    return volver();
+  });
+
+  // El detalle de un cliente taparía los comprobantes: se cierra antes
+  const verComprobantes = () => {
+    cliente.cerrar();
+    setVistaClientes('comprobantes');
+    ir('clientes');
+  };
+
+  useToqueDeAviso(({ tipo }) => {
+    if (tipo === 'reserva_nueva') ir('solicitudes');
+    else if (tipo === 'pago_nuevo') verComprobantes();
+    else return;
+    recargar().catch(() => {}); // Sin conexión se ve lo último leído
+  });
+
+  const pendientes = solicitudes.filter((s) => s.estado === ESTADOS.PENDIENTE).length;
+  const porAprobar = comprobantes.filter((p) => p.estado === ESTADOS_PAGO.POR_APROBAR).length;
+
+  const opciones = [
+    { clave: 'inicio', texto: 'Inicio', icono: 'home' },
+    { clave: 'solicitudes', texto: 'Solicitudes', icono: 'clipboard', contador: pendientes },
+    { clave: 'inventario', texto: 'Inventario', icono: 'cube' },
+    { clave: 'clientes', texto: 'Clientes', icono: 'people', contador: porAprobar },
+    { clave: 'avisos', texto: 'Avisos', icono: 'notifications' },
+  ];
+
+  // Props que repiten las pantallas con aviso y deslizar para actualizar
+  const comunes = { mensaje, onCerrarMensaje: cerrar, refrescando, onRefrescar: refrescar };
+
+  const pantallas = {
+    inicio: () => (
+      <InicioScreen
+        {...comunes}
+        solicitudes={solicitudes}
+        productos={productos}
+        comprobantesPorAprobar={porAprobar}
+        onVerComprobantes={verComprobantes}
+      />
+    ),
+    solicitudes: () => (
+      <SolicitudesAdminScreen
+        {...comunes}
+        solicitudes={solicitudes}
+        errorAdmin={solicitudesAdmin.error}
+        guardando={guardando}
+        onAvanzar={solicitudesAdmin.avanzar}
+        onCancelar={solicitudesAdmin.cancelar}
+        onEntregar={solicitudesAdmin.entregar}
+      />
+    ),
+    inventario: () => (
+      <InventarioScreen
+        {...comunes}
+        productos={productos}
+        onAgregar={inventario.agregarProducto}
+        onSumarStock={inventario.sumarStock}
+        onRestarStock={inventario.restarStock}
+        onAjustarStock={inventario.ajustarStock}
+      />
+    ),
+    clientes: () => (
+      <ClientesAdminScreen
+        {...comunes}
+        vista={vistaClientes}
+        onCambiarVista={setVistaClientes}
+        clientes={clientes}
+        comprobantes={comprobantes}
+        clienteAbiertoId={cliente.abiertoId}
+        clienteDetalle={cliente.detalle}
+        errorDetalle={cliente.error}
+        guardando={guardando}
+        onAbrirCliente={cliente.abrir}
+        onCerrarCliente={cliente.cerrar}
+        onReintentarDetalle={() => cliente.abrir(cliente.abiertoId)}
+        onRegistrarCliente={cuentas.registrarCliente}
+        onCambiarLimite={cuentas.cambiarLimite}
+        onAnotarCargo={cuentas.anotarCargo}
+        onRegistrarAjuste={cuentas.registrarAjuste}
+        onAprobarComprobante={cuentas.aprobarComprobante}
+        onRechazarComprobante={cuentas.rechazarComprobante}
+      />
+    ),
+    avisos: () => <NotificacionesPush onTokenObtenido={registrarTokenPush} />,
+    cuenta: () => <CuentaScreen usuarioId={usuario.id} nombreSesion={usuario.nombre} />,
+  };
+
+  return (
+    <MarcoPrincipal opciones={opciones} actual={actual} onIr={ir} onSalir={onSalir}>
+      {pantallas[actual]()}
+    </MarcoPrincipal>
+  );
+}

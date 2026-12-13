@@ -28,8 +28,23 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Permite a $(PRODUCT_NAME) usar la cámara para fotografiar productos",
+          "cameraPermission": "Permite a $(PRODUCT_NAME) usar la cámara para fotografiar productos y leer su código de barras",
+          "photosPermission": "Permite a $(PRODUCT_NAME) usar tus fotos para elegir la imagen de un producto o de un comprobante",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite a $(PRODUCT_NAME) usar la cámara para fotografiar productos y leer su código de barras",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Permite a $(PRODUCT_NAME) usar tu ubicación para registrar dónde se guarda un producto"
         }
       ],
       [

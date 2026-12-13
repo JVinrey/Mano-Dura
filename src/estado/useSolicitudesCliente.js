@@ -24,12 +24,13 @@ export default function useSolicitudesCliente({ usuario, productos, carrito, col
     const datos = { items: carrito.items, nota: carrito.nota.trim() };
     const { ok, valor, error, ocupado } = await escribir(() => accion(datos), {
       ...opciones,
-      alGuardar: carrito.vaciar,
+      // Juntos y antes de releer: si no, se ve el carrito vacío mientras el botón gira
+      alGuardar: () => {
+        carrito.vaciar();
+        ir('misSolicitudes');
+      },
     });
-    if (ok) {
-      ir('misSolicitudes');
-      return valor ?? {};
-    }
+    if (ok) return valor ?? {};
     if (error && !ocupado) carrito.setError(error);
     return null;
   };

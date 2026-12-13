@@ -102,17 +102,15 @@ export async function eliminarProducto(id) {
 }
 
 /**
- * Suma o resta unidades. Sumar usa "reposición"; restar no existe en el
- * servidor, así que se lee el stock actual y se registra un conteo (mínimo 0).
+ * Suma o resta unidades: "reposición" o "salida" (producto roto, vencido).
+ * El servidor hace la cuenta en una transacción: dos cambios a la vez no se pisan.
+ * Una salida mayor que el stock responde 409 STOCK_INSUFICIENTE.
  */
 export async function cambiarStock(id, delta) {
   if (delta > 0) {
     await pedir(`/productos/${id}/reposicion`, { metodo: 'POST', cuerpo: { cantidad: delta } });
-    return;
-  }
-  if (delta < 0) {
-    const { producto } = await pedir(`/productos/${id}`);
-    await fijarStock(id, Number(producto.stock) + delta);
+  } else if (delta < 0) {
+    await pedir(`/productos/${id}/salida`, { metodo: 'POST', cuerpo: { cantidad: -delta } });
   }
 }
 

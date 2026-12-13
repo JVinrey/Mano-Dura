@@ -2,8 +2,8 @@
  * useInventario — Alta, edición y baja de productos, y ajuste de stock.
  *
  * A diferencia de useEscritura no bloquea los botones: se puede tocar "+" varias
- * veces seguidas. Los cambios se envían en fila, de a uno, porque restar lee el
- * stock y después lo escribe: dos a la vez partirían del mismo número.
+ * veces seguidas. Los cambios se envían en fila, de a uno: así llegan en el orden
+ * en que se tocaron y cada aviso de error corresponde a su toque.
  *
  * - sumarStock / restarStock / ajustarStock: promesa con true si el servidor guardó.
  *   El error sale en el aviso de arriba.
@@ -81,7 +81,7 @@ export default function useInventario({ recargar, mostrar }) {
 
   const sumarStock = useFuncionEstable((producto) => guardarStock(() => tienda.cambiarStock(producto.id, 1)));
 
-  // Resta 1 unidad (producto roto o vencido). El stock nunca baja de 0.
+  // Resta 1 unidad (producto roto o vencido). Con stock 0 el servidor responde STOCK_INSUFICIENTE.
   const restarStock = useFuncionEstable((producto) => guardarStock(() => tienda.cambiarStock(producto.id, -1)));
 
   // Reemplaza el stock por el resultado de un conteo físico

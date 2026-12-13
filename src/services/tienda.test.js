@@ -80,13 +80,20 @@ describe('tienda', () => {
     expect(cuerpoEnviado(0)).toEqual({ cantidad: 1 });
   });
 
-  it('restar stock lee el stock actual y registra un conteo sin bajar de 0', async () => {
-    global.fetch
-      .mockResolvedValueOnce(respuestaJson(200, { producto: { id: 5, stock: 0 } }))
-      .mockResolvedValueOnce(respuestaJson(200, { producto: {} }));
-    await cambiarStock('5', -1);
-    expect(global.fetch.mock.calls[1][0]).toMatch(/\/productos\/5\/conteo$/);
-    expect(cuerpoEnviado(1)).toEqual({ stock: 0 });
+  it('restar stock registra una salida en una sola petición', async () => {
+    global.fetch.mockResolvedValue(respuestaJson(200, { producto: { id: 5, stock: 3 } }));
+    await cambiarStock('5', -2);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/productos\/5\/salida$/);
+    expect(global.fetch.mock.calls[0][1].method).toBe('POST');
+    expect(cuerpoEnviado(0)).toEqual({ cantidad: 2 });
+  });
+
+  it('si no alcanza el stock, el servidor lo rechaza con su mensaje', async () => {
+    global.fetch.mockResolvedValue(
+      respuestaJson(409, { error: { codigo: 'STOCK_INSUFICIENTE', mensaje: 'No hay stock suficiente de "Arroz".' } })
+    );
+    await expect(cambiarStock('5', -1)).rejects.toMatchObject({ codigo: 'STOCK_INSUFICIENTE', status: 409 });
   });
 
   it('deduce el tipo de imagen por la extensión', () => {

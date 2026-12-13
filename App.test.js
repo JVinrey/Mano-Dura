@@ -6,9 +6,20 @@
  * igual aunque cambie cómo está organizado el código.
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { BackHandler, Platform } from 'react-native';
 
 import App from './App';
-import { ADMIN, ANA, crearCliente, crearComprobante, crearCuenta, crearProducto, crearSolicitud } from './src/pruebas/datos';
+import {
+  ADMIN,
+  ANA,
+  LUIS,
+  crearCliente,
+  crearComprobante,
+  crearCuenta,
+  crearProducto,
+  crearSolicitud,
+  diferida,
+} from './src/pruebas/datos';
 import * as api from './src/services/api';
 import { ErrorNegocio } from './src/services/errores';
 import * as notificaciones from './src/services/notificaciones';
@@ -16,6 +27,15 @@ import * as sesion from './src/services/sesion';
 import * as tienda from './src/services/tienda';
 import { ESTADOS } from './src/utils/solicitudes';
 
+// Permite simular que una pantalla falla al dibujarse
+let mockFallaCuenta = false;
+jest.mock('./src/screens/CuentaScreen', () => {
+  const { Text } = jest.requireActual('react-native');
+  return () => {
+    if (mockFallaCuenta) throw new Error('Falla simulada');
+    return <Text>Perfil de la cuenta</Text>;
+  };
+});
 jest.mock('./src/services/tienda');
 jest.mock('./src/services/sesion');
 jest.mock('./src/services/notificaciones');
@@ -32,6 +52,29 @@ const sinConexion = () => new ErrorNegocio('SIN_CONEXION', 'No hay conexión con
 const boton = (nombre) => screen.getByRole('button', { name: nombre });
 const tocar = (nombre) => fireEvent.press(boton(nombre));
 const pestana = (nombre) => fireEvent.press(screen.getByRole('tab', { name: nombre }));
+
+// fireEvent espera la promesa que devuelve la acción. Esta versión no la espera:
+// sirve para probar qué pasa mientras el servidor todavía no responde.
+const tocarSinEsperar = (nombre) =>
+  act(async () => {
+    boton(nombre).props.onClick();
+  });
+
+// Desliza hacia abajo la lista que está en pantalla
+const deslizar = () => {
+  const [lista] = screen.container.queryAll((nodo) => nodo.props.refreshControl);
+  return act(async () => {
+    lista.props.refreshControl.props.onRefresh();
+  });
+};
+
+async function entrarDespuesDeSalir(usuario) {
+  await tocar('Cerrar sesión');
+  sesion.iniciarSesion.mockResolvedValue(usuario);
+  await fireEvent.changeText(screen.getByLabelText('Correo'), usuario.correo);
+  await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta');
+  await tocar('Ingresar');
+}
 
 // Deja el "servidor" con estos datos. Cada prueba cambia solo lo que necesita.
 function prepararServidor({ productos, solicitudes = [], pagos = [], clientes = [], cuenta = crearCuenta() } = {}) {
@@ -321,5 +364,224 @@ describe('administrador', () => {
     });
     await waitFor(() => expect(boton('Aprobar comprobante 9')).toBeOnTheScreen());
     expect(within(screen.getByLabelText('Vista de clientes')).getAllByRole('radio')).toHaveLength(2);
+  });
+});
+
+describe('botón Atrás de Android', () => {
+  const sistemaOriginal = Platform.OS;
+  let oyentes;
+
+  // Igual que Android: pregunta al último que se suscribió; si nadie responde true, sale de la app
+  const atras = async () => {
+    let atendido = false;
+    await act(async () => {
+      atendido = [...oyentes].reverse().some((oyente) => oyente());
+    });
+    return atendido;
+  };
+
+  beforeEach(() => {
+    Platform.OS = 'android';
+    oyentes = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_evento, oyente) => {
+      oyentes.push(oyente);
+      return { remove: () => (oyentes = oyentes.filter((o) => o !== oyente)) };
+    });
+  });
+
+  afterEach(() => {
+    Platform.OS = sistemaOriginal;
+  });
+
+  it('recorre las pantallas hacia atrás y en la inicial deja salir', async () => {
+    await abrirComo(ANA);
+    await pestana('Mis solicitudes');
+    await pestana('Mi cuenta');
+
+    expect(await atras()).toBe(true);
+    expect(screen.getByRole('header', { name: 'Mis solicitudes' })).toBeOnTheScreen();
+    expect(await atras()).toBe(true);
+    expect(screen.getByRole('header', { name: 'Catálogo' })).toBeOnTheScreen();
+    expect(await atras()).toBe(false);
+  });
+
+  it('con el detalle de un cliente abierto, primero lo cierra', async () => {
+    await abrirComo(ADMIN, { clientes: [crearCliente()] });
+    tienda.obtenerCliente.mockResolvedValue(crearCliente());
+    await pestana('Clientes');
+    await tocar('Ana, deuda 5.00 dólares. Abrir detalle');
+
+    expect(await atras()).toBe(true);
+    expect(screen.getByRole('header', { name: 'Clientes' })).toBeOnTheScreen();
+    expect(await atras()).toBe(true);
+    expect(screen.getByRole('header', { name: 'Inicio' })).toBeOnTheScreen();
+    expect(await atras()).toBe(false);
+  });
+
+  it('en el login no queda nadie atendiendo el botón', async () => {
+    await abrirComo(ANA);
+    await tocar('Cerrar sesión');
+    expect(oyentes).toHaveLength(0);
+  });
+});
+
+describe('deslizar para actualizar', () => {
+  it('trae los datos nuevos', async () => {
+    await abrirComo(ANA);
+    tienda.listarProductos.mockResolvedValue([crearProducto({ nombre: 'Azúcar' })]);
+    await deslizar();
+    expect(screen.getByText('Azúcar')).toBeOnTheScreen();
+  });
+
+  it('si falla conserva lo que se veía y explica el motivo', async () => {
+    await abrirComo(ANA);
+    tienda.listarProductos.mockRejectedValue(sinConexion());
+    await deslizar();
+    expect(screen.getByText('Arroz')).toBeOnTheScreen();
+    expect(screen.getByText('No se pudo actualizar. No hay conexión con el servidor')).toBeOnTheScreen();
+  });
+
+  it('actualiza también el cliente abierto', async () => {
+    await abrirComo(ADMIN, { clientes: [crearCliente()] });
+    tienda.obtenerCliente.mockResolvedValue(crearCliente());
+    await pestana('Clientes');
+    await tocar('Ana, deuda 5.00 dólares. Abrir detalle');
+    tienda.obtenerCliente.mockResolvedValue(crearCliente({ deuda: 8 }));
+    await deslizar();
+    expect(screen.getByText('$8.00')).toBeOnTheScreen();
+  });
+});
+
+describe('respuestas que llegan tarde', () => {
+  it('una recarga vieja no pisa a una más nueva', async () => {
+    await abrirComo(ADMIN);
+    await pestana('Inventario');
+    const vieja = diferida();
+    tienda.listarProductos.mockReturnValueOnce(vieja.promesa);
+    await deslizar(); // queda esperando
+
+    tienda.listarProductos.mockResolvedValue([crearProducto({ stock: 11 })]);
+    await tocar('Sumar 1 unidad a Arroz');
+    expect(screen.getByLabelText('Cantidad: 11')).toBeOnTheScreen();
+
+    await act(async () => vieja.resolver([crearProducto({ stock: 10 })]));
+    expect(screen.getByLabelText('Cantidad: 11')).toBeOnTheScreen();
+  });
+
+  it('los datos y avisos de una cuenta no aparecen en la siguiente', async () => {
+    await abrirComo(ANA);
+    await tocar('Agregar Arroz a la solicitud');
+    await pestana('Solicitud, 1');
+    const envio = diferida();
+    tienda.crearSolicitud.mockReturnValue(envio.promesa);
+    await tocarSinEsperar('Enviar solicitud'); // Ana sale antes de que el servidor responda
+
+    tienda.listarProductos.mockResolvedValue([crearProducto({ id: '5', nombre: 'Café' })]);
+    await entrarDespuesDeSalir(LUIS);
+    const lecturas = tienda.listarProductos.mock.calls.length;
+    await act(async () => envio.resolver({ id: 7, codigo: '4821' }));
+
+    expect(screen.getByRole('header', { name: 'Catálogo' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Solicitud' })).toBeOnTheScreen(); // carrito vacío
+    expect(screen.queryByText(/4821/)).toBeNull();
+    expect(notificaciones.notificarSolicitudRegistrada).not.toHaveBeenCalled();
+    expect(tienda.listarProductos).toHaveBeenCalledTimes(lecturas);
+  });
+
+  it('una lectura pendiente de la cuenta anterior se descarta', async () => {
+    await abrirComo(ANA);
+    const deAna = diferida();
+    tienda.listarSolicitudes.mockReturnValueOnce(deAna.promesa);
+    await deslizar();
+    await entrarDespuesDeSalir(LUIS);
+    await act(async () => deAna.resolver([crearSolicitud({ cliente: LUIS.clienteId, codigo: '9999' })]));
+    await pestana('Mis solicitudes');
+    expect(screen.queryByText('Código 9999')).toBeNull();
+  });
+
+  it('restar stock dos veces seguidas espera a que termine la primera', async () => {
+    await abrirComo(ADMIN);
+    await pestana('Inventario');
+    const primera = diferida();
+    tienda.cambiarStock.mockReturnValueOnce(primera.promesa);
+    await tocarSinEsperar('Restar 1 unidad a Arroz');
+    await tocarSinEsperar('Restar 1 unidad a Arroz');
+    expect(tienda.cambiarStock).toHaveBeenCalledTimes(1);
+    await act(async () => primera.resolver());
+    expect(tienda.cambiarStock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('fallas parciales', () => {
+  it('si la solicitud se guardó pero falla la recarga, no dice que falló', async () => {
+    await abrirComo(ANA);
+    await tocar('Agregar Arroz a la solicitud');
+    await pestana('Solicitud, 1');
+    tienda.crearSolicitud.mockResolvedValue({ id: 7, codigo: '4821' });
+    tienda.listarProductos.mockRejectedValue(sinConexion());
+    await tocar('Enviar solicitud');
+
+    expect(screen.getByRole('header', { name: 'Mis solicitudes' })).toBeOnTheScreen();
+    expect(screen.getByText(/^Solicitud registrada. Código 4821. No se pudo actualizar la lista/)).toBeOnTheScreen();
+    expect(notificaciones.notificarSolicitudRegistrada).toHaveBeenCalledWith('4821');
+  });
+
+  it('quita del carrito un producto que se dio de baja', async () => {
+    await abrirComo(ANA);
+    await tocar('Agregar Arroz a la solicitud');
+    await tocar('Agregar Leche a la solicitud');
+    tienda.listarProductos.mockResolvedValue([crearProducto()]);
+    await deslizar();
+    await pestana('Solicitud, 2');
+    await tocar('Enviar solicitud');
+    expect(screen.getByText(/^Quitamos un producto/)).toBeOnTheScreen();
+    expect(tienda.crearSolicitud).not.toHaveBeenCalled();
+
+    tienda.crearSolicitud.mockResolvedValue({ id: 7, codigo: '4821' });
+    await tocar('Enviar solicitud');
+    expect(tienda.crearSolicitud).toHaveBeenCalledWith({ items: [{ productoId: '1', cantidad: 1 }], nota: '' });
+  });
+
+  it('si una pantalla falla, el menú sigue funcionando y se puede reintentar', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    await abrirComo(ANA);
+    mockFallaCuenta = true;
+    await tocar('Abrir cuenta y perfil');
+    expect(screen.getByText('Algo salió mal')).toBeOnTheScreen();
+
+    await pestana('Catálogo');
+    expect(screen.getByText('Arroz')).toBeOnTheScreen();
+
+    await tocar('Abrir cuenta y perfil');
+    mockFallaCuenta = false;
+    await tocar('Reintentar');
+    expect(screen.getByText('Perfil de la cuenta')).toBeOnTheScreen();
+    jest.restoreAllMocks();
+  });
+});
+
+describe('avisos', () => {
+  it('si la app se abrió al tocar un aviso, va a su pantalla después de cargar', async () => {
+    const Notifications = jest.requireMock('expo-notifications');
+    Notifications.getLastNotificationResponse.mockReturnValue({
+      notification: { request: { content: { data: { tipo: 'reserva_lista' } } } },
+    });
+    await abrirComo(ANA, { solicitudes: [crearSolicitud()] });
+    expect(screen.getByRole('header', { name: 'Mis solicitudes' })).toBeOnTheScreen();
+    expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+
+  it('avisa que la cuenta nueva quedó vinculada cuando termina de cargar', async () => {
+    await abrirComo(null);
+    sesion.registrarCuenta.mockResolvedValue({ usuario: ANA, clienteVinculado: true });
+    await tocar('¿Eres cliente nuevo? Crear cuenta');
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Ana');
+    await fireEvent.changeText(screen.getByLabelText('Correo'), 'ana@correo.com');
+    await fireEvent.changeText(screen.getByLabelText('Teléfono'), '0990000001');
+    await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta');
+    await fireEvent.changeText(screen.getByLabelText('Confirmar contraseña'), 'secreta');
+    await tocar('Crear cuenta');
+    expect(screen.getByText('Tu cuenta quedó vinculada a tu historial en la tienda')).toBeOnTheScreen();
   });
 });

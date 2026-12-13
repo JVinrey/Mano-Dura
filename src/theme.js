@@ -55,7 +55,7 @@ export const TIPO = {
     color: COLORES.textoSuave,
   },
   // Rótulos del menú inferior. "Compacto" se usa cuando hay más de 5 pestañas
-  // así entran en un celular de ~360 dp de ancho.
+  // para que entren en un celular de ~360 dp de ancho.
   menu: { fontSize: 11, fontWeight: '500', color: COLORES.textoSuave },
   menuCompacto: { fontSize: 10, fontWeight: '500', color: COLORES.textoSuave },
   numeroGrande: {

@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import { obtenerToken } from './api';
-import { registrarParaPush } from './notificaciones';
+import { olvidarRegistroPush, registrarParaPush } from './notificaciones';
 import { cerrarSesion, confirmarSesion, iniciarSesion, registrarCuenta, restaurarSesion } from './sesion';
 
 jest.mock('expo-secure-store', () => ({
@@ -14,6 +14,7 @@ jest.mock('expo-secure-store', () => ({
 
 jest.mock('./notificaciones', () => ({
   registrarParaPush: jest.fn(),
+  olvidarRegistroPush: jest.fn(),
 }));
 
 const sistemaOriginal = Platform.OS;
@@ -34,6 +35,8 @@ describe('sesion', () => {
     registrarParaPush.mockResolvedValue({ ok: false, mensaje: 'Permiso denegado' });
     global.fetch = jest.fn();
     await cerrarSesion();
+    olvidarRegistroPush.mockClear();
+    global.fetch = jest.fn();
   });
 
   afterAll(() => {
@@ -41,27 +44,27 @@ describe('sesion', () => {
   });
 
   it('inicia sesión, guarda el token en el almacén seguro y devuelve el usuario de la app', async () => {
-    global.fetch.mockResolvedValue(respuestaJson(200, { token: 'jwt', usuario: USUARIO_SERVIDOR }));
+    global.fetch.mockResolvedValue(respuestaJson(200, { token: 'tok', usuario: USUARIO_SERVIDOR }));
 
     const usuario = await iniciarSesion(' Ana@MiTienda.com ', '123456');
 
     expect(usuario).toEqual({ id: '2', nombre: 'Ana', rol: 'cliente', correo: 'ana@mitienda.com', clienteId: '1' });
     expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ correo: 'ana@mitienda.com', clave: '123456' });
-    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('mano_dura_sesion_token', 'jwt');
-    expect(obtenerToken()).toBe('jwt');
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('mano_dura_sesion_token', 'tok');
+    expect(obtenerToken()).toBe('tok');
   });
 
   it('restaura la sesión guardada con /auth/yo', async () => {
-    SecureStore.getItemAsync.mockResolvedValue('jwt-guardado');
+    SecureStore.getItemAsync.mockResolvedValue('tok-guardado');
     global.fetch.mockResolvedValue(respuestaJson(200, { usuario: USUARIO_SERVIDOR }));
 
     await expect(restaurarSesion()).resolves.toMatchObject({ id: '2', rol: 'cliente' });
     expect(global.fetch.mock.calls[0][0]).toMatch(/\/auth\/yo$/);
-    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer jwt-guardado');
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer tok-guardado');
   });
 
   it('si el token guardado venció, lo borra y devuelve null', async () => {
-    SecureStore.getItemAsync.mockResolvedValue('jwt-vencido');
+    SecureStore.getItemAsync.mockResolvedValue('tok-vencido');
     global.fetch.mockResolvedValue(respuestaJson(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'x' } }));
 
     await expect(restaurarSesion()).resolves.toBeNull();
@@ -75,21 +78,21 @@ describe('sesion', () => {
       SecureStore.getItemAsync.mockImplementation(async (clave) => (clave.endsWith('token') ? token : usuario));
 
     it('con token y usuario guardados entra sin red y deja el token listo', async () => {
-      guardados('jwt-guardado', JSON.stringify(ANA));
+      guardados('tok-guardado', JSON.stringify(ANA));
       await expect(restaurarSesion()).resolves.toEqual(ANA);
       expect(global.fetch).not.toHaveBeenCalled();
-      expect(obtenerToken()).toBe('jwt-guardado');
+      expect(obtenerToken()).toBe('tok-guardado');
     });
 
     it('con el usuario guardado dañado lo pide al servidor; sin red ofrece reintentar', async () => {
-      guardados('jwt-guardado', '{roto');
+      guardados('tok-guardado', '{roto');
       global.fetch.mockRejectedValue(new TypeError('Network request failed'));
       await expect(restaurarSesion()).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
       expect(obtenerToken()).toBeNull();
     });
 
     it('confirmar trae el usuario actualizado y lo guarda', async () => {
-      guardados('jwt-guardado', JSON.stringify(ANA));
+      guardados('tok-guardado', JSON.stringify(ANA));
       await restaurarSesion();
       global.fetch.mockResolvedValue(respuestaJson(200, { usuario: { ...USUARIO_SERVIDOR, nombre: 'Ana María' } }));
       await expect(confirmarSesion()).resolves.toMatchObject({ nombre: 'Ana María' });
@@ -97,17 +100,17 @@ describe('sesion', () => {
     });
 
     it('si al confirmar no hay red, la sesión sigue abierta', async () => {
-      guardados('jwt-guardado', JSON.stringify(ANA));
+      guardados('tok-guardado', JSON.stringify(ANA));
       await restaurarSesion();
       SecureStore.deleteItemAsync.mockClear();
       global.fetch.mockRejectedValue(new TypeError('Network request failed'));
       await expect(confirmarSesion()).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
-      expect(obtenerToken()).toBe('jwt-guardado');
+      expect(obtenerToken()).toBe('tok-guardado');
       expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
     });
 
     it('si al confirmar el token venció, lo borra', async () => {
-      guardados('jwt-guardado', JSON.stringify(ANA));
+      guardados('tok-guardado', JSON.stringify(ANA));
       await restaurarSesion();
       global.fetch.mockResolvedValue(respuestaJson(401, {}));
       await expect(confirmarSesion()).rejects.toMatchObject({ codigo: 'SESION_EXPIRADA' });
@@ -115,10 +118,10 @@ describe('sesion', () => {
     });
 
     it('una confirmación que llega después de salir no vuelve a guardar la sesión', async () => {
-      guardados('jwt-guardado', JSON.stringify(ANA));
+      guardados('tok-guardado', JSON.stringify(ANA));
       await restaurarSesion();
       let responder;
-      global.fetch.mockReturnValue(new Promise((resolver) => (responder = resolver)));
+      global.fetch.mockReturnValueOnce(new Promise((resolver) => (responder = resolver)));
       const confirmacion = confirmarSesion();
       await cerrarSesion();
       SecureStore.setItemAsync.mockClear();
@@ -135,15 +138,15 @@ describe('sesion', () => {
 
   it('en web guarda la sesión solo en memoria', async () => {
     Platform.OS = 'web';
-    global.fetch.mockResolvedValue(respuestaJson(200, { token: 'jwt-web', usuario: USUARIO_SERVIDOR }));
+    global.fetch.mockResolvedValue(respuestaJson(200, { token: 'tok-web', usuario: USUARIO_SERVIDOR }));
     await iniciarSesion('ana@mitienda.com', '123456');
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   });
 
-  it('pide el permiso, registra el token push y lo da de baja al cerrar sesión', async () => {
+  it('pide el permiso, registra el token push y lo da de baja al cerrar sesión con /auth/logout', async () => {
     registrarParaPush.mockResolvedValue({ ok: true, token: 'ExponentPushToken[abcdefghijkl]' });
     global.fetch
-      .mockResolvedValueOnce(respuestaJson(200, { token: 'jwt', usuario: USUARIO_SERVIDOR }))
+      .mockResolvedValueOnce(respuestaJson(200, { token: 'tok', usuario: USUARIO_SERVIDOR }))
       .mockResolvedValueOnce(respuestaJson(201, { pushToken: { id: 1 } }))
       .mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
 
@@ -157,14 +160,69 @@ describe('sesion', () => {
     });
 
     await cerrarSesion();
-    expect(global.fetch.mock.calls[2][1].method).toBe('DELETE');
+    const [url, { method, body, headers }] = global.fetch.mock.calls[2];
+    expect([method, url.endsWith('/auth/logout'), headers.Authorization]).toEqual(['POST', true, 'Bearer tok']);
+    expect(JSON.parse(body)).toEqual({ pushToken: 'ExponentPushToken[abcdefghijkl]' });
     expect(obtenerToken()).toBeNull();
+    expect(olvidarRegistroPush).not.toHaveBeenCalled();
+  });
+
+  describe('cerrar sesión', () => {
+    const entrarSinPush = async () => {
+      global.fetch.mockResolvedValueOnce(respuestaJson(200, { token: 'tok', usuario: USUARIO_SERVIDOR }));
+      await iniciarSesion('ana@mitienda.com', '123456');
+      await new Promise((listo) => setTimeout(listo, 0));
+    };
+
+    it('sin token push avisa al servidor con un cuerpo vacío y borra la sesión guardada', async () => {
+      await entrarSinPush();
+      global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
+      await cerrarSesion();
+      expect(global.fetch.mock.lastCall[0]).toMatch(/\/auth\/logout$/);
+      expect(JSON.parse(global.fetch.mock.lastCall[1].body)).toEqual({});
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('mano_dura_sesion_token');
+      expect(olvidarRegistroPush).not.toHaveBeenCalled();
+    });
+
+    it('sin red cierra igual e invalida el registro push del celular', async () => {
+      await entrarSinPush();
+      global.fetch.mockRejectedValueOnce(new TypeError('Network request failed'));
+      await cerrarSesion();
+      expect(obtenerToken()).toBeNull();
+      expect(olvidarRegistroPush).toHaveBeenCalledTimes(1);
+    });
+
+    it('da de baja el token push registrado antes de cerrar y abrir la app', async () => {
+      const guardado = { mano_dura_sesion_token: 'tok-guardado', mano_dura_sesion_push: 'ExponentPushToken[viejo]' };
+      SecureStore.getItemAsync.mockImplementation(async (clave) => guardado[clave] ?? null);
+      global.fetch.mockResolvedValueOnce(respuestaJson(200, { usuario: USUARIO_SERVIDOR }));
+      await restaurarSesion();
+      global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
+      await cerrarSesion();
+      expect(JSON.parse(global.fetch.mock.lastCall[1].body)).toEqual({ pushToken: 'ExponentPushToken[viejo]' });
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('mano_dura_sesion_push');
+    });
+
+    it('si otra cuenta entró mientras se esperaba, no toca su registro push', async () => {
+      await entrarSinPush();
+      let responder;
+      global.fetch.mockReturnValueOnce(new Promise((resolver) => (responder = resolver)));
+      const cierre = cerrarSesion();
+      global.fetch.mockResolvedValueOnce(respuestaJson(200, { token: 'tok-luis', usuario: { ...USUARIO_SERVIDOR, id: 3 } }));
+      await iniciarSesion('luis@mitienda.com', '123456');
+      responder(respuestaJson(500, {}));
+      await cierre;
+      expect(olvidarRegistroPush).not.toHaveBeenCalled();
+      expect(obtenerToken()).toBe('tok-luis');
+      global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
+      await cerrarSesion();
+    });
   });
 
   it('cerrar sesión con el servidor lento no borra la sesión de quien entra después', async () => {
     registrarParaPush.mockResolvedValueOnce({ ok: true, token: 'ExponentPushToken[abcdefghijkl]' });
     global.fetch
-      .mockResolvedValueOnce(respuestaJson(200, { token: 'jwt-ana', usuario: USUARIO_SERVIDOR }))
+      .mockResolvedValueOnce(respuestaJson(200, { token: 'tok-ana', usuario: USUARIO_SERVIDOR }))
       .mockResolvedValueOnce(respuestaJson(201, { pushToken: { id: 1 } }));
     await iniciarSesion('ana@mitienda.com', '123456');
     await new Promise((listo) => setTimeout(listo, 0));
@@ -173,16 +231,16 @@ describe('sesion', () => {
     global.fetch.mockReturnValueOnce(new Promise((resolver) => (responderBaja = resolver)));
     const cierre = cerrarSesion();
     expect(obtenerToken()).toBeNull();
-    expect(global.fetch.mock.lastCall[1].headers.Authorization).toBe('Bearer jwt-ana');
+    expect(global.fetch.mock.lastCall[1].headers.Authorization).toBe('Bearer tok-ana');
 
     global.fetch.mockResolvedValueOnce(
-      respuestaJson(200, { token: 'jwt-luis', usuario: { ...USUARIO_SERVIDOR, id: 3 } })
+      respuestaJson(200, { token: 'tok-luis', usuario: { ...USUARIO_SERVIDOR, id: 3 } })
     );
     await iniciarSesion('luis@mitienda.com', '123456');
     responderBaja(respuestaJson(401, {})); // el token de Ana ya no servía
     await cierre;
 
-    expect(obtenerToken()).toBe('jwt-luis');
+    expect(obtenerToken()).toBe('tok-luis');
   });
 
   it('la cuenta que entra después registra el mismo token push para ella', async () => {
@@ -194,13 +252,13 @@ describe('sesion', () => {
       await iniciarSesion('x@mitienda.com', '123456');
       await new Promise((listo) => setTimeout(listo, 0));
     };
-    await entrar('jwt-ana', 2);
+    await entrar('tok-ana', 2);
     global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
     await cerrarSesion();
-    await entrar('jwt-luis', 3);
+    await entrar('tok-luis', 3);
 
     const [url, { method, headers }] = global.fetch.mock.lastCall;
-    expect([method, url.endsWith('/push-tokens'), headers.Authorization]).toEqual(['POST', true, 'Bearer jwt-luis']);
+    expect([method, url.endsWith('/push-tokens'), headers.Authorization]).toEqual(['POST', true, 'Bearer tok-luis']);
 
     global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
     await cerrarSesion(); // Deja el módulo sin token para la prueba siguiente
@@ -208,7 +266,7 @@ describe('sesion', () => {
 
   it('crea la cuenta, deja la sesión abierta e informa si se vinculó a un cliente de mostrador', async () => {
     global.fetch.mockResolvedValue(
-      respuestaJson(201, { token: 'jwt-nuevo', usuario: { ...USUARIO_SERVIDOR, id: 4, clienteId: 3 }, clienteVinculado: true })
+      respuestaJson(201, { token: 'tok-nuevo', usuario: { ...USUARIO_SERVIDOR, id: 4, clienteId: 3 }, clienteVinculado: true })
     );
 
     const resultado = await registrarCuenta({
@@ -230,7 +288,7 @@ describe('sesion', () => {
       usuario: { id: '4', nombre: 'Ana', rol: 'cliente', correo: 'ana@mitienda.com', clienteId: '3' },
       clienteVinculado: true,
     });
-    expect(obtenerToken()).toBe('jwt-nuevo');
+    expect(obtenerToken()).toBe('tok-nuevo');
   });
 
   it('el correo en uso llega como error del servidor', async () => {

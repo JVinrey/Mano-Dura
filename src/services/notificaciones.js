@@ -92,6 +92,20 @@ export async function registrarParaPush() {
 }
 
 /**
+ * Invalida el registro push de este celular (borra su token de Firebase): el
+ * ExpoPushToken anterior deja de recibir avisos. Se usa al cerrar sesión sin poder
+ * avisarle al servidor. Nunca lanza: sin Firebase configurado solo lo registra.
+ */
+export async function olvidarRegistroPush() {
+  if (ES_WEB) return;
+  try {
+    await Notifications.unregisterForNotificationsAsync();
+  } catch (e) {
+    console.log('No se pudo invalidar el registro push:', e);
+  }
+}
+
+/**
  * Muestra una notificación local inmediata (trigger: null = "ahora").
  */
 export async function notificarLocal({ title, body, data = {} }) {

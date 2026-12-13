@@ -56,7 +56,8 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
             terminar('pdf');
             return;
           }
-          terminar('imagen', { uri: url, headers: encabezadosArchivo() });
+          // Arreglo y no objeto: en Android, Image solo envía los encabezados si la fuente es una lista
+          terminar('imagen', [{ uri: url, headers: encabezadosArchivo() }]);
         }
       } catch (e) {
         console.log('No se pudo cargar el comprobante:', e);

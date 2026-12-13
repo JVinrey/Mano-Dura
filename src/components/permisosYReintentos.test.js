@@ -59,7 +59,11 @@ describe('captura del comprobante', () => {
     expect(await screen.findByText('No se pudo mostrar la captura')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar cargar la captura' }));
-    expect(await screen.findByLabelText('Captura del comprobante')).toBeOnTheScreen();
+    const captura = await screen.findByLabelText('Captura del comprobante');
+    // En Android, Image descarta los encabezados si la fuente es un objeto: tiene que ser una lista
+    expect(captura.props.source).toEqual([
+      { uri: 'https://servidor/api/v1/archivos/9', headers: expect.objectContaining({ Authorization: 'Bearer t' }) },
+    ]);
     expect(global.fetch).toHaveBeenCalledTimes(2);
     fijarToken(null);
   });

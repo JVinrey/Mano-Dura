@@ -9,7 +9,8 @@
  *
  * Props:
  * - productos: lista de productos (para elegir a cuál aplicar el conteo)
- * - onAjustarStock: función (productoId, nuevoStock) que reemplaza el stock
+ * - onAjustarStock: función (productoId, nuevoStock) que reemplaza el stock;
+ *   devuelve una promesa con true si el servidor lo guardó
  *
  * Flujo: 1) pedir permiso  2) escuchar el sensor  3) detectar sacudidas  4) aplicar al stock.
  */
@@ -35,6 +36,7 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   const [recienSumado, setRecienSumado] = useState(false); // Para pintar de verde un instante
   const [productoId, setProductoId] = useState(null); // Producto al que se aplicará el conteo
   const [aplicado, setAplicado] = useState(''); // Mensaje después de actualizar el stock
+  const [aplicando, setAplicando] = useState(false); // Esperando al servidor
   const ultimaSacudida = useRef(0); // useRef no vuelve a dibujar la pantalla al cambiar
 
   const pedirPermiso = async () => {
@@ -46,6 +48,7 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   useEffect(() => {
     if (!permiso) return;
 
+    let temporizador = null;
     Accelerometer.setUpdateInterval(100); // 10 lecturas por segundo
     const suscripcion = Accelerometer.addListener((medicion) => {
       setDatos(medicion);
@@ -56,12 +59,16 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
         setUnidades((n) => n + 1);
         setAplicado('');
         setRecienSumado(true);
-        setTimeout(() => setRecienSumado(false), 600);
+        clearTimeout(temporizador);
+        temporizador = setTimeout(() => setRecienSumado(false), 600);
       }
     });
 
     // Al salir de la pantalla dejamos de escuchar el sensor (ahorra batería)
-    return () => suscripcion.remove();
+    return () => {
+      suscripcion.remove();
+      clearTimeout(temporizador);
+    };
   }, [permiso]);
 
   // Posición de la bolita: la inclinación (-1g a 1g) se convierte en píxeles dentro del círculo
@@ -75,9 +82,12 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   /**
    * Reemplaza el stock del producto elegido por las unidades contadas.
    */
-  const aplicarConteo = () => {
-    if (!productoElegido) return;
-    onAjustarStock(productoElegido.id, unidades);
+  const aplicarConteo = async () => {
+    if (!productoElegido || aplicando) return;
+    setAplicando(true);
+    const guardado = await onAjustarStock(productoElegido.id, unidades);
+    setAplicando(false);
+    if (!guardado) return; // El conteo no se pierde: el error aparece arriba y se puede reintentar
     setAplicado(`Stock de ${productoElegido.nombre} actualizado a ${unidades}`);
     setUnidades(0);
   };
@@ -178,7 +188,7 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
               </Text>
             ) : null}
 
-            <Boton texto="Actualizar stock" onPress={aplicarConteo} disabled={!productoElegido} />
+            <Boton texto="Actualizar stock" onPress={aplicarConteo} disabled={!productoElegido} cargando={aplicando} />
           </Tarjeta>
 
           {/* ---------- Lectura en vivo ---------- */}

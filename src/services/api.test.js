@@ -97,6 +97,23 @@ describe('api', () => {
     quitar();
   });
 
+  it('un 401 tardío de la cuenta anterior no cierra la sesión actual', async () => {
+    const aviso = jest.fn();
+    const quitar = alSesionExpirada(aviso);
+    fijarToken('cuenta-anterior');
+    let responder;
+    global.fetch.mockReturnValue(new Promise((resolver) => (responder = resolver)));
+    const pedido = pedir('/reservas');
+    fijarToken('cuenta-actual');
+    responder(respuestaJson(401, {}));
+
+    await expect(pedido).rejects.toMatchObject({ codigo: 'SESION_EXPIRADA' });
+    expect(obtenerToken()).toBe('cuenta-actual');
+    expect(aviso).not.toHaveBeenCalled();
+    quitar();
+    fijarToken(null);
+  });
+
   it('con 401 sin sesión (login fallido) devuelve el error del servidor', async () => {
     const aviso = jest.fn();
     const quitar = alSesionExpirada(aviso);

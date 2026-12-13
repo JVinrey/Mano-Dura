@@ -89,7 +89,7 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
     setAplicando(false);
     if (!guardado) return; // El conteo no se pierde: el error aparece arriba y se puede reintentar
     setAplicado(`Stock de ${productoElegido.nombre} actualizado a ${unidades}`);
-    setUnidades(0);
+    setUnidades((n) => Math.max(0, n - unidades)); // Conserva lo que se contó mientras se guardaba
   };
 
   return (

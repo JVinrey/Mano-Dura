@@ -27,6 +27,7 @@ import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import useFuncionEstable from '../estado/useFuncionEstable';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { CENTRADO, ESPACIO } from '../theme';
 import { ESTADOS, ESTADOS_ACTIVOS } from '../utils/solicitudes';
 
@@ -47,6 +48,7 @@ export default function SolicitudesAdminScreen({
   const [confirmandoId, setConfirmandoId] = useState(null);
   // Lo escrito para entregar cada solicitud: { solicitudId: { codigo, formaPago, montoPagado } }
   const [entregas, setEntregas] = useState({});
+  useCuidarCambios(() => Object.values(entregas).some((e) => e.codigo || e.montoPagado));
 
   const contar = (estado) => solicitudes.filter((s) => s.estado === estado).length;
 

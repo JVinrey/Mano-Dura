@@ -183,6 +183,11 @@ export async function obtenerPerfil(usuarioId) {
   return clonar(perfiles[usuarioId] || null);
 }
 
+export async function borrarPerfil(usuarioId) {
+  const { [usuarioId]: _borrado, ...resto } = perfiles;
+  perfiles = resto;
+}
+
 export async function guardarPerfil({
   usuarioId,
   nombre,

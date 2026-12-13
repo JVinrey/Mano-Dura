@@ -20,7 +20,7 @@
  * - onCuidarSalida(funcion | null): registra quién decide si se puede ir a otra pestaña
  */
 import { useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import useFoto from '../estado/useFoto';
 import useFuncionEstable from '../estado/useFuncionEstable';
@@ -36,6 +36,7 @@ import { NOMBRE_MAXIMO, cambiosDeProducto, textosDeProducto, validarProducto } f
 import AtribucionOpenFoodFacts from './AtribucionOpenFoodFacts';
 import EscanerCodigo from './EscanerCodigo';
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import CampoTexto from './ui/CampoTexto';
 import Confirmacion from './ui/Confirmacion';
 import Encabezado from './ui/Encabezado';
@@ -64,7 +65,9 @@ export default function FormularioProducto({
     ...textosDeProducto(producto),
     ...(codigoInicial ? { codigo: codigoInicial } : {}),
   }));
-  const { foto, fijar: fijarFoto, ...camara } = useFoto(producto?.imagen ?? null);
+  // El destino permite recuperar la foto si Android cierra la app con la cámara abierta
+  const destinoFoto = `producto:${producto?.id ?? 'alta'}`;
+  const { foto, fijar: fijarFoto, ...camara } = useFoto(producto?.imagen ?? null, destinoFoto);
   const gps = useUbicacion(producto?.ubicacion ?? null);
   const ayuda = useSugerencia();
   // Lo que puso la sugerencia: se puede reemplazar por otra y no cuenta como escrito
@@ -241,7 +244,8 @@ export default function FormularioProducto({
   const sensorBloqueado = camara.error ? camara.bloqueado : gps.bloqueado;
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // El teclado lo atiende el ContenedorTeclado de MarcoPrincipal: otro aquí lo sumaría dos veces
+    <View style={styles.container}>
       {/* Fijo arriba: la pregunta de Atrás se ve aunque se haya bajado hasta el final */}
       <View style={styles.barra}>
         <View style={styles.ancho}>
@@ -430,6 +434,12 @@ export default function FormularioProducto({
           </View>
         </View>
 
+        {camara.aviso ? (
+          <Text style={[styles.detalle, styles.separado]} accessibilityLiveRegion="polite">
+            {camara.aviso}
+          </Text>
+        ) : null}
+
         {/* ---------- Ubicación ---------- */}
         <Text style={styles.etiqueta}>Ubicación del depósito · opcional</Text>
         {gps.ubicacion ? (
@@ -478,15 +488,7 @@ export default function FormularioProducto({
             <Text style={styles.error} accessibilityLiveRegion="polite">
               {errorSensor}
             </Text>
-            {sensorBloqueado && Platform.OS !== 'web' ? (
-              <Boton
-                texto="Abrir ajustes"
-                variante="secundario"
-                compacto
-                onPress={() => Linking.openSettings()}
-                style={styles.alInicio}
-              />
-            ) : null}
+            {sensorBloqueado ? <BotonAjustes style={styles.alInicio} /> : null}
           </View>
         ) : null}
 
@@ -531,7 +533,7 @@ export default function FormularioProducto({
       </ScrollView>
 
       {escaneando ? <EscanerCodigo onCodigo={recibirCodigo} onCerrar={() => setEscaneando(false)} /> : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

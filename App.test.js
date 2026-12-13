@@ -22,6 +22,7 @@ import {
 } from './src/pruebas/datos';
 import { vaciarBases } from './src/pruebas/sqliteDeNode';
 import * as api from './src/services/api';
+import { guardarPerfil, obtenerPerfil } from './src/services/baseDatos';
 import { ErrorNegocio } from './src/services/errores';
 import * as notificaciones from './src/services/notificaciones';
 import * as sesion from './src/services/sesion';
@@ -158,6 +159,37 @@ describe('sesión', () => {
     expect(sesion.cerrarSesion).toHaveBeenCalledTimes(1);
   });
 
+  it('con un perfil guardado, Salir avisa que se borra y lo borra al confirmar', async () => {
+    await abrirComo(ADMIN);
+    await guardarPerfil({ usuarioId: ADMIN.id, nombre: 'Dueño', correo: 'admin@correo.com', cedula: '1712345678' });
+    await guardarPerfil({ usuarioId: ANA.id, nombre: 'Ana', correo: 'ana@correo.com' });
+    await tocar('Cerrar sesión');
+    expect(screen.getByText(/se borra de este dispositivo tu perfil/)).toBeOnTheScreen();
+    expect(sesion.cerrarSesion).not.toHaveBeenCalled();
+
+    await tocar('Volver');
+    expect(screen.getByRole('header', { name: 'Inicio' })).toBeOnTheScreen();
+    await tocar('Cerrar sesión');
+    await tocar('Salir');
+
+    expect(boton('Ingresar')).toBeOnTheScreen();
+    expect(sesion.cerrarSesion).toHaveBeenCalledTimes(1);
+    await waitFor(async () => expect(await obtenerPerfil(ADMIN.id)).toBeNull());
+    expect(await obtenerPerfil(ANA.id)).toMatchObject({ nombre: 'Ana' }); // el de otra cuenta queda
+  });
+
+  it('si la sesión expira no borra el perfil', async () => {
+    await abrirComo(ANA);
+    await guardarPerfil({ usuarioId: ANA.id, nombre: 'Ana', correo: 'ana@correo.com' });
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
+    api.fijarToken('vencido');
+    await act(async () => {
+      await api.pedir('/productos').catch(() => {});
+    });
+    expect(boton('Ingresar')).toBeOnTheScreen();
+    expect(await obtenerPerfil(ANA.id)).toMatchObject({ nombre: 'Ana' });
+  });
+
   it('si el servidor rechaza el token vuelve al login con un aviso', async () => {
     const respuesta401 = { ok: false, status: 401, json: async () => ({}) };
     await abrirComo(ANA);
@@ -216,6 +248,13 @@ describe('cliente', () => {
     await tocar('Enviar solicitud');
     expect(screen.getByText('Agrega al menos un producto')).toBeOnTheScreen();
     expect(tienda.crearSolicitud).not.toHaveBeenCalled();
+  });
+
+  it('la búsqueda del catálogo no distingue tildes', async () => {
+    await abrirComo(ANA, { productos: [crearProducto({ nombre: 'Café molido' }), crearProducto({ id: '2', nombre: 'Leche' })] });
+    await fireEvent.changeText(screen.getByLabelText('Buscar producto'), 'CAFE');
+    expect(screen.getByText('Café molido')).toBeOnTheScreen();
+    expect(screen.queryByText('Leche')).toBeNull();
   });
 
   it('no deja pedir más que el stock', async () => {
@@ -352,6 +391,30 @@ describe('administrador', () => {
     expect(screen.getByRole('header', { name: 'Clientes' })).toBeOnTheScreen();
   });
 
+  it('con un cargo a medio escribir, volver o cambiar de pestaña pregunta antes de perderlo', async () => {
+    await abrirComo(ADMIN, { clientes: [crearCliente()] });
+    await pestana('Clientes');
+    tienda.obtenerCliente.mockResolvedValue(crearCliente());
+    await tocar('Ana, deuda 5.00 dólares. Abrir detalle');
+    await fireEvent.changeText(screen.getByLabelText('Monto'), '2');
+
+    await tocar('Volver a la lista de clientes');
+    expect(screen.getByText('Hay cambios sin guardar. ¿Salir y perderlos?')).toBeOnTheScreen();
+    await tocar('Volver');
+    expect(screen.getByLabelText('Monto').props.value).toBe('2');
+
+    await pestana('Inicio');
+    expect(screen.getByRole('header', { name: 'Ana' })).toBeOnTheScreen();
+    await tocar('Sí, descartar');
+    expect(screen.getByRole('header', { name: 'Inicio' })).toBeOnTheScreen();
+  });
+
+  it('"Por cobrar" de Clientes usa el mismo criterio que Inicio: un saldo a favor no resta', async () => {
+    await abrirComo(ADMIN, { clientes: [crearCliente({ deuda: 5 }), crearCliente({ id: '2', nombre: 'Luis', deuda: -3 })] });
+    await pestana('Clientes');
+    expect(screen.getByText('Por cobrar $5.00')).toBeOnTheScreen();
+  });
+
   it('desde Inicio revisa los comprobantes y aprueba uno', async () => {
     await abrirComo(ADMIN, { pagos: [crearComprobante()] });
     await tocar('Revisar comprobantes por aprobar');
@@ -425,6 +488,17 @@ describe('botón Atrás de Android', () => {
     expect(await atras()).toBe(true);
     expect(screen.getByRole('header', { name: 'Inicio' })).toBeOnTheScreen();
     expect(await atras()).toBe(false);
+  });
+
+  it('con un comprobante a medio cargar, Atrás pregunta antes de perderlo', async () => {
+    await abrirComo(ANA);
+    await pestana('Mi cuenta');
+    await fireEvent.changeText(screen.getByLabelText('Monto pagado'), '4');
+    expect(await atras()).toBe(true);
+    expect(screen.getByText('Hay cambios sin guardar. ¿Salir y perderlos?')).toBeOnTheScreen();
+    expect(await atras()).toBe(true); // el segundo Atrás responde "no"
+    expect(screen.getByRole('header', { name: 'Mi cuenta' })).toBeOnTheScreen();
+    expect(screen.queryByText('Hay cambios sin guardar. ¿Salir y perderlos?')).toBeNull();
   });
 
   it('en el login no queda nadie atendiendo el botón', async () => {

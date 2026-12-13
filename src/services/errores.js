@@ -21,6 +21,7 @@
  * - SESION_EXPIRADA: el token ya no sirve (hay que iniciar sesión otra vez)
  * - DATOS_INVALIDOS: validación local (perfil)
  * - SIN_ALMACENAMIENTO: no se pudo guardar en el celular
+ * - ARCHIVO_ILEGIBLE: la foto elegida ya no está en el celular o no se puede leer
  */
 export class ErrorNegocio extends Error {
   constructor(codigo, mensaje) {

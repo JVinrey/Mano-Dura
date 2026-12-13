@@ -24,12 +24,15 @@ import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react
 import HistorialMovimientos from '../components/HistorialMovimientos';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
+import BotonAjustes from '../components/ui/BotonAjustes';
 import CampoTexto from '../components/ui/CampoTexto';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
+import { AVISO_FOTO_RECUPERADA, marcarDestino, olvidarDestino, useFotoPendiente } from '../estado/fotoPendiente';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { CENTRADO, COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
 import {
   ESTADOS_PAGO,
@@ -63,10 +66,13 @@ export default function MiCuentaScreen({
   const [nota, setNota] = useState('');
   const [errorMonto, setErrorMonto] = useState('');
   const [error, setError] = useState(''); // Error general (permiso, archivo o servidor)
+  const [bloqueado, setBloqueado] = useState(false); // Permiso negado para siempre: solo en ajustes
+  const [avisoFoto, setAvisoFoto] = useState('');
+  useCuidarCambios(() => imagen || monto.trim() || nota.trim());
 
   const deuda = cuenta?.deuda ?? 0;
   const limite = cuenta?.limiteCredito ?? 0;
-  const bloqueado = reservasBloqueadas(deuda, limite);
+  const sinCredito = reservasBloqueadas(deuda, limite);
   const porAprobar = comprobantes.filter((p) => p.estado === ESTADOS_PAGO.POR_APROBAR).length;
 
   // Guarda la imagen elegida (con su tipo y, en web, el File para subirlo)
@@ -81,33 +87,50 @@ export default function MiCuentaScreen({
     setError('');
   };
 
-  const elegirDeGaleria = async () => {
+  // Si Android cerró la app con la cámara abierta, la captura se recupera aquí
+  useFotoPendiente('comprobante', (asset) => {
+    usarResultado({ canceled: false, assets: [asset] });
+    setAvisoFoto(AVISO_FOTO_RECUPERADA);
+  });
+
+  const obtener = async ({ pedirPermiso, abrir, donde }) => {
+    setBloqueado(false);
     try {
-      const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permiso = await pedirPermiso();
       if (!permiso.granted) {
-        setError('Debes permitir el acceso a la galería');
+        const paraSiempre = permiso.canAskAgain === false;
+        setBloqueado(paraSiempre);
+        setError(
+          paraSiempre
+            ? `El permiso para usar ${donde} está bloqueado. Actívalo en los ajustes del celular`
+            : `Debes permitir el acceso a ${donde}`
+        );
         return;
       }
-      usarResultado(await ImagePicker.launchImageLibraryAsync(OPCIONES_IMAGEN));
+      marcarDestino('comprobante');
+      const resultado = await abrir(OPCIONES_IMAGEN);
+      olvidarDestino();
+      setAvisoFoto('');
+      usarResultado(resultado);
     } catch (e) {
-      console.log('Error al abrir la galería:', e);
-      setError('No se pudo abrir la galería');
+      console.log(`Error al abrir ${donde}:`, e);
+      setError(`No se pudo abrir ${donde}`);
     }
   };
 
-  const tomarFoto = async () => {
-    try {
-      const permiso = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permiso.granted) {
-        setError('Debes permitir el acceso a la cámara');
-        return;
-      }
-      usarResultado(await ImagePicker.launchCameraAsync(OPCIONES_IMAGEN));
-    } catch (e) {
-      console.log('Error al abrir la cámara:', e);
-      setError('No se pudo abrir la cámara');
-    }
-  };
+  const elegirDeGaleria = () =>
+    obtener({
+      pedirPermiso: ImagePicker.requestMediaLibraryPermissionsAsync,
+      abrir: ImagePicker.launchImageLibraryAsync,
+      donde: 'la galería',
+    });
+
+  const tomarFoto = () =>
+    obtener({
+      pedirPermiso: ImagePicker.requestCameraPermissionsAsync,
+      abrir: ImagePicker.launchCameraAsync,
+      donde: 'la cámara',
+    });
 
   const enviar = async () => {
     if (guardando) return;
@@ -150,7 +173,7 @@ export default function MiCuentaScreen({
           <Text style={styles.detalle}>Límite de crédito {formatearPrecio(limite)}</Text>
           <Text style={styles.detalle}>Disponible {formatearPrecio(creditoDisponible(deuda, limite))}</Text>
         </View>
-        {bloqueado ? (
+        {sinCredito ? (
           <View style={styles.bloqueo}>
             <Etiqueta texto="Solicitudes bloqueadas" tono="peligro" />
             <Text style={styles.textoBloqueo}>
@@ -209,6 +232,8 @@ export default function MiCuentaScreen({
             {error}
           </Text>
         ) : null}
+        {error && bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
+        {avisoFoto && imagen ? <Text style={styles.detalle}>{avisoFoto}</Text> : null}
         <NotaConexion visible={sinConexion} />
         <Boton texto="Enviar comprobante" onPress={enviar} cargando={guardando} />
       </Tarjeta>
@@ -321,6 +346,11 @@ const styles = StyleSheet.create({
   },
   error: {
     color: COLORES.peligro,
+    marginBottom: ESPACIO.lg,
+  },
+  ajustes: {
+    alignSelf: 'flex-start',
+    marginTop: -ESPACIO.sm,
     marginBottom: ESPACIO.lg,
   },
   filaComprobante: {

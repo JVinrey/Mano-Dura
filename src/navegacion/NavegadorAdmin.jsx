@@ -27,7 +27,9 @@ import { registrarTokenPush } from '../services/sesion';
 import { ESTADOS_PAGO } from '../utils/cuenta';
 import { ESTADOS } from '../utils/solicitudes';
 import MarcoPrincipal from './MarcoPrincipal';
+import { useSalidaCuidada } from './salidaCuidada';
 import useBotonAtras from './useBotonAtras';
+import useConfirmarSalida from './useConfirmarSalida';
 import useHistorial from './useHistorial';
 import useToqueDeAviso from './useToqueDeAviso';
 
@@ -54,20 +56,29 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
   });
   const sinConexion = datos.conexion.estado === 'sinConexion' || datos.conexion.estado === 'sinRespuesta';
 
-  useBotonAtras(() => {
-    if (actual === 'clientes' && cliente.abiertoId) {
-      cliente.cerrar();
-      return true;
-    }
-    return volver();
-  });
-
-  // Un formulario con cambios sin guardar se registra aquí y pregunta antes de salir
+  // Formularios con cambios sin guardar: preguntan antes de salir. El de productos
+  // trae su propia pregunta (cuidador); los demás usan la de useSalidaCuidada.
+  const cuidado = useSalidaCuidada();
   const cuidador = useRef(null);
   const cuidarSalida = useCallback((funcion) => {
     cuidador.current = funcion;
   }, []);
-  const salirHacia = (accion) => (cuidador.current ? cuidador.current(accion) : accion());
+  const salirHacia = (accion) => (cuidador.current ? cuidador.current(accion) : cuidado.salirHacia(accion));
+
+  useBotonAtras(() => {
+    if (cuidado.cancelar()) return true; // Atrás también responde "no" a la pregunta
+    if (actual === 'clientes' && cliente.abiertoId) {
+      salirHacia(cliente.cerrar);
+      return true;
+    }
+    if (cuidado.hayCambios()) {
+      salirHacia(volver);
+      return true;
+    }
+    return volver();
+  });
+  // Al salir se borra el perfil guardado en el celular: se pregunta antes
+  const salida = useConfirmarSalida({ usuarioId: usuario.id, onSalir });
 
   // El detalle de un cliente taparía los comprobantes: se cierra antes
   const verComprobantes = () => {
@@ -167,17 +178,21 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
       onIr={(pantalla) => {
         if (pantalla !== actual) salirHacia(() => ir(pantalla));
       }}
-      onSalir={() => salirHacia(onSalir)}
+      onSalir={() => salirHacia(salida.pedir)}
       banda={
-        <BandaConexion
-          conexion={datos.conexion}
-          ayuda="Puedes consultar. Para guardar cambios necesitas conexión."
-          onReintentar={refrescar}
-          reintentando={refrescando}
-        />
+        <>
+          <BandaConexion
+            conexion={datos.conexion}
+            ayuda="Puedes consultar. Para guardar cambios necesitas conexión."
+            onReintentar={refrescar}
+            reintentando={refrescando}
+          />
+          {cuidado.aviso}
+          {salida.aviso}
+        </>
       }
     >
-      {pantallas[actual]()}
+      <cuidado.Proveedor>{pantallas[actual]()}</cuidado.Proveedor>
     </MarcoPrincipal>
   );
 }

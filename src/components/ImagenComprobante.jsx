@@ -7,6 +7,7 @@
  * - Web: <img> no puede enviar encabezados, así que se descarga con fetch y se
  *   muestra como URL "blob:" (se libera al salir).
  * - PDF: no se previsualiza; se muestra la etiqueta "PDF".
+ * - Si no se pudo cargar (sin red, por ejemplo), "Reintentar" la pide de nuevo.
  *
  * Props:
  * - url: URL absoluta del archivo (o null)
@@ -17,6 +18,7 @@ import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { encabezadosArchivo, pedirArchivo } from '../services/api';
 import { COLORES, ESPACIO, RADIO, TIPO } from '../theme';
+import Boton from './ui/Boton';
 
 const ES_WEB = Platform.OS === 'web';
 
@@ -24,7 +26,8 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
   // Resultado de la última carga: { url, estado: 'imagen' | 'pdf' | 'error', fuente }.
   // Mientras la URL no coincide con la del resultado, se muestra "cargando".
   const [resultado, setResultado] = useState(null);
-  const vigenteAqui = resultado && resultado.url === url;
+  const [intento, setIntento] = useState(0); // Cambia con "Reintentar" para volver a cargarla
+  const vigenteAqui = resultado && resultado.url === url && resultado.intento === intento;
   const estado = !url ? 'error' : vigenteAqui ? resultado.estado : 'cargando';
   const fuente = vigenteAqui ? resultado.fuente : null;
 
@@ -33,7 +36,7 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
     let vigente = true; // evita actualizar el estado si el componente ya se desmontó
     let urlBlob = null;
     const terminar = (nuevoEstado, nuevaFuente = null) => {
-      if (vigente) setResultado({ url, estado: nuevoEstado, fuente: nuevaFuente });
+      if (vigente) setResultado({ url, intento, estado: nuevoEstado, fuente: nuevaFuente });
     };
 
     const cargar = async () => {
@@ -66,7 +69,7 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
       vigente = false;
       if (urlBlob) URL.revokeObjectURL(urlBlob);
     };
-  }, [url]);
+  }, [url, intento]);
 
   if (estado === 'imagen' && fuente) {
     return (
@@ -75,7 +78,7 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
         style={[styles.marco, { height: tamano }]}
         resizeMode="contain"
         accessibilityLabel="Captura del comprobante"
-        onError={() => setResultado({ url, estado: 'error', fuente: null })}
+        onError={() => setResultado({ url, intento, estado: 'error', fuente: null })}
       />
     );
   }
@@ -86,9 +89,18 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
     error: 'No se pudo mostrar la captura',
   };
   return (
-    <View style={[styles.marco, styles.vacio, { height: estado === 'pdf' ? 72 : tamano / 2 }]}>
+    <View style={[styles.marco, styles.vacio, { minHeight: estado === 'pdf' ? 72 : tamano / 2 }]}>
       <Text style={estado === 'pdf' ? styles.textoPdf : styles.texto}>{textos[estado]}</Text>
       {estado === 'pdf' ? <Text style={styles.texto}>Documento PDF (sin vista previa)</Text> : null}
+      {estado === 'error' && url ? (
+        <Boton
+          texto="Reintentar"
+          variante="secundario"
+          compacto
+          onPress={() => setIntento((n) => n + 1)}
+          accessibilityLabel="Reintentar cargar la captura"
+        />
+      ) : null}
     </View>
   );
 }
@@ -104,6 +116,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: ESPACIO.xs,
+    padding: ESPACIO.sm,
   },
   texto: {
     ...TIPO.detalle,

@@ -155,12 +155,19 @@ export function ordenarComprobantes(pagos) {
   });
 }
 
-// Busca clientes por nombre o teléfono (sin distinguir mayúsculas; el teléfono por dígitos)
+// Busca clientes por nombre o teléfono (sin distinguir mayúsculas ni tildes; el teléfono por dígitos)
+const comparable = (texto) =>
+  String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
 export function filtrarClientes(clientes, busqueda) {
-  const texto = String(busqueda ?? '').trim().toLowerCase();
+  const texto = comparable(busqueda);
   if (!texto) return clientes;
   const digitos = texto.replace(/\D/g, '');
   return clientes.filter(
-    (c) => c.nombre.toLowerCase().includes(texto) || (digitos && String(c.telefono || '').includes(digitos))
+    (c) => comparable(c.nombre).includes(texto) || (digitos && String(c.telefono || '').includes(digitos))
   );
 }

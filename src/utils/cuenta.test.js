@@ -129,6 +129,7 @@ describe('deuda y presentación', () => {
       { id: '2', nombre: 'Don Pepe', telefono: '0995551234' },
     ];
     expect(filtrarClientes(clientes, 'pepe').map((c) => c.id)).toEqual(['2']);
+    expect(filtrarClientes([{ id: '3', nombre: 'José', telefono: '' }], 'jose').map((c) => c.id)).toEqual(['3']);
     expect(filtrarClientes(clientes, '555 12').map((c) => c.id)).toEqual(['2']);
     expect(filtrarClientes(clientes, '')).toHaveLength(2);
   });

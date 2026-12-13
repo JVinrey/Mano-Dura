@@ -148,6 +148,8 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
     });
     datos = await leerCuerpo(respuesta); // dentro del tiempo máximo: el cuerpo también puede demorarse
   } catch (e) {
+    // Un error propio (por ejemplo, no se pudo leer la foto que se sube) no es falta de red
+    if (e instanceof ErrorNegocio) throw e;
     // Se pregunta a la señal y no al error: en el celular el fetch de Expo rechaza con
     // un error propio que no se llama AbortError
     if (control.signal.aborted || e?.name === 'AbortError') {

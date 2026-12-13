@@ -313,6 +313,13 @@ export function obtenerPerfil(usuarioId) {
   );
 }
 
+/** Borra el perfil de la cuenta (al cerrar sesión: son datos personales). */
+export function borrarPerfil(usuarioId) {
+  return enTurno(async (db) => {
+    await db.runAsync('DELETE FROM perfiles WHERE usuario_id = ?', usuarioId);
+  });
+}
+
 export async function guardarPerfil({
   usuarioId,
   nombre,

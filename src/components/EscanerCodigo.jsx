@@ -8,26 +8,33 @@
  * Siempre se puede escribir el código: sin permiso, sin cámara, en la computadora o
  * con una etiqueta dañada.
  *
+ * El Modal es otra ventana: necesita su propio SafeAreaProvider (márgenes de las
+ * barras del sistema) y su propio ContenedorTeclado. Además, mientras se escribe
+ * se oculta la cámara: el campo y "Usar código" suben y el teclado no los tapa,
+ * aunque el celular no avise la apertura del teclado dentro del Modal.
+ *
  * Props:
  * - onCodigo: función (codigo). Recibe el código normalizado y se llama UNA sola vez.
  * - onCerrar: cierra sin leer nada
  */
 import { CameraView } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import useFuncionEstable from '../estado/useFuncionEstable';
 import usePermisoCamara from '../estado/usePermisoCamara';
 import { CENTRADO, COLORES, ESPACIO, RADIO, TIPO } from '../theme';
 import { FORMATOS_PRODUCTO, normalizarCodigo } from '../utils/codigoBarras';
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import CampoTexto from './ui/CampoTexto';
+import ContenedorTeclado from './ui/ContenedorTeclado';
 import Encabezado from './ui/Encabezado';
+import ZonaSegura from './ui/ZonaSegura';
 
 // Fuera del componente: un objeto nuevo en cada dibujo reconfiguraría la cámara
 const AJUSTES_LECTOR = { barcodeTypes: FORMATOS_PRODUCTO };
-
-const abrirAjustes = () => Linking.openSettings().catch((e) => console.log('No se pudieron abrir los ajustes:', e));
 
 export default function EscanerCodigo({ onCodigo, onCerrar }) {
   const { estado, pedir, marcarFalla } = usePermisoCamara();
@@ -36,6 +43,7 @@ export default function EscanerCodigo({ onCodigo, onCerrar }) {
   const [pista, setPista] = useState(''); // La cámara leyó algo que no es válido
   const [texto, setTexto] = useState('');
   const [error, setError] = useState('');
+  const [escribiendo, setEscribiendo] = useState(false); // El campo del código tiene el foco
   // La cámara avisa varias veces por segundo: la referencia corta en el acto, antes
   // de que React vuelva a dibujar
   const entregado = useRef(false);
@@ -68,6 +76,8 @@ export default function EscanerCodigo({ onCodigo, onCerrar }) {
 
   const enWeb = Platform.OS === 'web';
   const camaraEncendida = estado === 'concedido';
+  // Al escribir no se escanea: se oculta la cámara (y se apaga) para dejar el campo arriba
+  const verCamara = !escribiendo;
 
   const contenidoCamara = () => {
     switch (estado) {
@@ -105,11 +115,13 @@ export default function EscanerCodigo({ onCodigo, onCerrar }) {
                 ? 'El navegador tiene bloqueada la cámara para este sitio. Actívala en los permisos del sitio o escribe el código.'
                 : 'El permiso de la cámara está bloqueado. Actívalo en los ajustes del celular o escribe el código.'}
             </Text>
-            {enWeb ? null : <Boton texto="Abrir ajustes" onPress={abrirAjustes} />}
+            <BotonAjustes />
           </>
         );
       case 'noDisponible':
-        return <Text style={styles.explicacion}>No hay una cámara disponible en este dispositivo. Escribe el código.</Text>;
+        return (
+          <Text style={styles.explicacion}>No hay una cámara disponible en este dispositivo. Escribe el código.</Text>
+        );
       default:
         return <ActivityIndicator color={COLORES.texto} accessibilityLabel="Preparando la cámara" />;
     }
@@ -117,50 +129,70 @@ export default function EscanerCodigo({ onCodigo, onCerrar }) {
 
   return (
     <Modal visible animationType="slide" onRequestClose={onCerrar}>
-      <ScrollView style={styles.fondo} contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-        <Encabezado
-          titulo="Escanear código"
-          subtitulo="Encuentra el producto o crea uno nuevo"
-          derecha={
-            <Boton texto="Cerrar" variante="secundario" compacto onPress={onCerrar} accessibilityLabel="Cerrar escáner" />
-          }
-        />
-
-        <View style={[styles.camara, camaraEncendida ? styles.camaraEncendida : styles.camaraApagada]}>
-          {contenidoCamara()}
-        </View>
-        {camaraEncendida ? (
-          <View style={styles.bajoCamara}>
-            <Text style={styles.pista} accessibilityLiveRegion="polite">
-              {pista || 'Pon el código dentro del recuadro'}
-            </Text>
-            {enWeb ? null : (
-              <Boton
-                texto={linterna ? 'Apagar luz' : 'Encender luz'}
-                variante="secundario"
-                compacto
-                onPress={() => setLinterna(!linterna)}
+      <SafeAreaProvider>
+        <ZonaSegura style={styles.fondo}>
+          <ContenedorTeclado>
+            <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+              <Encabezado
+                titulo="Escanear código"
+                subtitulo="Encuentra el producto o crea uno nuevo"
+                derecha={
+                  <Boton
+                    texto="Cerrar"
+                    variante="secundario"
+                    compacto
+                    onPress={onCerrar}
+                    accessibilityLabel="Cerrar escáner"
+                  />
+                }
               />
-            )}
-          </View>
-        ) : null}
 
-        <CampoTexto
-          etiqueta="O escribe el código"
-          placeholder="Los números bajo las barras"
-          value={texto}
-          onChangeText={(valor) => {
-            setTexto(valor);
-            if (error) setError('');
-          }}
-          keyboardType="number-pad"
-          returnKeyType="done"
-          onSubmitEditing={usarEscrito}
-          maxLength={20}
-          error={error}
-        />
-        <Boton texto="Usar código" variante={camaraEncendida ? 'secundario' : 'primario'} onPress={usarEscrito} />
-      </ScrollView>
+              {verCamara ? (
+                <View style={[styles.camara, camaraEncendida ? styles.camaraEncendida : styles.camaraApagada]}>
+                  {contenidoCamara()}
+                </View>
+              ) : null}
+              {verCamara && camaraEncendida ? (
+                <View style={styles.bajoCamara}>
+                  <Text style={styles.pista} accessibilityLiveRegion="polite">
+                    {pista || 'Pon el código dentro del recuadro'}
+                  </Text>
+                  {enWeb ? null : (
+                    <Boton
+                      texto={linterna ? 'Apagar luz' : 'Encender luz'}
+                      variante="secundario"
+                      compacto
+                      onPress={() => setLinterna(!linterna)}
+                    />
+                  )}
+                </View>
+              ) : null}
+
+              <CampoTexto
+                etiqueta="O escribe el código"
+                placeholder="Los números bajo las barras"
+                value={texto}
+                onChangeText={(valor) => {
+                  setTexto(valor);
+                  if (error) setError('');
+                }}
+                keyboardType="number-pad"
+                returnKeyType="done"
+                onSubmitEditing={usarEscrito}
+                onFocus={() => setEscribiendo(true)}
+                onBlur={() => setEscribiendo(false)}
+                maxLength={20}
+                error={error}
+              />
+              <Boton
+                texto="Usar código"
+                variante={camaraEncendida && verCamara ? 'secundario' : 'primario'}
+                onPress={usarEscrito}
+              />
+            </ScrollView>
+          </ContenedorTeclado>
+        </ZonaSegura>
+      </SafeAreaProvider>
     </Modal>
   );
 }
@@ -173,7 +205,7 @@ const styles = StyleSheet.create({
   contenido: {
     ...CENTRADO,
     padding: ESPACIO.xl,
-    paddingTop: 48, // Espacio para la barra de estado
+    paddingTop: ESPACIO.md, // ZonaSegura ya dejó la barra de estado
   },
   camara: {
     borderRadius: RADIO.md,

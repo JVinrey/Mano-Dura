@@ -8,10 +8,12 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import useFoto from '../estado/useFoto';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { guardarPerfil, obtenerPerfil } from '../services/baseDatos';
 import { ErrorNegocio } from '../services/errores';
 import { COLORES, ESPACIO, TIPO } from '../theme';
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import CampoTexto from './ui/CampoTexto';
 import Miniatura from './ui/Miniatura';
 import Tarjeta from './ui/Tarjeta';
@@ -24,12 +26,17 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
   const [telefono, setTelefono] = useState('');
   const [direccion, setDireccion] = useState('');
   const [cedula, setCedula] = useState('');
-  const { foto: imagen, error: errorFoto, fijar: setImagen, ...camara } = useFoto();
+  const { foto: imagen, error: errorFoto, fijar: setImagen, ...camara } = useFoto(null, `perfil:${usuarioId}`);
   const [errores, setErrores] = useState(SIN_ERRORES);
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  // Lo último leído o guardado: lo distinto a esto se perdería al salir
+  const [guardado, setGuardado] = useState(null);
+  const actual = { nombre, correo, telefono, direccion, cedula, imagen };
+  const base = guardado ?? { nombre: nombreSesion };
+  useCuidarCambios(() => !cargando && Object.keys(actual).some((campo) => (actual[campo] ?? '') !== (base[campo] ?? '')));
 
   useEffect(() => {
     let vigente = true;
@@ -42,6 +49,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
         setDireccion(perfil.direccion);
         setCedula(perfil.cedula);
         setImagen(perfil.imagen);
+        setGuardado(perfil);
       })
       .catch(() => {
         if (vigente) setError('No se pudo leer el perfil guardado');
@@ -101,6 +109,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
         cedula,
         imagen,
       });
+      setGuardado(actual);
       setExito('Perfil guardado en este dispositivo');
     } catch (e) {
       setError(e instanceof ErrorNegocio ? e.message : 'No se pudo guardar el perfil');
@@ -152,6 +161,12 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
           {error || errorFoto}
         </Text>
       ) : null}
+      {!error && errorFoto && camara.bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
+      {camara.aviso && !exito ? (
+        <Text style={styles.exito} accessibilityLiveRegion="polite">
+          {camara.aviso}
+        </Text>
+      ) : null}
       {exito ? (
         <Text style={styles.exito} accessibilityLiveRegion="polite">
           {exito}
@@ -186,6 +201,10 @@ const styles = StyleSheet.create({
   error: {
     color: COLORES.peligro,
     fontSize: 14,
+    marginBottom: ESPACIO.md,
+  },
+  ajustes: {
+    alignSelf: 'flex-start',
     marginBottom: ESPACIO.md,
   },
   exito: {

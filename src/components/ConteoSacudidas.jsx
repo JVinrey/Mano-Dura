@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import Chips from './ui/Chips';
 import Tarjeta from './ui/Tarjeta';
 import { COLORES, ESPACIO, LINEA, TIPO } from '../theme';
@@ -31,6 +32,7 @@ const BOLITA = 20;
 
 export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   const [permiso, setPermiso] = useState(null); // null = todavía no se pidió
+  const [bloqueado, setBloqueado] = useState(false); // Negado para siempre: solo en ajustes
   const [datos, setDatos] = useState({ x: 0, y: 0, z: 0 });
   const [unidades, setUnidades] = useState(0);
   const [recienSumado, setRecienSumado] = useState(false); // Para pintar de verde un instante
@@ -42,6 +44,7 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   const pedirPermiso = async () => {
     const respuesta = await Accelerometer.requestPermissionsAsync();
     setPermiso(respuesta.granted);
+    setBloqueado(!respuesta.granted && respuesta.canAskAgain === false);
   };
 
   // Solo escuchamos el sensor si hay permiso
@@ -104,17 +107,18 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
           {permiso === false && (
             <Text style={styles.error}>Permiso denegado. Actívalo en los ajustes del celular.</Text>
           )}
-          <Boton texto="Permitir acceso" onPress={pedirPermiso} />
+          {bloqueado ? (
+            <BotonAjustes style={styles.separado} />
+          ) : (
+            <Boton texto="Permitir acceso" onPress={pedirPermiso} />
+          )}
         </Tarjeta>
       ) : (
         <>
           {/* ---------- Contador de unidades ---------- */}
           <Tarjeta style={[styles.tarjeta, styles.centrado, recienSumado && styles.tarjetaExito]}>
             <Text style={styles.caption}>Unidades contadas</Text>
-            <Text
-              style={[styles.contador, recienSumado && styles.contadorExito]}
-              accessibilityLiveRegion="polite"
-            >
+            <Text style={[styles.contador, recienSumado && styles.contadorExito]} accessibilityLiveRegion="polite">
               {unidades}
             </Text>
             <Text style={styles.detalle}>Sacude el celular para sumar 1</Text>
@@ -197,12 +201,7 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
             <View style={styles.nivel} accessible={false}>
               <View style={styles.cruzH} />
               <View style={styles.cruzV} />
-              <View
-                style={[
-                  styles.bolita,
-                  { transform: [{ translateX: bolitaX }, { translateY: bolitaY }] },
-                ]}
-              />
+              <View style={[styles.bolita, { transform: [{ translateX: bolitaX }, { translateY: bolitaY }] }]} />
             </View>
 
             {/* Tres columnas simples: eje arriba, valor abajo */}

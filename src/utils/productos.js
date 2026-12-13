@@ -70,8 +70,8 @@ export function cambiosDeProducto(producto, { nombre, precio, codigoBarras, imag
   return cambios;
 }
 
-// "Azúcar" y "azucar" son la misma búsqueda
-const simplificar = (texto) =>
+// "Azúcar" y "azucar" son la misma búsqueda (lo usan también Catálogo y otras búsquedas)
+export const simplificar = (texto) =>
   String(texto ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

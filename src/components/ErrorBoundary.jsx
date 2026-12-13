@@ -4,12 +4,17 @@
  *
  * Tiene que ser una clase: React solo ofrece este ciclo de vida en clases.
  * No atrapa errores de eventos ni de promesas; esos los manejan los hooks.
+ *
+ * Props:
+ * - pantallaCompleta: true si envuelve toda la app (el aviso deja los márgenes de
+ *   las barras del sistema). Dentro de MarcoPrincipal va sin ella: el marco ya los deja.
  */
 import { Component } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import Boton from './ui/Boton';
 import EstadoVacio from './ui/EstadoVacio';
+import ZonaSegura from './ui/ZonaSegura';
 
 export default class ErrorBoundary extends Component {
   state = { fallo: false };
@@ -27,12 +32,13 @@ export default class ErrorBoundary extends Component {
 
   render() {
     if (!this.state.fallo) return this.props.children;
+    const Marco = this.props.pantallaCompleta ? ZonaSegura : View;
     return (
-      <View style={styles.centrado}>
+      <Marco style={styles.centrado}>
         <EstadoVacio titulo="Algo salió mal" detalle="No pudimos mostrar esta pantalla. Tus datos guardados están a salvo.">
           <Boton texto="Reintentar" onPress={this.reintentar} />
         </EstadoVacio>
-      </View>
+      </Marco>
     );
   }
 }

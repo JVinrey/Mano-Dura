@@ -10,6 +10,11 @@
  */
 import { File, Paths } from 'expo-file-system';
 
+import { ErrorNegocio } from './errores';
+
+const FOTO_ILEGIBLE = 'No se pudo leer la foto en el celular. Elígela o tómala de nuevo';
+const fotoIlegible = () => new ErrorNegocio('ARCHIVO_ILEGIBLE', FOTO_ILEGIBLE);
+
 // Tipo de imagen según la extensión de la URI (el servidor valida tipo y contenido)
 export function tipoDeImagen(uri) {
   const limpia = String(uri).split('?')[0].toLowerCase();
@@ -20,16 +25,45 @@ export function tipoDeImagen(uri) {
 
 /**
  * Agrega un archivo del celular al FormData en el campo "archivo".
- * Los bytes se leen recién al enviar: si el archivo ya no existe, falla el envío.
+ * Si el archivo ya no existe o no se puede leer, lanza ARCHIVO_ILEGIBLE (y no
+ * "sin conexión": reintentar no lo arregla, hay que elegir la foto de nuevo).
  */
 export async function adjuntarArchivo(formulario, { uri, nombre, tipo = null }) {
+  let archivo;
+  try {
+    archivo = new File(uri);
+  } catch {
+    throw fotoIlegible();
+  }
+  if (!archivo.exists) throw fotoIlegible();
   const tipoFinal = tipo || tipoDeImagen(uri);
   const extension = (tipoFinal.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
   formulario.append('archivo', {
     name: `${nombre}.${extension}`,
     type: tipoFinal,
-    bytes: () => new File(uri).bytes(),
+    // Los bytes se leen recién al enviar
+    bytes: async () => {
+      try {
+        return await archivo.bytes();
+      } catch {
+        throw fotoIlegible();
+      }
+    },
   });
+}
+
+/**
+ * Borra un archivo de la app (caché o documentos), por ejemplo la foto del perfil al
+ * cerrar sesión. Una URI de otro lado (servidor, galería) no se toca.
+ * Devuelve true si el archivo era de la app.
+ */
+export function borrarArchivoPropio(uri) {
+  if (typeof uri !== 'string' || !uri.startsWith('file:')) return false;
+  const propio = [Paths.cache, Paths.document].some((carpeta) => uri.startsWith(carpeta.uri));
+  if (!propio) return false;
+  const archivo = new File(uri);
+  if (archivo.exists) archivo.delete();
+  return true;
 }
 
 /**

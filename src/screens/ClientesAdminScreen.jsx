@@ -37,8 +37,10 @@ import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { CENTRADO, COLORES, ESPACIO, TIPO, formatearPrecio } from '../theme';
 import { ESTADOS_PAGO, filtrarClientes, hayErrores, validarClienteMostrador } from '../utils/cuenta';
+import { totalPorCobrar } from '../utils/productos';
 
 const SIN_ERRORES = { nombre: '', telefono: '' };
 
@@ -73,6 +75,8 @@ export default function ClientesAdminScreen({
   const [telefono, setTelefono] = useState('');
   const [errores, setErrores] = useState(SIN_ERRORES);
   const [errorRegistro, setErrorRegistro] = useState('');
+  // El formulario de registro abierto con algo escrito pregunta antes de perderlo
+  const salir = useCuidarCambios(() => !clienteAbiertoId && formularioAbierto && (nombre.trim() || telefono.trim()));
 
   const porAprobar = comprobantes.filter((p) => p.estado === ESTADOS_PAGO.POR_APROBAR).length;
 
@@ -154,20 +158,31 @@ export default function ClientesAdminScreen({
   };
 
   const visibles = filtrarClientes(clientes, busqueda);
-  const totalDeuda = clientes.reduce((suma, c) => suma + c.deuda, 0);
+  // Mismo criterio que Inicio: un saldo a favor no descuenta lo que deben los demás
+  const porCobrar = totalPorCobrar(clientes);
 
   const cabecera = (
     <View>
       <Encabezado
         titulo="Clientes"
-        subtitulo={`Deuda total ${formatearPrecio(totalDeuda)}`}
+        subtitulo={`Por cobrar ${formatearPrecio(porCobrar)}`}
         derecha={
           <Boton
             texto={formularioAbierto ? 'Cerrar' : '+ Registrar'}
             variante={formularioAbierto ? 'secundario' : 'primario'}
             onPress={() => {
-              setFormularioAbierto(!formularioAbierto);
-              setErrorRegistro('');
+              if (!formularioAbierto) {
+                setFormularioAbierto(true);
+                setErrorRegistro('');
+                return;
+              }
+              salir(() => {
+                setFormularioAbierto(false);
+                setNombre('');
+                setTelefono('');
+                setErrores(SIN_ERRORES);
+                setErrorRegistro('');
+              });
             }}
             compacto
             accessibilityLabel={formularioAbierto ? 'Cerrar formulario' : 'Registrar cliente de mostrador'}

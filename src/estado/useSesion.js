@@ -6,6 +6,10 @@
  * App.js lo usa como key, así React descarta TODO el estado de la cuenta
  * anterior (datos, carrito, historial) al salir, sin tener que limpiarlo a mano.
  *
+ * Al salir (no cuando la sesión expira) se borran también del celular el perfil de
+ * esa cuenta (teléfono, dirección, cédula) y su foto si es un archivo de la app.
+ * La cola y el borrador quedan: son pedidos que la persona todavía quiere enviar.
+ *
  * Devuelve:
  * - activa: null | { numero, usuario, clienteVinculado }
  * - restaurando / error: lectura inicial de la sesión guardada
@@ -15,12 +19,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { alSesionExpirada } from '../services/api';
-import { borrarCopia, leerCola } from '../services/baseDatos';
+import { borrarArchivoPropio } from '../services/archivos';
+import { borrarCopia, borrarPerfil, leerCola, obtenerPerfil } from '../services/baseDatos';
 import { mensajeDeError } from '../services/errores';
 import * as servicio from '../services/sesion';
 import useReconexion from './useReconexion';
 
 const SESION_EXPIRADA = 'Tu sesión expiró. Inicia sesión de nuevo';
+
+async function borrarPerfilLocal(usuarioId) {
+  const perfil = await obtenerPerfil(usuarioId);
+  if (!perfil) return;
+  try {
+    borrarArchivoPropio(perfil.imagen);
+  } catch (e) {
+    console.log('No se pudo borrar la foto del perfil:', e);
+  }
+  await borrarPerfil(usuarioId);
+}
 
 export default function useSesion() {
   const [activa, setActiva] = useState(null);
@@ -31,8 +47,8 @@ export default function useSesion() {
   const numero = useRef(0);
   // Cuenta abierta: las respuestas tardías la comparan, sin esperar a otro dibujo
   const abierta = useRef(null); // null | { usuario, porConfirmar }
-  // Cuenta que se cerró y cuya copia local hay que borrar
-  const copiaPorBorrar = useRef(null);
+  // Cuenta que se cerró y lo que hay que borrar de ella: null | { usuarioId, perfil }
+  const porBorrar = useRef(null);
 
   const entrar = useCallback((usuario, { clienteVinculado = false, porConfirmar = false } = {}) => {
     numero.current += 1;
@@ -41,8 +57,8 @@ export default function useSesion() {
     setActiva({ numero: numero.current, usuario, clienteVinculado });
   }, []);
 
-  const cerrar = useCallback(() => {
-    if (abierta.current) copiaPorBorrar.current = abierta.current.usuario.id;
+  const cerrar = useCallback(({ conPerfil = false } = {}) => {
+    if (abierta.current) porBorrar.current = { usuarioId: abierta.current.usuario.id, perfil: conPerfil };
     abierta.current = null;
     setActiva(null);
   }, []);
@@ -51,10 +67,11 @@ export default function useSesion() {
   // momento, una lectura que estaba en camino todavía podría guardarla otra vez.
   // La cola y el borrador quedan para cuando esa persona vuelva a entrar.
   useEffect(() => {
-    if (activa || !copiaPorBorrar.current) return;
-    const usuarioId = copiaPorBorrar.current;
-    copiaPorBorrar.current = null;
+    if (activa || !porBorrar.current) return;
+    const { usuarioId, perfil } = porBorrar.current;
+    porBorrar.current = null;
     borrarCopia(usuarioId).catch((e) => console.log('No se pudo borrar la copia local:', e));
+    if (perfil) borrarPerfilLocal(usuarioId).catch((e) => console.log('No se pudo borrar el perfil local:', e));
   }, [activa]);
 
   // Comprueba con el servidor una sesión que se abrió con lo guardado. Sin red no
@@ -126,7 +143,7 @@ export default function useSesion() {
 
   // La pantalla vuelve al login enseguida; el servidor se entera en segundo plano
   const salir = useCallback(() => {
-    cerrar();
+    cerrar({ conPerfil: true });
     return servicio.cerrarSesion();
   }, [cerrar]);
 

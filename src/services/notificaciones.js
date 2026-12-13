@@ -19,6 +19,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 export const ES_WEB = Platform.OS === 'web';
+const CANAL = 'default'; // El servidor envía sus avisos a este mismo canal
 const NO_SOPORTADO = 'Las notificaciones solo funcionan en un celular Android';
 
 // Qué hacer cuando llega una notificación con la app ABIERTA (primer plano).
@@ -41,7 +42,7 @@ if (!ES_WEB) {
  */
 export async function crearCanalAndroid() {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('default', {
+  await Notifications.setNotificationChannelAsync(CANAL, {
     name: 'Avisos de Mano Poderosa',
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
@@ -109,7 +110,8 @@ export async function olvidarRegistroPush() {
 }
 
 /**
- * Muestra una notificación local inmediata (trigger: null = "ahora").
+ * Muestra una notificación local inmediata. En Android el trigger lleva solo el canal:
+ * con null saldría por un canal genérico, sin el nombre ni la importancia del nuestro.
  */
 export async function notificarLocal({ title, body, data = {} }) {
   if (ES_WEB) return { ok: false, mensaje: NO_SOPORTADO };
@@ -118,7 +120,7 @@ export async function notificarLocal({ title, body, data = {} }) {
     await crearCanalAndroid();
     await Notifications.scheduleNotificationAsync({
       content: { title, body, data },
-      trigger: null,
+      trigger: Platform.OS === 'android' ? { channelId: CANAL } : null,
     });
     return { ok: true, mensaje: 'Notificación local enviada' };
   } catch (e) {

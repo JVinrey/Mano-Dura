@@ -5,16 +5,20 @@
  * - error: texto del problema ('' = todavía cargando)
  * - onReintentar: vuelve a intentar la lectura
  * - onSalir: cierra la sesión (opcional: solo si hay una cuenta adentro)
+ *
+ * Ocupa toda la pantalla (sin barra superior ni menú): deja ella misma los
+ * márgenes de las barras del sistema.
  */
 import { StyleSheet, View } from 'react-native';
 
 import { ESPACIO } from '../theme';
 import Boton from './ui/Boton';
 import EstadoVacio from './ui/EstadoVacio';
+import ZonaSegura from './ui/ZonaSegura';
 
 export default function PantallaCarga({ error = '', onReintentar, onSalir }) {
   return (
-    <View style={styles.centrado}>
+    <ZonaSegura style={styles.centrado}>
       <EstadoVacio
         titulo={error || 'Cargando…'}
         detalle={
@@ -30,7 +34,7 @@ export default function PantallaCarga({ error = '', onReintentar, onSalir }) {
           </View>
         ) : null}
       </EstadoVacio>
-    </View>
+    </ZonaSegura>
   );
 }
 

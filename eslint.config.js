@@ -8,7 +8,7 @@ module.exports = defineConfig([
     ignores: ['dist/*'],
   },
   {
-    files: ['**/*.test.js'],
+    files: ['**/*.test.js', 'src/pruebas/configurarPruebas.js'],
     languageOptions: {
       globals: {
         afterAll: 'readonly',

@@ -21,6 +21,7 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
 import ErrorBoundary from './src/components/ErrorBoundary';
 import PantallaCarga from './src/components/PantallaCarga';
@@ -46,12 +47,17 @@ function Contenido() {
 
 export default function App() {
   return (
-    <View style={styles.app}>
-      <ErrorBoundary>
-        <Contenido />
-      </ErrorBoundary>
-      <StatusBar style="auto" />
-    </View>
+    // Mide las barras del sistema (ver useMargenes). initialWindowMetrics evita
+    // un primer dibujo sin márgenes mientras llega la medición.
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <View style={styles.app}>
+        <ErrorBoundary pantallaCompleta>
+          <Contenido />
+        </ErrorBoundary>
+        {/* Íconos oscuros: la app siempre es clara (userInterfaceStyle "light" + expo-system-ui) */}
+        <StatusBar style="dark" />
+      </View>
+    </SafeAreaProvider>
   );
 }
 

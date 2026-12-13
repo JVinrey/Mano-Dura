@@ -16,10 +16,12 @@
  * - aviso: texto opcional para mostrar al abrir (por ejemplo, "Tu sesión expiró")
  */
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
+import ContenedorTeclado from '../components/ui/ContenedorTeclado';
+import useMargenes from '../estado/useMargenes';
 import { mensajeDeError } from '../services/errores';
 import { iniciarSesion as iniciarSesionServidor, registrarCuenta } from '../services/sesion';
 import { COLORES, ESPACIO, TIPO } from '../theme';
@@ -43,6 +45,7 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
   // useRef guarda una referencia al input de contraseña para pasarle el foco
   const campoClave = useRef(null);
   const ocupado = useRef(false); // Corta un segundo toque antes de que el botón se apague
+  const { arriba, abajo } = useMargenes(); // Sin barra superior ni menú: los márgenes van aquí
 
   const iniciarSesion = async () => {
     if (ocupado.current) return;
@@ -107,13 +110,13 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
   };
 
   return (
-    // KeyboardAvoidingView sube el formulario cuando aparece el teclado (iOS)
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    // ContenedorTeclado deja lugar para el teclado: el campo enfocado y el botón se pueden ver
+    <ContenedorTeclado style={styles.container}>
       {/* ScrollView: el modo "Crear cuenta" tiene más campos que la pantalla */}
-      <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.contenido, { paddingTop: arriba + ESPACIO.xl, paddingBottom: abajo + ESPACIO.xl }]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* ---------- Marca de la app ---------- */}
         <View style={styles.marca}>
           <View style={styles.logo}>
@@ -245,7 +248,7 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
           />
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </ContenedorTeclado>
   );
 }
 

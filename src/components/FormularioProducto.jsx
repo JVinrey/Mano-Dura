@@ -20,7 +20,7 @@
  * - onCuidarSalida(funcion | null): registra quién decide si se puede ir a otra pestaña
  */
 import { useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import useFoto from '../estado/useFoto';
 import useFuncionEstable from '../estado/useFuncionEstable';
@@ -241,7 +241,8 @@ export default function FormularioProducto({
   const sensorBloqueado = camara.error ? camara.bloqueado : gps.bloqueado;
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // El teclado lo atiende el ContenedorTeclado de MarcoPrincipal: otro aquí lo sumaría dos veces
+    <View style={styles.container}>
       {/* Fijo arriba: la pregunta de Atrás se ve aunque se haya bajado hasta el final */}
       <View style={styles.barra}>
         <View style={styles.ancho}>
@@ -531,7 +532,7 @@ export default function FormularioProducto({
       </ScrollView>
 
       {escaneando ? <EscanerCodigo onCodigo={recibirCodigo} onCerrar={() => setEscaneando(false)} /> : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

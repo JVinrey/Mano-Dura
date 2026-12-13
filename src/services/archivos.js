@@ -10,6 +10,11 @@
  */
 import { File, Paths } from 'expo-file-system';
 
+import { ErrorNegocio } from './errores';
+
+const FOTO_ILEGIBLE = 'No se pudo leer la foto en el celular. Elígela o tómala de nuevo';
+const fotoIlegible = () => new ErrorNegocio('ARCHIVO_ILEGIBLE', FOTO_ILEGIBLE);
+
 // Tipo de imagen según la extensión de la URI (el servidor valida tipo y contenido)
 export function tipoDeImagen(uri) {
   const limpia = String(uri).split('?')[0].toLowerCase();
@@ -20,15 +25,30 @@ export function tipoDeImagen(uri) {
 
 /**
  * Agrega un archivo del celular al FormData en el campo "archivo".
- * Los bytes se leen recién al enviar: si el archivo ya no existe, falla el envío.
+ * Si el archivo ya no existe o no se puede leer, lanza ARCHIVO_ILEGIBLE (y no
+ * "sin conexión": reintentar no lo arregla, hay que elegir la foto de nuevo).
  */
 export async function adjuntarArchivo(formulario, { uri, nombre, tipo = null }) {
+  let archivo;
+  try {
+    archivo = new File(uri);
+  } catch {
+    throw fotoIlegible();
+  }
+  if (!archivo.exists) throw fotoIlegible();
   const tipoFinal = tipo || tipoDeImagen(uri);
   const extension = (tipoFinal.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
   formulario.append('archivo', {
     name: `${nombre}.${extension}`,
     type: tipoFinal,
-    bytes: () => new File(uri).bytes(),
+    // Los bytes se leen recién al enviar
+    bytes: async () => {
+      try {
+        return await archivo.bytes();
+      } catch {
+        throw fotoIlegible();
+      }
+    },
   });
 }
 

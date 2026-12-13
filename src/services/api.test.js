@@ -77,6 +77,11 @@ describe('api', () => {
     await expect(pedir('/productos')).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
   });
 
+  it('un error propio al armar el cuerpo (foto ilegible) no se confunde con falta de red', async () => {
+    global.fetch.mockRejectedValue(new ErrorNegocio('ARCHIVO_ILEGIBLE', 'No se pudo leer la foto'));
+    await expect(pedir('/pagos', { metodo: 'POST', formulario: {} })).rejects.toMatchObject({ codigo: 'ARCHIVO_ILEGIBLE' });
+  });
+
   it('traduce la espera cortada a TIEMPO_AGOTADO', async () => {
     const abortado = new Error('aborted');
     abortado.name = 'AbortError';

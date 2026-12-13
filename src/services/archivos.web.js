@@ -1,6 +1,8 @@
 /**
  * archivos.web.js — Versión para el navegador de archivos.js (mismas funciones, sobre Blob).
  */
+import { ErrorNegocio } from './errores';
+
 export function tipoDeImagen(uri) {
   const limpia = String(uri).split('?')[0].toLowerCase();
   if (limpia.endsWith('.png')) return 'image/png';
@@ -10,7 +12,14 @@ export function tipoDeImagen(uri) {
 
 // La URI es blob: o data:. Se usa el File del selector o se convierte a Blob.
 export async function adjuntarArchivo(formulario, { uri, nombre, archivoWeb = null }) {
-  const blob = archivoWeb || (await (await fetch(uri)).blob());
+  let blob = archivoWeb;
+  if (!blob) {
+    try {
+      blob = await (await fetch(uri)).blob();
+    } catch {
+      throw new ErrorNegocio('ARCHIVO_ILEGIBLE', 'No se pudo leer la imagen. Elígela de nuevo');
+    }
+  }
   formulario.append('archivo', blob, nombre);
 }
 

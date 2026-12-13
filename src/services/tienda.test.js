@@ -25,6 +25,19 @@ import {
   subirComprobante,
 } from './tienda';
 
+// Fotos que existen de verdad en la caché simulada (una que no existe no se puede subir)
+let PAN;
+let CAPTURA;
+beforeAll(() => {
+  const foto = (nombre) => {
+    const archivo = new File(Paths.cache, nombre);
+    archivo.write('bytes');
+    return archivo.uri;
+  };
+  PAN = foto('pan.jpg');
+  CAPTURA = foto('captura.png');
+});
+
 function respuestaJson(status, cuerpo) {
   return { ok: status >= 200 && status < 300, status, json: async () => cuerpo };
 }
@@ -197,7 +210,7 @@ describe('tienda', () => {
   it('sube el comprobante como multipart con archivo, monto y nota', async () => {
     global.fetch.mockResolvedValue(respuestaJson(201, { pago: { id: 5, monto: 10, estado: 'por_aprobar' } }));
     const pago = await subirComprobante({
-      imagen: { uri: 'file:///captura.png', tipo: 'image/png' },
+      imagen: { uri: CAPTURA, tipo: 'image/png' },
       monto: 10,
       nota: 'Transferencia',
     });
@@ -234,6 +247,15 @@ describe('tienda', () => {
   });
 });
 
+it('si la foto ya no está en el celular lo dice, en vez de culpar a la conexión', async () => {
+  fijarToken('t');
+  global.fetch = jest.fn();
+  await expect(
+    subirComprobante({ imagen: { uri: 'file:///no/existe.png', tipo: 'image/png' }, monto: 10 })
+  ).rejects.toMatchObject({ codigo: 'ARCHIVO_ILEGIBLE' });
+  expect(global.fetch).not.toHaveBeenCalled();
+});
+
 describe('productos', () => {
   const producto = { id: 5, nombre: 'Pan', precio: 0.25, stock: 3, codigoBarras: null, imagenUrl: null };
   const llamadas = () => global.fetch.mock.calls.map(([url, { method }]) => `${method} ${url.split('/api/v1')[1]}`);
@@ -254,7 +276,7 @@ describe('productos', () => {
       precio: 0.25,
       stock: 3,
       codigoBarras: '5449000000996',
-      imagen: 'file:///pan.jpg',
+      imagen: PAN,
       ubicacion: { latitud: -0.1, longitud: -78.4, precision: 9 },
     });
     expect(llamadas()).toEqual(['POST /productos', 'POST /productos/5/imagen']);
@@ -275,7 +297,7 @@ describe('productos', () => {
     global.fetch
       .mockResolvedValueOnce(respuestaJson(201, { producto }))
       .mockResolvedValueOnce(respuestaJson(413, { error: { codigo: 'ARCHIVO_DEMASIADO_GRANDE', mensaje: 'Pesa más de 5 MB.' } }));
-    const guardado = await agregarProducto({ nombre: 'Pan', precio: 0.25, stock: 3, imagen: 'file:///pan.jpg' });
+    const guardado = await agregarProducto({ nombre: 'Pan', precio: 0.25, stock: 3, imagen: PAN });
     expect(guardado.producto.id).toBe('5');
     expect(guardado.errorFoto).toMatchObject({ message: 'Pesa más de 5 MB.' });
   });
@@ -295,16 +317,16 @@ describe('productos', () => {
 
   it('con solo la foto no hace PATCH, y si la subida falla lanza el error', async () => {
     global.fetch.mockResolvedValueOnce(respuestaJson(200, { producto }));
-    await editarProducto('5', { imagen: 'file:///pan.jpg' });
+    await editarProducto('5', { imagen: PAN });
     expect(llamadas()).toEqual(['POST /productos/5/imagen']);
 
     global.fetch.mockRejectedValueOnce(new TypeError('sin red'));
-    await expect(editarProducto('5', { imagen: 'file:///pan.jpg' })).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
+    await expect(editarProducto('5', { imagen: PAN })).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
   });
 
   it('si el PATCH falla no intenta subir la foto', async () => {
     global.fetch.mockResolvedValue(respuestaJson(409, { error: { codigo: 'CODIGO_BARRAS_EN_USO', mensaje: 'Ya existe.' } }));
-    await expect(editarProducto('5', { codigoBarras: '5449000000996', imagen: 'file:///pan.jpg' })).rejects.toMatchObject({
+    await expect(editarProducto('5', { codigoBarras: '5449000000996', imagen: PAN })).rejects.toMatchObject({
       codigo: 'CODIGO_BARRAS_EN_USO',
     });
     expect(llamadas()).toEqual(['PATCH /productos/5']);

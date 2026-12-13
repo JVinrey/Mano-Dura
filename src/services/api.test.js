@@ -6,6 +6,7 @@ import {
   obtenerToken,
   pedir,
   pedirArchivo,
+  TIEMPO_MAXIMO,
   URL_SERVIDOR,
   urlAbsoluta,
 } from './api';
@@ -26,7 +27,7 @@ describe('api', () => {
   });
 
   it('usa el servidor desplegado por defecto', () => {
-    expect(URL_SERVIDOR).toBe('https://mano-dura-api.onrender.com');
+    expect(URL_SERVIDOR).toBe('https://mano-dura-api-laravel.onrender.com');
   });
 
   it('envía JSON con el token Bearer y devuelve el cuerpo', async () => {
@@ -36,7 +37,7 @@ describe('api', () => {
     await expect(pedir('/productos', { metodo: 'POST', cuerpo: { a: 1 } })).resolves.toEqual({ productos: [] });
 
     const [url, opciones] = global.fetch.mock.calls[0];
-    expect(url).toBe('https://mano-dura-api.onrender.com/api/v1/productos');
+    expect(url).toBe('https://mano-dura-api-laravel.onrender.com/api/v1/productos');
     expect(opciones.method).toBe('POST');
     expect(opciones.headers.Authorization).toBe('Bearer abc');
     expect(opciones.headers['Content-Type']).toBe('application/json');
@@ -76,11 +77,31 @@ describe('api', () => {
     await expect(pedir('/productos')).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
   });
 
+  it('un error propio al armar el cuerpo (foto ilegible) no se confunde con falta de red', async () => {
+    global.fetch.mockRejectedValue(new ErrorNegocio('ARCHIVO_ILEGIBLE', 'No se pudo leer la foto'));
+    await expect(pedir('/pagos', { metodo: 'POST', formulario: {} })).rejects.toMatchObject({ codigo: 'ARCHIVO_ILEGIBLE' });
+  });
+
   it('traduce la espera cortada a TIEMPO_AGOTADO', async () => {
     const abortado = new Error('aborted');
     abortado.name = 'AbortError';
     global.fetch.mockRejectedValue(abortado);
     await expect(pedir('/productos')).rejects.toMatchObject({ codigo: 'TIEMPO_AGOTADO' });
+  });
+
+  // El fetch de Expo (Android e iOS) rechaza con un FetchError, sin name = 'AbortError'
+  it('reconoce el tiempo agotado aunque el error no se llame AbortError', async () => {
+    jest.useFakeTimers();
+    global.fetch.mockImplementation(
+      (_url, { signal }) =>
+        new Promise((_resolver, rechazar) => {
+          signal.addEventListener('abort', () => rechazar(new Error('fetch failed: canceled')));
+        })
+    );
+    const pedido = pedir('/productos').catch((e) => e);
+    jest.advanceTimersByTime(TIEMPO_MAXIMO);
+    expect((await pedido).codigo).toBe('TIEMPO_AGOTADO');
+    jest.useRealTimers();
   });
 
   it('con 401 y sesión abierta borra el token y avisa que la sesión expiró', async () => {
@@ -94,6 +115,38 @@ describe('api', () => {
     await expect(pedir('/reservas')).rejects.toMatchObject({ codigo: 'SESION_EXPIRADA' });
     expect(obtenerToken()).toBeNull();
     expect(aviso).toHaveBeenCalledTimes(1);
+    quitar();
+  });
+
+  it('un 401 tardío de la cuenta anterior no cierra la sesión actual', async () => {
+    const aviso = jest.fn();
+    const quitar = alSesionExpirada(aviso);
+    fijarToken('cuenta-anterior');
+    let responder;
+    global.fetch.mockReturnValue(new Promise((resolver) => (responder = resolver)));
+    const pedido = pedir('/reservas');
+    fijarToken('cuenta-actual');
+    responder(respuestaJson(401, {}));
+
+    await expect(pedido).rejects.toMatchObject({ codigo: 'SESION_EXPIRADA' });
+    expect(obtenerToken()).toBe('cuenta-actual');
+    expect(aviso).not.toHaveBeenCalled();
+    quitar();
+    fijarToken(null);
+  });
+
+  it('puede usar otro token que el de la sesión, y su 401 no la cierra', async () => {
+    const aviso = jest.fn();
+    const quitar = alSesionExpirada(aviso);
+    fijarToken('cuenta-actual');
+    global.fetch.mockResolvedValue(respuestaJson(401, {}));
+
+    await expect(pedir('/auth/logout', { metodo: 'POST', token: 'cuenta-anterior' })).rejects.toMatchObject({
+      codigo: 'SESION_EXPIRADA',
+    });
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer cuenta-anterior');
+    expect(obtenerToken()).toBe('cuenta-actual');
+    expect(aviso).not.toHaveBeenCalled();
     quitar();
   });
 
@@ -116,8 +169,14 @@ describe('api', () => {
     await expect(pedir('/push-tokens', { metodo: 'DELETE', cuerpo: { token: 'x' } })).resolves.toBeNull();
   });
 
+  it('un 200 que no es JSON (por ejemplo, el acceso de un Wi-Fi público) no cuenta como éxito', async () => {
+    const html = { ok: true, status: 200, json: async () => JSON.parse('<html>') };
+    global.fetch.mockResolvedValue(html);
+    await expect(pedir('/reservas', { metodo: 'POST', cuerpo: {} })).rejects.toMatchObject({ codigo: 'RESPUESTA_INVALIDA' });
+  });
+
   it('arma URLs absolutas para las imágenes', () => {
-    expect(urlAbsoluta('/api/v1/archivos/7')).toBe('https://mano-dura-api.onrender.com/api/v1/archivos/7');
+    expect(urlAbsoluta('/api/v1/archivos/7')).toBe('https://mano-dura-api-laravel.onrender.com/api/v1/archivos/7');
     expect(urlAbsoluta('https://cdn.ejemplo.com/a.png')).toBe('https://cdn.ejemplo.com/a.png');
     expect(urlAbsoluta(null)).toBeNull();
   });

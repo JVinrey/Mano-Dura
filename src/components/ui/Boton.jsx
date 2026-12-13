@@ -14,7 +14,7 @@
  */
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { COLORES, ESPACIO, RADIO } from '../../theme';
+import { COLORES, ESPACIO, RADIO, ZONA_TACTIL } from '../../theme';
 
 // Color del texto (y del indicador de carga) según la variante
 const COLOR_TEXTO = {
@@ -52,7 +52,6 @@ export default function Boton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || texto}
       accessibilityState={{ disabled: inactivo, busy: cargando }}
-      hitSlop={compacto ? 4 : 0} // Agranda el área táctil de los botones chicos hasta ~48 px
     >
       {cargando ? (
         <ActivityIndicator color={colorTexto} />
@@ -74,7 +73,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   compacto: {
-    minHeight: 40,
+    minHeight: ZONA_TACTIL,
+    minWidth: ZONA_TACTIL,
     paddingHorizontal: ESPACIO.lg,
     borderRadius: RADIO.pill,
   },

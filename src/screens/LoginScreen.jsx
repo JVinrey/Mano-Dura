@@ -2,7 +2,7 @@
  * LoginScreen — Pantalla de inicio de sesión.
  *
  * El correo y la clave se validan contra el servidor (POST /auth/login, ver
- * services/sesion.js). Si son correctos, el token queda guardado y se avisa a App.js.
+ * services/sesion.js). Si son correctos, el token queda guardado y se avisa con onLogin.
  *
  * Tiene dos modos (sin cambiar de pantalla): "Ingresar" y "Crear cuenta".
  * Crear cuenta llama a POST /auth/registro (sesion.registrarCuenta) y deja la
@@ -12,15 +12,16 @@
  * Props:
  * - onLogin: función (usuario, { clienteVinculado }) que recibe el usuario
  *   { id, nombre, rol, correo, clienteId } cuando el servidor acepta las
- *   credenciales o crea la cuenta. App.js guarda ese usuario y su rol.
+ *   credenciales o crea la cuenta. useSesion guarda ese usuario y su rol.
  * - aviso: texto opcional para mostrar al abrir (por ejemplo, "Tu sesión expiró")
  */
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
-import { USUARIOS } from '../data/usuarios';
+import ContenedorTeclado from '../components/ui/ContenedorTeclado';
+import ZonaSegura from '../components/ui/ZonaSegura';
 import { mensajeDeError } from '../services/errores';
 import { iniciarSesion as iniciarSesionServidor, registrarCuenta } from '../services/sesion';
 import { COLORES, ESPACIO, TIPO } from '../theme';
@@ -43,15 +44,17 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
   const [erroresRegistro, setErroresRegistro] = useState(SIN_ERRORES_REGISTRO);
   // useRef guarda una referencia al input de contraseña para pasarle el foco
   const campoClave = useRef(null);
+  const ocupado = useRef(false); // Corta un segundo toque antes de que el botón se apague
 
   const iniciarSesion = async () => {
-    if (enviando) return;
+    if (ocupado.current) return;
     // 1. Validar que no haya campos vacíos (trim quita los espacios)
     if (!correo.trim() || !clave.trim()) {
       setError('Ingrese correo y contraseña');
       return;
     }
     // 2. Preguntar al servidor (el correo no distingue mayúsculas)
+    ocupado.current = true;
     setEnviando(true);
     setError('');
     try {
@@ -59,23 +62,26 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
       onLogin(usuario, { clienteVinculado: false });
     } catch (e) {
       setError(e.codigo === 'NO_AUTENTICADO' ? 'Correo o contraseña incorrectos' : mensajeDeError(e));
+      ocupado.current = false;
       setEnviando(false);
     }
   };
 
   // Crea la cuenta de cliente y entra directamente
   const crearCuenta = async () => {
-    if (enviando) return;
+    if (ocupado.current) return;
     const errores = validarRegistro({ nombre, correo, telefono, clave, confirmacion });
     setErroresRegistro(errores);
     setError('');
     if (hayErrores(errores)) return;
+    ocupado.current = true;
     setEnviando(true);
     try {
       const { usuario, clienteVinculado } = await registrarCuenta({ nombre, correo, telefono, clave });
       onLogin(usuario, { clienteVinculado });
     } catch (e) {
       setError(mensajeDeError(e));
+      ocupado.current = false;
       setEnviando(false);
     }
   };
@@ -96,14 +102,6 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
 
   const enRegistro = modo === 'registro';
 
-  // TODO(remove): acceso rápido solo pruebas
-  // Rellena el formulario con la cuenta elegida. NO inicia sesión: hay que tocar "Ingresar".
-  const autocompletar = (cuenta) => {
-    setCorreo(cuenta.correo);
-    setClave(cuenta.clave);
-    setError('');
-  };
-
   // Al escribir se borra el error: el usuario ya lo está corrigiendo
   const escribir = (setter) => (valor) => {
     setter(valor);
@@ -111,13 +109,15 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
   };
 
   return (
-    // KeyboardAvoidingView sube el formulario cuando aparece el teclado (iOS)
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    // ZonaSegura: lo que se desplaza no pasa por detrás de las barras del sistema.
+    // ContenedorTeclado deja lugar para el teclado: el campo enfocado y el botón se pueden ver
+    <ZonaSegura style={styles.container}>
+      <ContenedorTeclado>
       {/* ScrollView: el modo "Crear cuenta" tiene más campos que la pantalla */}
-      <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.contenido}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* ---------- Marca de la app ---------- */}
         <View style={styles.marca}>
           <View style={styles.logo}>
@@ -247,28 +247,10 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
             disabled={enviando}
             style={styles.cambiarModo}
           />
-
-          {/* TODO(remove): acceso rápido solo pruebas */}
-          {enRegistro ? null : (
-            <View style={styles.accesoRapido}>
-              <Text style={styles.rotuloAcceso}>Acceso rápido (solo pruebas)</Text>
-              <View style={styles.filaAcceso}>
-                {USUARIOS.map((cuenta) => (
-                  <Boton
-                    key={cuenta.id}
-                    texto={cuenta.id === 'admin' ? 'Admin' : cuenta.nombre}
-                    variante="secundario"
-                    compacto
-                    onPress={() => autocompletar(cuenta)}
-                    accessibilityLabel={`Rellenar con la cuenta de ${cuenta.nombre}`}
-                  />
-                ))}
-              </View>
-            </View>
-          )}
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+      </ContenedorTeclado>
+    </ZonaSegura>
   );
 }
 
@@ -346,17 +328,5 @@ const styles = StyleSheet.create({
     ...TIPO.caption,
     textAlign: 'center',
     marginTop: ESPACIO.sm,
-  },
-  accesoRapido: {
-    marginTop: ESPACIO.xxl,
-    alignItems: 'center',
-    gap: ESPACIO.sm,
-  },
-  rotuloAcceso: {
-    ...TIPO.caption,
-  },
-  filaAcceso: {
-    flexDirection: 'row',
-    gap: ESPACIO.sm,
   },
 });

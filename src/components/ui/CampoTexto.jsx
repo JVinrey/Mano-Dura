@@ -39,7 +39,7 @@ export default function CampoTexto({
           ref={ref}
           style={[styles.input, multiline && styles.inputMultilinea]}
           multiline={multiline}
-          placeholderTextColor={COLORES.textoTenue}
+          placeholderTextColor={COLORES.textoSuave}
           selectionColor={COLORES.texto}
           accessibilityLabel={etiqueta}
           accessibilityHint={error || undefined}

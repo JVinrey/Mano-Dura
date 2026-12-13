@@ -2,16 +2,15 @@
  * tienda.js — Productos, inventario, solicitudes, clientes, cuentas y comprobantes,
  * guardados en el servidor.
  *
- * El servidor es la ÚNICA fuente de verdad. App.js llama a estas funciones y
- * después vuelve a leer productos y solicitudes (recargar). Las reglas de
+ * El servidor es la ÚNICA fuente de verdad. Los hooks de src/estado llaman a estas funciones y
+ * después vuelven a leer productos y solicitudes (recargar). Las reglas de
  * stock, estados y código de retiro las aplica el backend en transacciones.
  *
  * Cada función devuelve datos con la forma que ya usan las pantallas
  * (ver mapeos.js). Los errores llegan como ErrorNegocio (ver api.js).
  */
-import { Platform } from 'react-native';
-
 import { pedir } from './api';
+import { adjuntarArchivo } from './archivos';
 import {
   clienteDesdeServidor,
   cuentaDesdeServidor,
@@ -34,76 +33,84 @@ export async function listarProductos() {
   return productos.map(productoDesdeServidor);
 }
 
-// Tipo de imagen según la extensión de la URI (el servidor valida tipo y contenido)
-export function tipoDeImagen(uri) {
-  const limpia = String(uri).split('?')[0].toLowerCase();
-  if (limpia.endsWith('.png')) return 'image/png';
-  if (limpia.endsWith('.webp')) return 'image/webp';
-  return 'image/jpeg';
-}
-
-/**
- * Agrega un archivo al FormData en el campo "archivo".
- * - Web: la URI es blob:/data:; se usa el File del selector o se convierte a Blob.
- * - Android/iOS: se envía { uri, name, type } y fetch lee el archivo del celular.
- */
-async function adjuntarArchivo(formulario, { uri, nombre, tipo = null, archivoWeb = null }) {
-  if (Platform.OS === 'web') {
-    const blob = archivoWeb || (await (await fetch(uri)).blob());
-    formulario.append('archivo', blob, nombre);
-    return;
-  }
-  const tipoFinal = tipo || tipoDeImagen(uri);
-  const extension = (tipoFinal.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-  formulario.append('archivo', { uri, name: `${nombre}.${extension}`, type: tipoFinal });
-}
-
-// Sube la foto del producto (multipart, campo "archivo")
+// Sube la foto del producto (multipart, campo "archivo") y devuelve el producto actualizado
 async function subirImagenProducto(id, uri) {
   const formulario = new FormData();
   await adjuntarArchivo(formulario, { uri, nombre: `producto-${id}` });
-  await pedir(`/productos/${id}/imagen`, { metodo: 'POST', formulario });
+  const { producto } = await pedir(`/productos/${id}/imagen`, { metodo: 'POST', formulario });
+  return productoDesdeServidor(producto);
 }
 
-/**
- * Crea un producto. Si trae foto, la sube después de crearlo.
- * Devuelve { id, imagenSubida }: si la foto falla, el producto igual queda creado.
- */
-export async function agregarProducto({ nombre, precio, stock, imagen = null, ubicacion = null }) {
-  const { producto } = await pedir('/productos', {
-    metodo: 'POST',
-    cuerpo: {
-      nombre,
-      precio,
-      stock: Math.max(0, stock),
-      latitud: ubicacion ? ubicacion.latitud : null,
-      longitud: ubicacion ? ubicacion.longitud : null,
-      precision: ubicacion ? (ubicacion.precision ?? null) : null,
-    },
-  });
-  const id = String(producto.id);
-  if (!imagen) return { id, imagenSubida: false };
+// Campos de la app -> cuerpo que espera el servidor. Solo pasan los que vienen en "datos".
+function cuerpoDeProducto(datos) {
+  const cuerpo = {};
+  if ('nombre' in datos) cuerpo.nombre = datos.nombre;
+  if ('precio' in datos) cuerpo.precio = datos.precio;
+  if ('codigoBarras' in datos) cuerpo.codigoBarras = datos.codigoBarras || null;
+  if ('ubicacion' in datos) {
+    const { ubicacion } = datos;
+    cuerpo.latitud = ubicacion ? ubicacion.latitud : null;
+    cuerpo.longitud = ubicacion ? ubicacion.longitud : null;
+    cuerpo.precision = ubicacion ? (ubicacion.precision ?? null) : null;
+  }
+  return cuerpo;
+}
+
+// Sube la foto de un producto ya guardado. Si falla no lanza: los datos ya están en el servidor.
+async function conFoto(producto, uri) {
   try {
-    await subirImagenProducto(producto.id, imagen);
-    return { id, imagenSubida: true };
+    return { producto: await subirImagenProducto(producto.id, uri), errorFoto: null };
   } catch (e) {
     console.log('No se pudo subir la foto del producto:', e);
-    return { id, imagenSubida: false };
+    return { producto, errorFoto: e };
   }
 }
 
 /**
- * Suma o resta unidades. Sumar usa "reposición"; restar no existe en el
- * servidor, así que se lee el stock actual y se registra un conteo (mínimo 0).
+ * Crea un producto y después sube su foto (imagen: URI local o null).
+ * Devuelve { producto, errorFoto }: si la foto falla, el producto igual queda creado.
+ */
+export async function agregarProducto({ stock, imagen = null, ...datos }) {
+  const respuesta = await pedir('/productos', {
+    metodo: 'POST',
+    cuerpo: { ...cuerpoDeProducto(datos), stock: Math.max(0, stock) },
+  });
+  const producto = productoDesdeServidor(respuesta.producto);
+  return imagen ? conFoto(producto, imagen) : { producto, errorFoto: null };
+}
+
+/**
+ * Cambia solo los campos que vienen en "cambios" (nombre, precio, codigoBarras,
+ * ubicacion, imagen). null borra los opcionales. imagen con una URI local sube esa
+ * foto después de guardar lo demás. Devuelve lo mismo que agregarProducto.
+ */
+export async function editarProducto(id, { imagen, ...cambios }) {
+  const cuerpo = cuerpoDeProducto(cambios);
+  if (imagen === null) cuerpo.imagenUrl = null;
+  // Solo cambió la foto: no hay PATCH y, si la subida falla, falla todo el guardado
+  if (Object.keys(cuerpo).length === 0) {
+    return { producto: await subirImagenProducto(id, imagen), errorFoto: null };
+  }
+  const respuesta = await pedir(`/productos/${id}`, { metodo: 'PATCH', cuerpo });
+  const producto = productoDesdeServidor(respuesta.producto);
+  return imagen ? conFoto(producto, imagen) : { producto, errorFoto: null };
+}
+
+/** Baja lógica: sale del catálogo y del inventario; las solicitudes que lo tienen no cambian. */
+export async function eliminarProducto(id) {
+  await pedir(`/productos/${id}`, { metodo: 'DELETE' });
+}
+
+/**
+ * Suma o resta unidades: "reposición" o "salida" (producto roto, vencido).
+ * El servidor hace la cuenta en una transacción: dos cambios a la vez no se pisan.
+ * Una salida mayor que el stock responde 409 STOCK_INSUFICIENTE.
  */
 export async function cambiarStock(id, delta) {
   if (delta > 0) {
     await pedir(`/productos/${id}/reposicion`, { metodo: 'POST', cuerpo: { cantidad: delta } });
-    return;
-  }
-  if (delta < 0) {
-    const { producto } = await pedir(`/productos/${id}`);
-    await fijarStock(id, Number(producto.stock) + delta);
+  } else if (delta < 0) {
+    await pedir(`/productos/${id}/salida`, { metodo: 'POST', cuerpo: { cantidad: -delta } });
   }
 }
 
@@ -124,14 +131,19 @@ export async function listarSolicitudes() {
 
 /**
  * Crea una solicitud Pendiente (el servidor aparta el stock y genera el código).
- * items: [{ productoId, cantidad }]. Devuelve { id, codigo }.
+ * items: [{ productoId, cantidad }].
+ *
+ * claveIdempotencia (UUID) permite repetir el envío sin duplicar: si el servidor
+ * ya la conoce, devuelve la solicitud original en su estado ACTUAL, que puede
+ * ser Vencida o Cancelada. Por eso se devuelve { id, codigo, estado, total }.
  */
-export async function crearSolicitud({ items, nota = '' }) {
+export async function crearSolicitud({ items, nota = '', claveIdempotencia }) {
   const { reserva } = await pedir('/reservas', {
     metodo: 'POST',
-    cuerpo: { items: itemsParaServidor(items), nota: nota || null },
+    cuerpo: { items: itemsParaServidor(items), nota: nota || null, claveIdempotencia },
   });
-  return { id: reserva.id, codigo: reserva.codigo };
+  const { id, codigo, estado, total } = reserva;
+  return { id, codigo, estado, total: total == null ? undefined : Number(total) };
 }
 
 // Edita una solicitud Pendiente propia (el servidor ajusta el stock por diferencia)

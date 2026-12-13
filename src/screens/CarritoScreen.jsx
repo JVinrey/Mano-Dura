@@ -1,7 +1,7 @@
 /**
  * CarritoScreen — Solicitud en curso del cliente (carrito) antes de enviarla.
  *
- * También sirve para editar una solicitud Pendiente: App.js carga sus productos
+ * También sirve para editar una solicitud Pendiente: useCarrito carga sus productos
  * en el carrito y pasa "editandoId"; entonces el botón principal guarda los cambios.
  *
  * Props:
@@ -12,6 +12,7 @@
  * - editandoId: id de la solicitud que se edita (null = solicitud nueva)
  * - errorSolicitud: texto de error a mostrar ('' = sin error)
  * - guardando: true mientras se escribe en la base (bloquea los botones)
+ * - sinConexion: true si la última comunicación con el servidor falló
  * - disponibleDe: función (producto) con las unidades que se pueden pedir
  * - onCambiarCantidad: función (productoId, cantidad)
  * - onQuitar: función (productoId) que saca el producto del carrito
@@ -25,9 +26,10 @@ import CampoTexto from '../components/ui/CampoTexto';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Miniatura from '../components/ui/Miniatura';
+import NotaConexion from '../components/ui/NotaConexion';
 import SelectorCantidad from '../components/ui/SelectorCantidad';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
+import { CENTRADO, COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 
 export default function CarritoScreen({
   productos,
@@ -37,6 +39,7 @@ export default function CarritoScreen({
   editandoId,
   errorSolicitud,
   guardando,
+  sinConexion = false,
   disponibleDe = (producto) => producto.stock,
   onCambiarCantidad,
   onQuitar,
@@ -75,6 +78,15 @@ export default function CarritoScreen({
             <Text style={styles.rotuloTotal}>Total</Text>
             <Text style={styles.total}>{formatearPrecio(total)}</Text>
           </View>
+
+          {editando ? (
+            <NotaConexion visible={sinConexion} texto="Para guardar los cambios necesitas conexión." />
+          ) : (
+            <NotaConexion
+              visible={sinConexion}
+              texto="Sin conexión: la solicitud se guardará en este dispositivo y se enviará sola. Los precios y el stock se confirman al enviar."
+            />
+          )}
 
           {/* El botón queda activo aunque el carrito esté vacío: el error explica qué falta */}
           {errorSolicitud ? (
@@ -182,6 +194,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   lista: {
+    ...CENTRADO,
     padding: ESPACIO.xl, // El padding va dentro de la lista para que el scroll llegue a los bordes
     paddingTop: ESPACIO.xxl,
   },

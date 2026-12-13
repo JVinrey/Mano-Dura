@@ -14,6 +14,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { COLORES, ESPACIO, TIPO, formatearPrecio } from '../theme';
 import {
   ESTADOS_PAGO,
@@ -45,6 +46,7 @@ export default function RevisionComprobantes({ comprobantes, guardando = false, 
   const [confirmando, setConfirmando] = useState(null);
   const [motivos, setMotivos] = useState({}); // { comprobanteId: 'texto' }
   const [errores, setErrores] = useState({}); // { comprobanteId: 'texto' }
+  useCuidarCambios(() => Object.values(motivos).some((texto) => texto.trim()));
 
   const opciones = FILTROS.map((estado) => ({
     clave: estado,

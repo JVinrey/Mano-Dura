@@ -1,15 +1,17 @@
 /**
  * MiCuentaScreen — Deuda, comprobantes e historial del cliente (pestaña "Mi cuenta").
  *
- * No confundir con el botón "Cuenta" de la barra superior (perfil local y token).
+ * No confundir con el botón "Cuenta" de la barra superior (perfil local).
  *
  * Props:
  * - cuenta: { deuda, limiteCredito, movimientos } (null si todavía no se cargó)
  * - comprobantes: comprobantes propios ({ id, monto, estado, motivoRechazo, nota, creadoEn })
  * - onSubirComprobante: función ({ imagen, monto, nota }) que devuelve una promesa con
  *   '' si se guardó o el texto del error
+ * - sinConexion: true si la última comunicación con el servidor falló
  * - guardando: true mientras se envía (bloquea el botón)
  * - mensaje / onCerrarMensaje: aviso de la última acción
+ * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  *
  * Reglas (las aplica el servidor):
  * - Un comprobante no es un pago hasta que la tienda lo aprueba: la deuda no cambia antes.
@@ -17,17 +19,21 @@
  */
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import HistorialMovimientos from '../components/HistorialMovimientos';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
+import BotonAjustes from '../components/ui/BotonAjustes';
 import CampoTexto from '../components/ui/CampoTexto';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
+import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
+import { AVISO_FOTO_RECUPERADA, marcarDestino, olvidarDestino, useFotoPendiente } from '../estado/fotoPendiente';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
+import { CENTRADO, COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
 import {
   ESTADOS_PAGO,
   TEXTO_ESTADO_PAGO,
@@ -43,17 +49,30 @@ import { formatearFechaHora } from '../utils/solicitudes';
 const TAMANO_MAXIMO = 5 * 1024 * 1024;
 const OPCIONES_IMAGEN = { mediaTypes: ['images'], quality: 0.6 };
 
-export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobante, guardando = false, mensaje, onCerrarMensaje }) {
+export default function MiCuentaScreen({
+  cuenta,
+  comprobantes,
+  onSubirComprobante,
+  sinConexion = false,
+  guardando = false,
+  mensaje,
+  onCerrarMensaje,
+  refrescando = false,
+  onRefrescar,
+}) {
   // Formulario "Subir comprobante"
   const [imagen, setImagen] = useState(null); // { uri, tipo, archivoWeb }
   const [monto, setMonto] = useState('');
   const [nota, setNota] = useState('');
   const [errorMonto, setErrorMonto] = useState('');
   const [error, setError] = useState(''); // Error general (permiso, archivo o servidor)
+  const [bloqueado, setBloqueado] = useState(false); // Permiso negado para siempre: solo en ajustes
+  const [avisoFoto, setAvisoFoto] = useState('');
+  useCuidarCambios(() => imagen || monto.trim() || nota.trim());
 
   const deuda = cuenta?.deuda ?? 0;
   const limite = cuenta?.limiteCredito ?? 0;
-  const bloqueado = reservasBloqueadas(deuda, limite);
+  const sinCredito = reservasBloqueadas(deuda, limite);
   const porAprobar = comprobantes.filter((p) => p.estado === ESTADOS_PAGO.POR_APROBAR).length;
 
   // Guarda la imagen elegida (con su tipo y, en web, el File para subirlo)
@@ -68,33 +87,50 @@ export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobant
     setError('');
   };
 
-  const elegirDeGaleria = async () => {
+  // Si Android cerró la app con la cámara abierta, la captura se recupera aquí
+  useFotoPendiente('comprobante', (asset) => {
+    usarResultado({ canceled: false, assets: [asset] });
+    setAvisoFoto(AVISO_FOTO_RECUPERADA);
+  });
+
+  const obtener = async ({ pedirPermiso, abrir, donde }) => {
+    setBloqueado(false);
     try {
-      const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permiso = await pedirPermiso();
       if (!permiso.granted) {
-        setError('Debes permitir el acceso a la galería');
+        const paraSiempre = permiso.canAskAgain === false;
+        setBloqueado(paraSiempre);
+        setError(
+          paraSiempre
+            ? `El permiso para usar ${donde} está bloqueado. Actívalo en los ajustes del celular`
+            : `Debes permitir el acceso a ${donde}`
+        );
         return;
       }
-      usarResultado(await ImagePicker.launchImageLibraryAsync(OPCIONES_IMAGEN));
+      marcarDestino('comprobante');
+      const resultado = await abrir(OPCIONES_IMAGEN);
+      olvidarDestino();
+      setAvisoFoto('');
+      usarResultado(resultado);
     } catch (e) {
-      console.log('Error al abrir la galería:', e);
-      setError('No se pudo abrir la galería');
+      console.log(`Error al abrir ${donde}:`, e);
+      setError(`No se pudo abrir ${donde}`);
     }
   };
 
-  const tomarFoto = async () => {
-    try {
-      const permiso = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permiso.granted) {
-        setError('Debes permitir el acceso a la cámara');
-        return;
-      }
-      usarResultado(await ImagePicker.launchCameraAsync(OPCIONES_IMAGEN));
-    } catch (e) {
-      console.log('Error al abrir la cámara:', e);
-      setError('No se pudo abrir la cámara');
-    }
-  };
+  const elegirDeGaleria = () =>
+    obtener({
+      pedirPermiso: ImagePicker.requestMediaLibraryPermissionsAsync,
+      abrir: ImagePicker.launchImageLibraryAsync,
+      donde: 'la galería',
+    });
+
+  const tomarFoto = () =>
+    obtener({
+      pedirPermiso: ImagePicker.requestCameraPermissionsAsync,
+      abrir: ImagePicker.launchCameraAsync,
+      donde: 'la cámara',
+    });
 
   const enviar = async () => {
     if (guardando) return;
@@ -119,7 +155,11 @@ export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobant
   const lista = ordenarComprobantes(comprobantes);
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={onRefrescar} />}
+    >
       <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
       <Encabezado titulo="Mi cuenta" subtitulo="Tu deuda con la tienda y tus pagos" />
 
@@ -133,7 +173,7 @@ export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobant
           <Text style={styles.detalle}>Límite de crédito {formatearPrecio(limite)}</Text>
           <Text style={styles.detalle}>Disponible {formatearPrecio(creditoDisponible(deuda, limite))}</Text>
         </View>
-        {bloqueado ? (
+        {sinCredito ? (
           <View style={styles.bloqueo}>
             <Etiqueta texto="Solicitudes bloqueadas" tono="peligro" />
             <Text style={styles.textoBloqueo}>
@@ -192,6 +232,9 @@ export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobant
             {error}
           </Text>
         ) : null}
+        {error && bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
+        {avisoFoto && imagen ? <Text style={styles.detalle}>{avisoFoto}</Text> : null}
+        <NotaConexion visible={sinConexion} />
         <Boton texto="Enviar comprobante" onPress={enviar} cargando={guardando} />
       </Tarjeta>
 
@@ -224,7 +267,7 @@ export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobant
       {cuenta ? (
         <HistorialMovimientos movimientos={cuenta.movimientos} />
       ) : (
-        <EstadoVacio titulo="No se pudo leer tu cuenta" detalle="Vuelve a abrir esta pestaña en un momento." />
+        <EstadoVacio titulo="No se pudo leer tu cuenta" detalle="Desliza hacia abajo para intentar de nuevo." />
       )}
     </ScrollView>
   );
@@ -232,6 +275,7 @@ export default function MiCuentaScreen({ cuenta, comprobantes, onSubirComprobant
 
 const styles = StyleSheet.create({
   container: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.xxl,
   },
@@ -302,6 +346,11 @@ const styles = StyleSheet.create({
   },
   error: {
     color: COLORES.peligro,
+    marginBottom: ESPACIO.lg,
+  },
+  ajustes: {
+    alignSelf: 'flex-start',
+    marginTop: -ESPACIO.sm,
     marginBottom: ESPACIO.lg,
   },
   filaComprobante: {

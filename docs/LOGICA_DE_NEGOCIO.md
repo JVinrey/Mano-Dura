@@ -2,50 +2,48 @@
 
 > **Para cualquier persona o IA que abra este proyecto:** este documento es la fuente de verdad sobre **qué es la app, qué hace hoy, qué reglas de negocio sigue y hacia dónde queremos llevarla**. Léelo completo antes de proponer o escribir código. Las decisiones marcadas como **pendientes** NO están tomadas: pregunta al dueño del proyecto antes de asumirlas.
 >
-> Última actualización: 10 de diciembre de 2026 (pantallas v2: Mi cuenta, Clientes y Comprobantes, Crear cuenta y pago parcial).
+> Última actualización: 13 de diciembre de 2026 (backend Laravel, sin conexión, CRUD de productos, escáner, Open Food Facts y prueba del APK en un emulador Android).
 
 ---
 
 ## 1. Qué es Mano Poderosa
 
-**Mano Poderosa** es una aplicación móvil híbrida (Android, iOS y web con el mismo código) para gestionar una **tienda pequeña de barrio**. Hoy tiene **dos roles** (administrador y cliente), cada uno en su celular, y los datos viven en el servidor propio (Node.js + Express + PostgreSQL, desplegado en Render):
+**Mano Poderosa** es una aplicación móvil híbrida (Android, iOS y web con el mismo código) para gestionar una **tienda pequeña de barrio**. Hoy tiene **dos roles** (administrador y cliente), cada uno en su celular, y los datos viven en el servidor propio (Laravel + PostgreSQL; su publicación en Render está pendiente):
 
 - el **cliente** arma un carrito, envía una **solicitud** de pedido, la edita mientras está Pendiente y ve su estado y su código de retiro,
 - el **administrador** ve las solicitudes de todos, las avanza por su ciclo de vida y entrega validando el código,
-- el administrador gestiona el **inventario** (alta de productos con foto y ubicación del depósito, reposición de stock, conteo por sacudidas),
+- el administrador gestiona el **inventario** (alta, edición y baja de productos con foto, código de barras y ubicación del depósito; escáner con sugerencias de Open Food Facts; reposición de stock; conteo por sacudidas),
 - el administrador gestiona **clientes** (incluidos los de mostrador), su **deuda** (cargos y ajustes), el **límite de crédito** y **aprueba o rechaza comprobantes** de pago,
 - el cliente ve **su deuda** e historial y **sube comprobantes**; puede **crear su cuenta** desde el login,
 - ambos reciben **notificaciones** locales (y push de prueba).
 
 **Modelo de negocio: solicitar y retirar en el local ("pick-up").** Mano Poderosa **no es una app de delivery** y no lo será por ahora. El cliente envía una solicitud para que la tienda **le tenga el pedido listo**; luego va al local, dice su **código** de retiro, recibe el pedido y paga ahí (efectivo o transferencia) o queda debiendo (crédito o pago parcial). No hay envíos, direcciones de entrega ni repartidores.
 
-Nació como proyecto académico (materia de aplicaciones híbridas: prácticas de cámara, GPS, sensores y notificaciones push), pero la intención es convertirla en una herramienta **útil de verdad** para el negocio.
+Es el proyecto final de la materia Aplicaciones Móviles Híbridas, pero la intención es convertirla en una herramienta **útil de verdad** para el negocio.
 
 ---
 
-## 2. Estado actual (versión 1 conectada al backend)
+## 2. Estado actual
 
 ### 2.1 Stack
 
 | Pieza | Detalle |
 |---|---|
 | Framework | React Native + **Expo SDK 57** (JavaScript, sin TypeScript) |
-| Navegación | Manual por estado (`pantallaActual` en `App.js`) + `MenuInferior`. No usa Expo Router todavía. |
-| Estado | `App.js` ("levantar el estado") mantiene en memoria lo que se muestra, pero **la fuente de verdad es el servidor**: productos, inventario y solicitudes (el backend las llama "reservas"). Tras cada operación `App.js` vuelve a leer del servidor (`recargar`). |
-| Backend | `https://mano-dura-api.onrender.com`, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
-| Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (solo el perfil local), `expo-secure-store` (token de sesión de la tienda y token de laboratorio), `@expo/vector-icons` (íconos del menú) |
-| Pruebas | Jest + `jest-expo`. Comando: `npm test` (`jest --runInBand`). |
-| Build | EAS Build, perfil `development` (APK de distribución interna). Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
+| Navegación | Manual, en `src/navegacion/`: `NavegadorAdmin`, `NavegadorCliente` e historial propio (`useHistorial`) con botón Atrás de Android. No usa Expo Router. |
+| Estado | Hooks por tema en `src/estado/` mantienen en memoria lo que se muestra, pero **la fuente de verdad es el servidor**: productos, inventario y solicitudes (el backend las llama "reservas"). Tras cada operación se vuelve a leer del servidor (`recargar`). |
+| Backend | Laravel 13 + PostgreSQL, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Dirección prevista: `https://mano-dura-api-laravel.onrender.com`, **todavía sin publicar**. Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`, ver `.env.example`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
+| Módulos nativos | `expo-camera` (escáner), `expo-file-system` (subir fotos), `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (copia local, cola, carrito y perfil), `expo-network`, `expo-crypto`, `expo-secure-store` (token de sesión), `@expo/vector-icons` (íconos del menú) |
+| Pruebas | Jest + `jest-expo` y React Native Testing Library para los flujos completos. Comando: `npm test` (`jest --runInBand`). |
+| Build | EAS Build: perfil `development` (development build), `preview` (APK de distribución interna) y `demo` (igual a `preview`, acepta `http://` para un backend local). **El APK de EAS todavía no se generó**; un APK local del perfil `demo` se probó en un emulador Android 16. Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
 | Gestor de paquetes | **Solo npm** (`package-lock.json`). Instalar siempre con `npx expo install <paquete>`. |
 | Paquete Android | `com.manodura.tienda` |
 
 ### 2.2 Roles, cuentas de prueba y pantallas
 
-El login es **real**: `LoginScreen` envía correo y clave a `POST /auth/login` (`src/services/sesion.js`). El servidor devuelve un **JWT** y el usuario (`rol` = `admin` o `cliente`). El token se guarda con `expo-secure-store` (en web, solo en memoria) y al abrir la app se recupera con `GET /auth/yo`. **Salir** borra el token. Si el servidor responde 401 (token vencido), la app vuelve al login con el aviso "Tu sesión expiró".
+El login es **real**: `LoginScreen` envía correo y clave a `POST /auth/login` (`src/services/sesion.js`). El servidor devuelve un **token opaco de Laravel Sanctum** (no es un JWT: no lleva datos y el servidor puede revocarlo) y el usuario (`rol` = `admin` o `cliente`). El token se guarda con `expo-secure-store` (en web, solo en memoria) y al abrir la app se recupera con `GET /auth/yo`. **Salir** llama a `POST /auth/logout` con `{ pushToken }` (revoca el token y da de baja el aviso push), borra el token y el perfil local de esa cuenta sin esperar al servidor; si el servidor no se entera (sin red, sin respuesta o error 5xx), invalida el registro push del celular y deja pendiente la revocación del token (en SecureStore; en web, en memoria). La app la reenvía con ese mismo token, nunca con el de la sesión actual, al volver la red, al abrirse y al entrar otra vez, hasta que el servidor responda 204 o 401 o pasen 7 días (el token ya venció). Estado: <!--d:estado.cierrePendiente-->probado en Jest y en el emulador (ronda 4)<!--/d-->. Si el servidor responde 401 (token vencido), la app vuelve al login con el aviso "Tu sesión expiró".
 
-Las cuentas las crea el backend (el administrador con `ADMIN_CORREO`/`ADMIN_CLAVE`; los clientes con `POST /auth/registro`). El login tiene un modo **Crear cuenta** (mismo `LoginScreen`, sin pantalla nueva): nombre, correo, teléfono, contraseña y confirmación; al crearla entra directamente. Si la tienda ya había registrado a esa persona por teléfono (cliente de mostrador), el servidor vincula la cuenta y conserva su historial; la pantalla lo explica y, al entrar, se avisa "Tu cuenta quedó vinculada…". `src/data/usuarios.js` solo alimenta el acceso rápido: esas credenciales funcionan únicamente si existen en el servidor con la misma clave.
-
-La pantalla de login incluye un bloque **"Acceso rápido (solo pruebas)"** con tres botones (Admin, Ana, Luis) que **solo rellenan** los campos; hay que presionar Ingresar. Es temporal: está marcado con `// TODO(remove): acceso rápido solo pruebas` en `LoginScreen.jsx` y **debe borrarse antes de entregar o publicar**.
+Las cuentas las crea el backend (el administrador con `ADMIN_CORREO`/`ADMIN_CLAVE`; los clientes con `POST /auth/registro`). El login tiene un modo **Crear cuenta** (mismo `LoginScreen`, sin pantalla nueva): nombre, correo, teléfono, contraseña y confirmación; al crearla entra directamente. Si la tienda ya había registrado a esa persona por teléfono (cliente de mostrador), el servidor vincula la cuenta y conserva su historial; la pantalla lo explica y, al entrar, se avisa "Tu cuenta quedó vinculada…".
 
 El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones`, `actual`, `onCambiar`; los íconos son Ionicons de `@expo/vector-icons`).
 
@@ -55,10 +53,9 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 |---|---|---|
 | Inicio | `src/screens/InicioScreen.jsx` | Contadores: En preparación, Lista para retirar y Entregadas hoy; **Comprobantes por aprobar** (botón Revisar abre Clientes > Comprobantes); lista de productos con stock bajo. |
 | Solicitudes | `src/screens/SolicitudesAdminScreen.jsx` | Solicitudes de **todos** los clientes (nombre del cliente y número de solicitud), filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago (Efectivo / Transferencia / Crédito / **Parcial** con monto pagado) y Entregar, Cancelar con confirmación. El admin **no ve** el código: lo valida el servidor. El menú muestra el número de Pendientes. |
-| Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar / Sensores**. Lista: alta de producto (foto, ubicación GPS, "Ver en mapa") y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`). Sensores: lectura cruda de GPS y acelerómetro (`src/components/LecturaSensores.jsx`); la suscripción se cancela al salir del chip. |
+| Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar / Sensores**. Lista: búsqueda por nombre o código, **crear, editar y eliminar** productos (foto, código de barras, ubicación GPS, "Ver en mapa"), **escáner** de códigos con sugerencias de Open Food Facts y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`). Sensores: lectura cruda de GPS y acelerómetro (`src/components/LecturaSensores.jsx`); la suscripción se cancela al salir del chip. |
 | Clientes | `src/screens/ClientesAdminScreen.jsx` | Chips **Clientes / Comprobantes**. Clientes: lista (nombre, teléfono, deuda, "Usa la app" o "Mostrador", "Sobre el límite"), búsqueda por nombre o teléfono y **Registrar cliente** (nombre y teléfono = cliente de mostrador). Al tocar un cliente se abre su **detalle en la misma pestaña** (`src/components/DetalleCliente.jsx`, botón "‹ Clientes" para volver): deuda, límite de crédito editable (vacío = valor por defecto), **Anotar cargo** y **Ajuste** con confirmación en pantalla, e historial. Comprobantes (`src/components/RevisionComprobantes.jsx`): filtro Por aprobar / Aprobados / Rechazados, cliente, monto, fecha y captura privada (PDF = etiqueta "PDF"); **Aprobar** con confirmación y **Rechazar** con motivo obligatorio. El menú muestra el número de comprobantes Por aprobar. |
 | Avisos | `src/screens/NotificacionesPush.jsx` | Permisos, ExpoPushToken (oculto por defecto), notificación local de prueba, último aviso recibido/tocado. |
-| API | `src/screens/PublicacionesAPI.jsx` | Consulta una API pública de práctica con estados de carga, éxito y error (Práctica 3.3). |
 
 **Cliente**
 
@@ -71,18 +68,17 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 
 Un cliente solo ve sus propias solicitudes: lo hace cumplir el servidor (y la app filtra además por `clienteId`). En **web** los datos también vienen del servidor; solo la sesión y el perfil viven en memoria.
 
-El administrador tiene **seis** pestañas: con más de cinco, `MenuInferior` usa rótulos e íconos compactos (token `TIPO.menuCompacto` en `theme.js`) para entrar en un celular de ~360 dp.
+Cada rol tiene como máximo cinco pestañas. Si hubiera más, `MenuInferior` usaría rótulos e íconos compactos (token `TIPO.menuCompacto` en `theme.js`) para entrar en un celular de ~360 dp.
 
-La barra superior tiene, para los dos roles, el botón **Cuenta** (perfil local y token). No confundir con la pestaña **Mi cuenta** del cliente (deuda y pagos). Dentro hay chips **Perfil | Token**:
+La barra superior tiene, para los dos roles, el botón **Cuenta** (perfil local). No confundir con la pestaña **Mi cuenta** del cliente (deuda y pagos). Muestra:
 
 | Sección | Archivo | Qué permite |
 |---|---|---|
 | Perfil | `src/components/FormularioPerfil.jsx` | Nombre, correo, teléfono, dirección, cédula y foto (cámara o galería). Se guarda en SQLite **solo en este dispositivo** (el backend no tiene perfiles), un registro por cuenta. En web no hay cámara: se elige un archivo y el perfil se pierde al recargar. |
-| Token | `src/screens/AutenticacionToken.jsx` | Práctica aparte del login de la tienda. Entra a DummyJSON (`/auth/login`), guarda el Bearer token, consulta `/auth/me`, prueba un token inválido (401/403) y borra solo esa sesión de laboratorio. |
 
 ### 2.3 Arquitectura y convenciones
 
-- **Lógica de negocio en `App.js`**; las pantallas reciben datos y funciones por props y no modifican datos directamente.
+- **Estado y acciones en los hooks de `src/estado/`**, unidos a las pantallas por los navegadores; `App.js` solo compone. Las pantallas reciben datos y funciones por props y no modifican datos directamente.
 - **Diseño minimalista monocromático**: tokens en `src/theme.js` (colores, tipografía, radios, espaciado, `STOCK_BAJO = 3`). Ningún color literal fuera de `theme.js`.
 - **Componentes compartidos** en `src/components/ui/`: `Boton`, `Tarjeta`, `Encabezado`, `Miniatura`, `Etiqueta`, `Chips`, `CampoTexto`, `EstadoVacio`, `Aviso`, `SelectorCantidad`, `Confirmacion` (pregunta en pantalla antes de guardar). Toda pantalla nueva se construye con ellos; no se duplican estilos.
 - **Servidor** encapsulado en `src/services/`: `api.js` (fetch con token, tiempo máximo y errores en español), `sesion.js` (login/logout), `tienda.js` (productos, inventario, solicitudes, cuenta, clientes y comprobantes) y `mapeos.js` (objetos del servidor → forma de la app). Las pantallas no llaman al servidor.
@@ -127,29 +123,29 @@ Las reglas las aplica el **servidor** en transacciones; la app valida antes solo
 - Tras cada escritura se vuelve a leer del servidor; los datos v2 se cargan solo para el rol que los usa (cliente: `GET /cuenta` y `GET /pagos`; admin: `GET /clientes`, `GET /pagos` y el detalle abierto).
 - Tocar un aviso push `pago_nuevo` abre Clientes > Comprobantes (admin); `pago_aprobado` / `pago_rechazado` abren Mi cuenta (cliente).
 
-Ya **no hay bandera de sincronización** ni el subtítulo "Sincronización pendiente": todo se guarda directamente en el servidor.
+Sin conexión, las solicitudes nuevas esperan en una cola local con una clave única y se envían solas al volver la red; el servidor no las duplica (ver `DOCUMENTACION.md`, sección "Sin conexión").
 
-**Base local SQLite** (`src/services/baseDatos.js`, base `mano_dura.db`): solo queda la tabla `perfiles` (`usuario_id` texto PK, `nombre`, `correo`, `telefono`, `direccion`, `cedula`, `imagen`, `actualizado_en`). Las tablas antiguas `productos`, `solicitudes` y `solicitud_items` de instalaciones previas no se borran, pero la app ya no las usa. En web, `baseDatos.web.js` guarda el perfil en memoria.
+**Base local SQLite** (`src/services/baseDatos.js`, base `mano_dura.db`): tablas `cache` (última copia del servidor), `cola` (solicitudes por enviar), `borradores` (carrito) y `perfiles` (`usuario_id` texto PK, `nombre`, `correo`, `telefono`, `direccion`, `cedula`, `imagen`, `actualizado_en`). Las tablas antiguas `productos`, `solicitudes` y `solicitud_items` de instalaciones previas no se borran, pero la app ya no las usa. La versión del esquema va en `PRAGMA user_version`. En web, `baseDatos.web.js` usa `localStorage` para las tres primeras y memoria para el perfil.
 
 **Inventario**
 
 - Stock entero ≥ 0. Precio > 0 (acepta coma o punto).
 - **Stock bajo** = 1 a 3 unidades (`STOCK_BAJO`); **agotado** = 0.
 - El conteo por sacudida reemplaza el stock del producto elegido por las unidades contadas.
-- Sumar stock usa `POST /productos/:id/reposicion`; restar 1 y el conteo usan `POST /productos/:id/conteo` (el servidor no tiene "restar").
+- Sumar stock usa `POST /productos/:id/reposicion`, restar usa `POST /productos/:id/salida` (una sola operación, 409 si no alcanza) y el conteo usa `POST /productos/:id/conteo`.
 - Los ids de producto son enteros en el servidor; la app los maneja como texto y los convierte al enviar.
 - La foto del producto se sube con `POST /productos/:id/imagen` (multipart) después de crearlo; si falla, el producto queda creado sin foto y se avisa. Se muestra `imagenUrl` como URL absoluta.
 
 ### 2.5 Limitaciones conocidas
 
-- Requiere internet: sin conexión no se ven ni guardan datos (se muestra el error con Reintentar).
-- El servidor gratuito de Render tarda 30–60 s en despertar tras un rato sin uso.
-- La app no tiene recuperación de clave; el "Acceso rápido" debe eliminarse antes de entregar.
-- En **web** la sesión y el perfil viven en memoria: al recargar la página hay que entrar de nuevo. El servidor debe permitir el origen web por CORS (`CORS_ORIGENES`).
-- Probar en el celular el registro push y la sesión persistente requiere una development build que incluya `expo-secure-store` y `expo-notifications`.
+- Sin conexión se ve la última copia y se pueden armar solicitudes nuevas, que se envían al volver la red. Todo lo demás (editar, cancelar, comprobantes, administración) exige conexión.
+- El backend todavía no está publicado. Cuando lo esté, el plan gratuito de Render tardará 30–60 s en despertar tras un rato sin uso.
+- La app no tiene recuperación de clave.
+- En **web** la sesión y el perfil viven en memoria: al recargar la página hay que entrar de nuevo. El backend Laravel acepta cualquier origen por CORS (`config/cors.php`).
+- Cerrar sesión sin red deja la revocación pendiente: el token sigue válido en el servidor hasta que la app vuelve a tener conexión, o hasta que vence (7 días) si no se vuelve a abrir.
+- Probar en un dispositivo el registro push y la sesión persistente requiere una development build o un APK, no Expo Go. Se comprobaron en un emulador Android 16 con servicios de Google; falta un celular físico.
 - El cliente sube comprobantes solo como imagen (galería o cámara); los PDF se muestran como "PDF" sin vista previa.
 - No se puede vincular a mano una cuenta con un cliente de mostrador: la vinculación la hace el servidor al registrarse con el mismo teléfono.
-- No se pueden editar ni eliminar productos.
 - No hay código QR.
 
 ---
@@ -258,7 +254,7 @@ Estados de un pago: `Por aprobar → Aprobado | Rechazado`.
 | A | ¿La deuda se genera **al reservar** o **al entregar**? | **Resuelta (26/10/2026): al entregar.** El pago se registra al retirar en el local; solo queda deuda si el cliente se lleva el pedido sin pagar todo. Una reserva que vence o se cancela no genera cargo. |
 | A2 | ¿Cuánto tiempo tiene el cliente para retirar antes de que venza? ¿Se puede extender? | Por definir. |
 | A3 | ¿El cliente puede cancelar cuando el pedido ya está "En preparación"? | Recomendación: sí hasta "Listo para retirar"; después solo el administrador. |
-| B | ¿Qué backend usar? | **Resuelta (09/11/2026): backend propio con PostgreSQL en Neon**, exigido por el docente. No se usan servicios ya armados como Supabase o Firebase para base de datos, autenticación ni almacenamiento. Firebase Cloud Messaging (FCM) se mantiene solo como canal de entrega de las push de Expo en Android (confirmar con el docente). Servidor recomendado: **Node.js + Express**, igual que el repositorio del grupo (`SparkRGT/Mano-Poderosa`). Este backend se desarrolla aparte, con una base de datos propia, y se integra después con el del grupo. |
+| B | ¿Qué backend usar? | **Resuelta: backend propio en Laravel con PostgreSQL**, como exige la guía del proyecto final. Hubo una primera versión en Node.js + Express; se reemplazó por Laravel con el mismo contrato HTTP (diferencias en `docs/API.md` del backend). Publicación prevista: Render (API) y Neon (PostgreSQL). No se usan servicios ya armados como Supabase o Firebase para base de datos, autenticación ni almacenamiento; Firebase Cloud Messaging solo entrega las push de Expo en Android. |
 | C | ¿Monto del límite de crédito y si es igual para todos? | Configurable por cliente, con un valor por defecto. |
 | D | ¿Plazo de vencimiento de reservas? | Configurable (por ejemplo, 24 h). |
 | E | ¿Métodos de pago aceptados además de transferencia? | Por definir. |
@@ -299,17 +295,17 @@ Entidades orientativas: `usuarios` (rol), `clientes` (nombre, teléfono, límite
 
 | # | Mejora | Problema que resuelve | Prioridad |
 |---|---|---|---|
-| 1 | Persistencia local (AsyncStorage) como paso previo al backend | Hoy se pierde todo al cerrar | Crítica |
+| 1 | ~~Persistencia local~~ (hecho: SQLite con copia, cola y carrito) | Se perdía todo al cerrar | Crítica |
 | 2 | Cliente, teléfono y hora de retiro en la reserva | No se sabe a quién entregar | Crítica |
 | 3 | Varias unidades y productos por reserva (carrito) | Un pedido real tiene varios productos | Alta |
 | 4 | Vencimiento de reservas con aviso previo | Stock retenido por clientes que no vienen | Alta |
 | 5 | Notificación local de stock bajo | Reposición tardía | Alta |
-| 6 | Editar y eliminar productos | Errores de carga sin corrección | Alta |
+| 6 | ~~Editar y eliminar productos~~ (hecho) | Errores de carga sin corrección | Alta |
 | 7 | Historial de movimientos de stock | Sin trazabilidad ni control | Media |
 | 8 | ~~Integrar Sensores como modo "Contar" dentro de Inventario~~ (hecho) | Pestaña técnica sin sentido para el usuario | Media |
 | 9 | Código de retiro por reserva | Entregas al cliente equivocado | Media |
 | 10 | Categorías de productos | Listas largas difíciles de recorrer | Media |
-| 11 | Escáner de código de barras | Carga manual lenta y con errores | Alta |
+| 11 | ~~Escáner de código de barras~~ (hecho, con Open Food Facts) | Carga manual lenta y con errores | Alta |
 | 12 | Detalle de producto (pantalla nueva) | Editar, historial, ubicación | Media |
 | 13 | Íconos en menú (hecho) y botones (`@expo/vector-icons`) | Pestañas de solo texto difíciles de reconocer | Media |
 
@@ -319,7 +315,7 @@ Existe un lienzo de diseño con maquetas de varias de estas pantallas en el esti
 
 ## 5. Plan por fases sugerido
 
-1. **Backend + login con roles**, migrando productos, reservas e inventario actuales. **Hecho (10/12/2026):** la app usa el backend desplegado.
+1. **Backend + login con roles**, migrando productos, reservas e inventario actuales. **Hecho:** la app usa el backend Laravel (probado en local; publicación pendiente).
 2. **Clientes y libro de movimientos** del lado del administrador (útil aunque ningún cliente use la app). **Hecho (10/12/2026).**
 3. **App del cliente**: reservar y ver su deuda. **Hecho (10/12/2026).**
 4. **Comprobantes y aprobación** con notificaciones push desde el servidor. **Hecho (10/12/2026)**; las push las envía el backend.

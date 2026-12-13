@@ -44,3 +44,8 @@ yarn-error.*
 # Firebase service account keys (FCM V1) — never commit them
 *-firebase-adminsdk-*.json
 service-account*.json
+
+# Configuración de Firebase de la app: cada quien la descarga de su consola.
+# En EAS llega por la variable de entorno GOOGLE_SERVICES_JSON (ver app.config.js)
+google-services.json
+GoogleService-Info.plist

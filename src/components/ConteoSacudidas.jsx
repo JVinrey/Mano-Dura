@@ -9,7 +9,8 @@
  *
  * Props:
  * - productos: lista de productos (para elegir a cuál aplicar el conteo)
- * - onAjustarStock: función (productoId, nuevoStock) que reemplaza el stock
+ * - onAjustarStock: función (productoId, nuevoStock) que reemplaza el stock;
+ *   devuelve una promesa con true si el servidor lo guardó
  *
  * Flujo: 1) pedir permiso  2) escuchar el sensor  3) detectar sacudidas  4) aplicar al stock.
  */
@@ -18,6 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import Chips from './ui/Chips';
 import Tarjeta from './ui/Tarjeta';
 import { COLORES, ESPACIO, LINEA, TIPO } from '../theme';
@@ -30,22 +32,26 @@ const BOLITA = 20;
 
 export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   const [permiso, setPermiso] = useState(null); // null = todavía no se pidió
+  const [bloqueado, setBloqueado] = useState(false); // Negado para siempre: solo en ajustes
   const [datos, setDatos] = useState({ x: 0, y: 0, z: 0 });
   const [unidades, setUnidades] = useState(0);
   const [recienSumado, setRecienSumado] = useState(false); // Para pintar de verde un instante
   const [productoId, setProductoId] = useState(null); // Producto al que se aplicará el conteo
   const [aplicado, setAplicado] = useState(''); // Mensaje después de actualizar el stock
+  const [aplicando, setAplicando] = useState(false); // Esperando al servidor
   const ultimaSacudida = useRef(0); // useRef no vuelve a dibujar la pantalla al cambiar
 
   const pedirPermiso = async () => {
     const respuesta = await Accelerometer.requestPermissionsAsync();
     setPermiso(respuesta.granted);
+    setBloqueado(!respuesta.granted && respuesta.canAskAgain === false);
   };
 
   // Solo escuchamos el sensor si hay permiso
   useEffect(() => {
     if (!permiso) return;
 
+    let temporizador = null;
     Accelerometer.setUpdateInterval(100); // 10 lecturas por segundo
     const suscripcion = Accelerometer.addListener((medicion) => {
       setDatos(medicion);
@@ -56,12 +62,16 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
         setUnidades((n) => n + 1);
         setAplicado('');
         setRecienSumado(true);
-        setTimeout(() => setRecienSumado(false), 600);
+        clearTimeout(temporizador);
+        temporizador = setTimeout(() => setRecienSumado(false), 600);
       }
     });
 
     // Al salir de la pantalla dejamos de escuchar el sensor (ahorra batería)
-    return () => suscripcion.remove();
+    return () => {
+      suscripcion.remove();
+      clearTimeout(temporizador);
+    };
   }, [permiso]);
 
   // Posición de la bolita: la inclinación (-1g a 1g) se convierte en píxeles dentro del círculo
@@ -75,11 +85,14 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   /**
    * Reemplaza el stock del producto elegido por las unidades contadas.
    */
-  const aplicarConteo = () => {
-    if (!productoElegido) return;
-    onAjustarStock(productoElegido.id, unidades);
+  const aplicarConteo = async () => {
+    if (!productoElegido || aplicando) return;
+    setAplicando(true);
+    const guardado = await onAjustarStock(productoElegido.id, unidades);
+    setAplicando(false);
+    if (!guardado) return; // El conteo no se pierde: el error aparece arriba y se puede reintentar
     setAplicado(`Stock de ${productoElegido.nombre} actualizado a ${unidades}`);
-    setUnidades(0);
+    setUnidades((n) => Math.max(0, n - unidades)); // Conserva lo que se contó mientras se guardaba
   };
 
   return (
@@ -94,17 +107,18 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
           {permiso === false && (
             <Text style={styles.error}>Permiso denegado. Actívalo en los ajustes del celular.</Text>
           )}
-          <Boton texto="Permitir acceso" onPress={pedirPermiso} />
+          {bloqueado ? (
+            <BotonAjustes style={styles.separado} />
+          ) : (
+            <Boton texto="Permitir acceso" onPress={pedirPermiso} />
+          )}
         </Tarjeta>
       ) : (
         <>
           {/* ---------- Contador de unidades ---------- */}
           <Tarjeta style={[styles.tarjeta, styles.centrado, recienSumado && styles.tarjetaExito]}>
             <Text style={styles.caption}>Unidades contadas</Text>
-            <Text
-              style={[styles.contador, recienSumado && styles.contadorExito]}
-              accessibilityLiveRegion="polite"
-            >
+            <Text style={[styles.contador, recienSumado && styles.contadorExito]} accessibilityLiveRegion="polite">
               {unidades}
             </Text>
             <Text style={styles.detalle}>Sacude el celular para sumar 1</Text>
@@ -178,7 +192,7 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
               </Text>
             ) : null}
 
-            <Boton texto="Actualizar stock" onPress={aplicarConteo} disabled={!productoElegido} />
+            <Boton texto="Actualizar stock" onPress={aplicarConteo} disabled={!productoElegido} cargando={aplicando} />
           </Tarjeta>
 
           {/* ---------- Lectura en vivo ---------- */}
@@ -187,12 +201,7 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
             <View style={styles.nivel} accessible={false}>
               <View style={styles.cruzH} />
               <View style={styles.cruzV} />
-              <View
-                style={[
-                  styles.bolita,
-                  { transform: [{ translateX: bolitaX }, { translateY: bolitaY }] },
-                ]}
-              />
+              <View style={[styles.bolita, { transform: [{ translateX: bolitaX }, { translateY: bolitaY }] }]} />
             </View>
 
             {/* Tres columnas simples: eje arriba, valor abajo */}

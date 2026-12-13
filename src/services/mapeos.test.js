@@ -26,6 +26,7 @@ describe('mapeos', () => {
     const producto = productoDesdeServidor({
       id: 1,
       nombre: 'Agua mineral 1L',
+      codigoBarras: '0012345678905',
       precio: '1.20',
       stock: 10,
       imagenUrl: '/api/v1/archivos/7',
@@ -37,9 +38,10 @@ describe('mapeos', () => {
     expect(producto).toEqual({
       id: '1',
       nombre: 'Agua mineral 1L',
+      codigoBarras: '0012345678905',
       precio: 1.2,
       stock: 10,
-      imagen: 'https://mano-dura-api.onrender.com/api/v1/archivos/7',
+      imagen: 'https://mano-dura-api-laravel.onrender.com/api/v1/archivos/7',
       ubicacion: { latitud: -0.18, longitud: -78.47, precision: 12 },
     });
   });
@@ -47,6 +49,7 @@ describe('mapeos', () => {
   it('deja imagen y ubicación en null cuando no existen', () => {
     const producto = productoDesdeServidor({ id: 3, nombre: 'Pan', precio: 0.5, stock: 0, imagenUrl: null, latitud: null, longitud: null });
     expect(producto.imagen).toBeNull();
+    expect(producto.codigoBarras).toBeNull();
     expect(producto.ubicacion).toBeNull();
   });
 

@@ -10,21 +10,24 @@
  * Props:
  * - clientes: lista de clientes con su deuda
  * - comprobantes: todos los comprobantes
- * - vista / onCambiarVista: chip elegido ('clientes' | 'comprobantes'); lo guarda App.js para
+ * - vista / onCambiarVista: chip elegido ('clientes' | 'comprobantes'); lo guarda NavegadorAdmin para
  *   que Inicio y los avisos push puedan abrir directamente "Comprobantes"
  * - clienteAbiertoId: id del cliente cuyo detalle se muestra (null = lista)
  * - clienteDetalle / errorDetalle: detalle cargado (o null) y error al leerlo
  * - guardando: true mientras se guarda
+ * - sinConexion: true si la última comunicación con el servidor falló
  * - mensaje / onCerrarMensaje: aviso de la última acción
+ * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  * - onAbrirCliente(id) / onCerrarCliente() / onReintentarDetalle()
  * - onRegistrarCliente({ nombre, telefono }) => Promise<string> ('' = guardado, o el error)
  * - onCambiarLimite(limite), onAnotarCargo(datos), onRegistrarAjuste(datos) => Promise<string>
  * - onAprobarComprobante(c), onRechazarComprobante(c, motivo) => Promise<string>
  */
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import DetalleCliente from '../components/DetalleCliente';
+import FilaCliente from '../components/FilaCliente';
 import RevisionComprobantes from '../components/RevisionComprobantes';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
@@ -32,10 +35,12 @@ import CampoTexto from '../components/ui/CampoTexto';
 import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
-import Etiqueta from '../components/ui/Etiqueta';
+import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, TIPO, formatearPrecio } from '../theme';
-import { ESTADOS_PAGO, filtrarClientes, hayErrores, reservasBloqueadas, validarClienteMostrador } from '../utils/cuenta';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
+import { CENTRADO, COLORES, ESPACIO, TIPO, formatearPrecio } from '../theme';
+import { ESTADOS_PAGO, filtrarClientes, hayErrores, validarClienteMostrador } from '../utils/cuenta';
+import { totalPorCobrar } from '../utils/productos';
 
 const SIN_ERRORES = { nombre: '', telefono: '' };
 
@@ -48,8 +53,11 @@ export default function ClientesAdminScreen({
   clienteDetalle,
   errorDetalle,
   guardando = false,
+  sinConexion = false,
   mensaje,
   onCerrarMensaje,
+  refrescando = false,
+  onRefrescar,
   onAbrirCliente,
   onCerrarCliente,
   onReintentarDetalle,
@@ -67,6 +75,8 @@ export default function ClientesAdminScreen({
   const [telefono, setTelefono] = useState('');
   const [errores, setErrores] = useState(SIN_ERRORES);
   const [errorRegistro, setErrorRegistro] = useState('');
+  // El formulario de registro abierto con algo escrito pregunta antes de perderlo
+  const salir = useCuidarCambios(() => !clienteAbiertoId && formularioAbierto && (nombre.trim() || telefono.trim()));
 
   const porAprobar = comprobantes.filter((p) => p.estado === ESTADOS_PAGO.POR_APROBAR).length;
 
@@ -79,8 +89,11 @@ export default function ClientesAdminScreen({
           cliente={clienteDetalle && clienteDetalle.id === clienteAbiertoId ? clienteDetalle : null}
           errorCarga={errorDetalle}
           guardando={guardando}
+          sinConexion={sinConexion}
           onVolver={onCerrarCliente}
           onReintentar={onReintentarDetalle}
+          refrescando={refrescando}
+          onRefrescar={onRefrescar}
           onCambiarLimite={onCambiarLimite}
           onAnotarCargo={onAnotarCargo}
           onRegistrarAjuste={onRegistrarAjuste}
@@ -106,7 +119,11 @@ export default function ClientesAdminScreen({
     return (
       <View style={styles.container}>
         <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
-        <ScrollView contentContainerStyle={styles.lista} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.lista}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl refreshing={refrescando} onRefresh={onRefrescar} />}
+        >
           <Encabezado
             titulo="Clientes"
             subtitulo={porAprobar === 1 ? '1 comprobante por aprobar' : `${porAprobar} comprobantes por aprobar`}
@@ -141,20 +158,31 @@ export default function ClientesAdminScreen({
   };
 
   const visibles = filtrarClientes(clientes, busqueda);
-  const totalDeuda = clientes.reduce((suma, c) => suma + c.deuda, 0);
+  // Mismo criterio que Inicio: un saldo a favor no descuenta lo que deben los demás
+  const porCobrar = totalPorCobrar(clientes);
 
   const cabecera = (
     <View>
       <Encabezado
         titulo="Clientes"
-        subtitulo={`Deuda total ${formatearPrecio(totalDeuda)}`}
+        subtitulo={`Por cobrar ${formatearPrecio(porCobrar)}`}
         derecha={
           <Boton
             texto={formularioAbierto ? 'Cerrar' : '+ Registrar'}
             variante={formularioAbierto ? 'secundario' : 'primario'}
             onPress={() => {
-              setFormularioAbierto(!formularioAbierto);
-              setErrorRegistro('');
+              if (!formularioAbierto) {
+                setFormularioAbierto(true);
+                setErrorRegistro('');
+                return;
+              }
+              salir(() => {
+                setFormularioAbierto(false);
+                setNombre('');
+                setTelefono('');
+                setErrores(SIN_ERRORES);
+                setErrorRegistro('');
+              });
             }}
             compacto
             accessibilityLabel={formularioAbierto ? 'Cerrar formulario' : 'Registrar cliente de mostrador'}
@@ -196,6 +224,7 @@ export default function ClientesAdminScreen({
               {errorRegistro}
             </Text>
           ) : null}
+          <NotaConexion visible={sinConexion} />
           <Boton texto="Registrar cliente" onPress={registrar} cargando={guardando} />
         </Tarjeta>
       ) : null}
@@ -215,6 +244,8 @@ export default function ClientesAdminScreen({
     <View style={styles.container}>
       <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
       <FlatList
+        refreshing={refrescando}
+        onRefresh={onRefrescar}
         data={visibles}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={cabecera}
@@ -227,32 +258,7 @@ export default function ClientesAdminScreen({
             <EstadoVacio titulo="Ningún cliente coincide con la búsqueda" />
           )
         }
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => onAbrirCliente(item.id)}
-            style={({ pressed }) => pressed && styles.presionado}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.nombre}, deuda ${item.deuda.toFixed(2)} dólares. Abrir detalle`}
-          >
-            <Tarjeta style={styles.fila}>
-              <View style={styles.info}>
-                <Text style={styles.nombre} numberOfLines={2}>
-                  {item.nombre}
-                </Text>
-                <Text style={styles.detalle}>{item.telefono || 'Sin teléfono'}</Text>
-                <Etiqueta texto={item.tieneCuenta ? 'Usa la app' : 'Mostrador'} tono={item.tieneCuenta ? 'exito' : 'neutro'} />
-              </View>
-              <View style={styles.lado}>
-                <Text style={[styles.deuda, item.deuda <= 0 && styles.sinDeuda]}>{formatearPrecio(item.deuda)}</Text>
-                {reservasBloqueadas(item.deuda, item.limiteCredito) ? (
-                  <Etiqueta texto="Sobre el límite" tono="peligro" />
-                ) : (
-                  <Text style={styles.detalle}>de {formatearPrecio(item.limiteCredito)}</Text>
-                )}
-              </View>
-            </Tarjeta>
-          </Pressable>
-        )}
+        renderItem={({ item }) => <FilaCliente cliente={item} onAbrir={onAbrirCliente} />}
       />
     </View>
   );
@@ -263,6 +269,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   lista: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.xxl,
   },
@@ -282,34 +289,5 @@ const styles = StyleSheet.create({
   error: {
     color: COLORES.peligro,
     marginBottom: ESPACIO.lg,
-  },
-  presionado: {
-    opacity: 0.7,
-  },
-  fila: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: ESPACIO.md,
-  },
-  info: {
-    flex: 1,
-    gap: 3,
-  },
-  nombre: {
-    ...TIPO.cuerpoFuerte,
-  },
-  detalle: {
-    ...TIPO.detalle,
-    fontVariant: ['tabular-nums'],
-  },
-  lado: {
-    alignItems: 'flex-end',
-    gap: 6,
-  },
-  deuda: {
-    ...TIPO.precio,
-  },
-  sinDeuda: {
-    color: COLORES.textoSuave,
   },
 });

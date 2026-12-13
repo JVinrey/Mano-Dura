@@ -2,7 +2,7 @@
  * notificaciones.js — Todo lo relacionado con notificaciones (locales y push).
  *
  * Se separa de las pantallas para que cualquier parte de la app pueda avisar
- * algo (por ejemplo, App.js al confirmar una solicitud) sin repetir código.
+ * algo (por ejemplo, useSolicitudesCliente al confirmar una solicitud) sin repetir código.
  *
  * Dos conceptos distintos:
  * - Notificación LOCAL: la propia app la programa en el celular. No necesita servidor.
@@ -14,11 +14,11 @@
  * "no soportado" sin llamar a las APIs nativas, así la app no se rompe en el navegador.
  */
 import Constants from 'expo-constants';
-import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 export const ES_WEB = Platform.OS === 'web';
+const CANAL = 'default'; // El servidor envía sus avisos a este mismo canal
 const NO_SOPORTADO = 'Las notificaciones solo funcionan en un celular Android';
 
 // Qué hacer cuando llega una notificación con la app ABIERTA (primer plano).
@@ -41,7 +41,7 @@ if (!ES_WEB) {
  */
 export async function crearCanalAndroid() {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('default', {
+  await Notifications.setNotificationChannelAsync(CANAL, {
     name: 'Avisos de Mano Poderosa',
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
@@ -60,29 +60,28 @@ export async function registrarParaPush() {
     // 1. Canal primero (requisito de Android 13+)
     await crearCanalAndroid();
 
-    // 2. Los emuladores no pueden recibir push: se necesita un celular real
-    if (!Device.isDevice) {
-      return { ok: false, mensaje: 'La prueba push requiere un dispositivo físico' };
-    }
-
-    // 3. Revisamos el permiso actual y solo lo pedimos si todavía no se concedió
+    // 2. Revisamos el permiso actual y solo lo pedimos si todavía no se concedió
     const actual = await Notifications.getPermissionsAsync();
     let concedido = actual.granted;
-    if (!concedido) {
+    let puedePreguntar = actual.canAskAgain !== false;
+    if (!concedido && puedePreguntar) {
       const nuevo = await Notifications.requestPermissionsAsync();
       concedido = nuevo.granted;
+      puedePreguntar = nuevo.canAskAgain !== false;
     }
     if (!concedido) {
-      return { ok: false, mensaje: 'Permiso denegado; actívalo en los ajustes del teléfono' };
+      // bloqueado: el sistema ya no vuelve a preguntar (solo se cambia en los ajustes)
+      return { ok: false, bloqueado: !puedePreguntar, mensaje: 'Permiso denegado; actívalo en los ajustes del teléfono' };
     }
 
-    // 4. El projectId lo asigna EAS (eas init) y se guarda en app.json → extra.eas.projectId
+    // 3. El projectId lo asigna EAS (eas init) y se guarda en app.json → extra.eas.projectId
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     if (!projectId) {
       return { ok: false, mensaje: 'Falta extra.eas.projectId: ejecuta eas init' };
     }
 
-    // 5. Pedimos el token a Expo (necesita Internet)
+    // 4. Pedimos el token a Expo (necesita Internet y los servicios de Google: un
+    //    emulador también los puede tener)
     const resultado = await Notifications.getExpoPushTokenAsync({ projectId });
     return { ok: true, token: resultado.data, mensaje: 'Token obtenido correctamente' };
   } catch (e) {
@@ -91,8 +90,33 @@ export async function registrarParaPush() {
   }
 }
 
+/** true si la persona ya permitió los avisos. No pregunta nada. */
+export async function avisosPermitidos() {
+  if (ES_WEB) return false;
+  try {
+    return (await Notifications.getPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Muestra una notificación local inmediata (trigger: null = "ahora").
+ * Invalida el registro push de este celular (borra su token de Firebase): el
+ * ExpoPushToken anterior deja de recibir avisos. Se usa al cerrar sesión sin poder
+ * avisarle al servidor. Nunca lanza: sin Firebase configurado solo lo registra.
+ */
+export async function olvidarRegistroPush() {
+  if (ES_WEB) return;
+  try {
+    await Notifications.unregisterForNotificationsAsync();
+  } catch (e) {
+    console.log('No se pudo invalidar el registro push:', e);
+  }
+}
+
+/**
+ * Muestra una notificación local inmediata. En Android el trigger lleva solo el canal:
+ * con null saldría por un canal genérico, sin el nombre ni la importancia del nuestro.
  */
 export async function notificarLocal({ title, body, data = {} }) {
   if (ES_WEB) return { ok: false, mensaje: NO_SOPORTADO };
@@ -101,7 +125,7 @@ export async function notificarLocal({ title, body, data = {} }) {
     await crearCanalAndroid();
     await Notifications.scheduleNotificationAsync({
       content: { title, body, data },
-      trigger: null,
+      trigger: Platform.OS === 'android' ? { channelId: CANAL } : null,
     });
     return { ok: true, mensaje: 'Notificación local enviada' };
   } catch (e) {

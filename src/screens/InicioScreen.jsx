@@ -2,25 +2,41 @@
  * InicioScreen — Resumen del día para el administrador.
  *
  * Props:
- * - solicitudes: todas las solicitudes (viene del estado de App.js)
+ * - solicitudes: todas las solicitudes
  * - productos: todos los productos (para avisar los de stock bajo)
+ * - clientes: clientes con su deuda (para el total por cobrar)
  * - comprobantesPorAprobar: cantidad de comprobantes de pago que esperan revisión
  * - onVerComprobantes: abre la pestaña Clientes en el chip "Comprobantes"
+ * - mensaje / onCerrarMensaje: aviso de la última acción
+ * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  *
  * Muestra cuántas solicitudes están En preparación, Listas para retirar y
- * Entregadas hoy, los comprobantes por aprobar y la lista de productos por reponer.
+ * Entregadas hoy, los comprobantes por aprobar, cuánto vale el inventario, cuánto
+ * deben los clientes y la lista de productos por reponer.
  */
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
 import Encabezado from '../components/ui/Encabezado';
 import Etiqueta from '../components/ui/Etiqueta';
 import Tarjeta from '../components/ui/Tarjeta';
-import { COLORES, ESPACIO, LINEA, TIPO } from '../theme';
+import { CENTRADO, COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
+import { totalPorCobrar, valorInventario } from '../utils/productos';
 import { ESTADOS, esHoy } from '../utils/solicitudes';
 import { describirStock, esStockBajo } from '../utils/stock';
 
-export default function InicioScreen({ solicitudes, productos, comprobantesPorAprobar = 0, onVerComprobantes }) {
+export default function InicioScreen({
+  solicitudes,
+  productos,
+  clientes = [],
+  comprobantesPorAprobar = 0,
+  onVerComprobantes,
+  mensaje,
+  onCerrarMensaje,
+  refrescando = false,
+  onRefrescar,
+}) {
   // filter devuelve solo las solicitudes que cumplen la condición; length las cuenta
   const enPreparacion = solicitudes.filter((s) => s.estado === ESTADOS.EN_PREPARACION).length;
   const listas = solicitudes.filter((s) => s.estado === ESTADOS.LISTA).length;
@@ -42,7 +58,11 @@ export default function InicioScreen({ solicitudes, productos, comprobantesPorAp
   ];
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={onRefrescar} />}
+    >
+      <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
       <Encabezado titulo="Inicio" subtitulo="Resumen de la tienda" />
 
       <Tarjeta style={styles.resumen}>
@@ -74,6 +94,17 @@ export default function InicioScreen({ solicitudes, productos, comprobantesPorAp
         ) : null}
       </Tarjeta>
 
+      <Tarjeta style={styles.dinero}>
+        <View style={styles.filaDinero}>
+          <Text style={styles.nombreDinero}>Valor del inventario</Text>
+          <Text style={styles.valorDinero}>{formatearPrecio(valorInventario(productos))}</Text>
+        </View>
+        <View style={styles.filaDinero}>
+          <Text style={styles.nombreDinero}>Total por cobrar</Text>
+          <Text style={styles.valorDinero}>{formatearPrecio(totalPorCobrar(clientes))}</Text>
+        </View>
+      </Tarjeta>
+
       <View style={styles.tituloLista}>
         <Text style={styles.caption}>Stock bajo · {porReponer.length}</Text>
       </View>
@@ -101,6 +132,7 @@ export default function InicioScreen({ solicitudes, productos, comprobantesPorAp
 
 const styles = StyleSheet.create({
   container: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.xxl,
   },
@@ -116,16 +148,17 @@ const styles = StyleSheet.create({
   },
   contenidoDato: {
     flex: 1,
-    paddingHorizontal: ESPACIO.sm,
+    paddingHorizontal: ESPACIO.xs,
     gap: ESPACIO.xs,
   },
   separador: {
     width: LINEA,
     backgroundColor: COLORES.borde,
   },
+  // Sin mayúsculas: a 320 px "Entregadas" y "preparación" se cortaban a la mitad
   nombreDato: {
-    ...TIPO.caption,
-    fontSize: 10,
+    ...TIPO.detalle,
+    fontSize: 12,
   },
   valorDato: {
     ...TIPO.numeroGrande,
@@ -146,6 +179,23 @@ const styles = StyleSheet.create({
   nombreComprobantes: {
     ...TIPO.caption,
     flex: 1,
+  },
+  dinero: {
+    gap: ESPACIO.md,
+    marginBottom: ESPACIO.xl,
+  },
+  filaDinero: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    columnGap: ESPACIO.md,
+  },
+  nombreDinero: {
+    ...TIPO.cuerpo,
+  },
+  valorDinero: {
+    ...TIPO.precio,
   },
   tituloLista: {
     marginBottom: ESPACIO.md,

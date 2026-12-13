@@ -1,11 +1,11 @@
 /**
  * MenuInferior — Barra de navegación fija en la parte inferior.
  *
- * Es genérica: no sabe nada de roles. App.js decide qué opciones mostrar.
+ * Es genérica: no sabe nada de roles. Cada navegador decide qué opciones mostrar.
  *
  * Props:
  * - opciones: lista de { clave, texto, icono, contador? }
- *     · clave: valor que se guarda en pantallaActual
+ *     · clave: nombre de la pantalla que abre
  *     · texto: lo que ve el usuario
  *     · icono: nombre base de Ionicons (se usa "icono-outline" cuando no está activa)
  *     · contador: número en un globo sobre el icono (no se dibuja si es 0 o no existe)
@@ -15,13 +15,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import useMargenes from '../estado/useMargenes';
 import { COLORES, LINEA, MENU_MAXIMO_NORMAL, RADIO, TIPO } from '../theme';
 
 export default function MenuInferior({ opciones, actual, onCambiar }) {
-  // Con 6 pestañas (administrador) el texto y el icono se achican para que entren en ~360 dp
+  // Con más de 5 pestañas el texto y el icono se achican para que entren en ~360 dp
   const compacto = opciones.length > MENU_MAXIMO_NORMAL;
+  // Debajo de las pestañas: el alto de la barra de gestos o de los botones del sistema
+  const { abajo } = useMargenes();
   return (
-    <View style={styles.barraMenu} accessibilityRole="tablist">
+    <View style={[styles.barraMenu, { paddingBottom: abajo }]} accessibilityRole="tablist">
       {/* map recorre las opciones y crea un botón por cada una */}
       {opciones.map((opcion) => {
         const activo = actual === opcion.clave;
@@ -73,7 +76,6 @@ const styles = StyleSheet.create({
     borderTopColor: COLORES.borde,
     paddingHorizontal: 2,
     paddingTop: 10,
-    paddingBottom: 24, // Espacio para la barra de gestos del celular
   },
   opcion: {
     flex: 1, // Todas las opciones miden lo mismo

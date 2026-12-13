@@ -9,8 +9,10 @@ import { Accelerometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 
+import { leerUbicacion } from '../services/ubicacion';
 import { COLORES, ESPACIO, TIPO } from '../theme';
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import Tarjeta from './ui/Tarjeta';
 
 export default function LecturaSensores({ activo = true }) {
@@ -20,6 +22,7 @@ export default function LecturaSensores({ activo = true }) {
   const [leyendo, setLeyendo] = useState(false);
   const [iniciando, setIniciando] = useState(false);
   const [error, setError] = useState('');
+  const [bloqueado, setBloqueado] = useState(false); // Permiso negado para siempre
   const suscripcion = useRef(null);
   const vigente = useRef(activo);
 
@@ -39,23 +42,24 @@ export default function LecturaSensores({ activo = true }) {
 
   const obtenerUbicacion = async () => {
     setError('');
+    setBloqueado(false);
     setConsultandoUbicacion(true);
     try {
       const permiso = await Location.requestForegroundPermissionsAsync();
       if (!vigente.current) return;
       if (permiso.status !== 'granted') {
-        setError('Autoriza el acceso a tu ubicación para continuar');
+        const paraSiempre = permiso.canAskAgain === false;
+        setBloqueado(paraSiempre);
+        setError(
+          paraSiempre
+            ? 'El permiso de ubicación está bloqueado. Actívalo en los ajustes del celular'
+            : 'Autoriza el acceso a tu ubicación para continuar'
+        );
         return;
       }
-      const posicion = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const posicion = await leerUbicacion();
       if (!vigente.current) return;
-      setUbicacion({
-        latitud: posicion.coords.latitude,
-        longitud: posicion.coords.longitude,
-        precision: posicion.coords.accuracy,
-      });
+      setUbicacion(posicion);
     } catch (e) {
       console.log('Error al leer la ubicación:', e);
       setError(
@@ -76,6 +80,7 @@ export default function LecturaSensores({ activo = true }) {
       return;
     }
     setError('');
+    setBloqueado(false);
     setIniciando(true);
     try {
       if (Platform.OS === 'web') {
@@ -85,6 +90,7 @@ export default function LecturaSensores({ activo = true }) {
       const permiso = await Accelerometer.requestPermissionsAsync();
       if (!vigente.current) return;
       if (!permiso.granted) {
+        setBloqueado(permiso.canAskAgain === false);
         setError('Autoriza el acceso al movimiento del dispositivo');
         return;
       }
@@ -152,6 +158,7 @@ export default function LecturaSensores({ activo = true }) {
           {error}
         </Text>
       ) : null}
+      {error && bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
     </>
   );
 }
@@ -179,6 +186,10 @@ const styles = StyleSheet.create({
   error: {
     color: COLORES.peligro,
     fontSize: 14,
+    marginBottom: ESPACIO.lg,
+  },
+  ajustes: {
+    alignSelf: 'flex-start',
     marginBottom: ESPACIO.lg,
   },
 });

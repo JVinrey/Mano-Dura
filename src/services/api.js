@@ -10,11 +10,11 @@
  *   en un ErrorNegocio con un mensaje claro en español.
  * - Si el servidor responde 401 con una sesión abierta, avisa para cerrarla.
  *
- * La URL se puede cambiar con la variable EXPO_PUBLIC_API_URL (archivo .env).
+ * La URL se puede cambiar con la variable EXPO_PUBLIC_API_URL (archivo .env, ver .env.example).
  */
 import { ErrorNegocio } from './errores';
 
-const URL_POR_DEFECTO = 'https://mano-dura-api.onrender.com';
+const URL_POR_DEFECTO = 'https://mano-dura-api-laravel.onrender.com';
 // Sin barra final, para poder concatenar rutas que empiezan con "/"
 export const URL_SERVIDOR = (process.env.EXPO_PUBLIC_API_URL || URL_POR_DEFECTO).replace(/\/+$/, '');
 const PREFIJO = '/api/v1';
@@ -120,8 +120,10 @@ async function leerCuerpo(respuesta) {
  * - cuerpo: objeto que se envía como JSON
  * - formulario: FormData (subida de archivos; tiene prioridad sobre "cuerpo")
  * - autenticado: false para rutas públicas (login)
+ * - token: usa este token en lugar del de la sesión (revocar uno que quedó pendiente);
+ *   si el servidor lo rechaza (401), la sesión actual no se cierra
  */
-export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autenticado = true } = {}) {
+export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autenticado = true, token } = {}) {
   const encabezados = { Accept: 'application/json' };
   let body;
   if (formulario) {
@@ -130,7 +132,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
     encabezados['Content-Type'] = 'application/json';
     body = JSON.stringify(cuerpo);
   }
-  const tokenUsado = autenticado ? tokenActual : null;
+  const tokenUsado = autenticado ? token || tokenActual : null;
   if (tokenUsado) encabezados.Authorization = `Bearer ${tokenUsado}`;
 
   // AbortController permite cortar la petición si tarda demasiado
@@ -138,6 +140,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
   const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
 
   let respuesta;
+  let datos;
   try {
     respuesta = await fetch(`${URL_SERVIDOR}${PREFIJO}${ruta}`, {
       method: metodo,
@@ -145,8 +148,13 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
       body,
       signal: control.signal,
     });
+    datos = await leerCuerpo(respuesta); // dentro del tiempo máximo: el cuerpo también puede demorarse
   } catch (e) {
-    if (e?.name === 'AbortError') {
+    // Un error propio (por ejemplo, no se pudo leer la foto que se sube) no es falta de red
+    if (e instanceof ErrorNegocio) throw e;
+    // Se pregunta a la señal y no al error: en el celular el fetch de Expo rechaza con
+    // un error propio que no se llama AbortError
+    if (control.signal.aborted || e?.name === 'AbortError') {
       throw new ErrorNegocio('TIEMPO_AGOTADO', 'El servidor tardó demasiado en responder. Intenta de nuevo');
     }
     throw new ErrorNegocio('SIN_CONEXION', 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo');
@@ -154,15 +162,22 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
     clearTimeout(temporizador);
   }
 
-  const datos = await leerCuerpo(respuesta);
   if (!respuesta.ok) {
     // Token vencido o inválido: la sesión ya no sirve
     if (respuesta.status === 401 && tokenUsado) {
-      tokenActual = null;
-      if (alExpirarSesion) alExpirarSesion();
+      // Puede ser la respuesta tardía de una cuenta anterior: no cierra la sesión actual
+      if (tokenUsado === tokenActual) {
+        tokenActual = null;
+        if (alExpirarSesion) alExpirarSesion();
+      }
       throw new ErrorNegocio('SESION_EXPIRADA', 'Tu sesión expiró. Inicia sesión de nuevo');
     }
     throw errorDesdeRespuesta(respuesta.status, datos);
+  }
+  // Un "200" que no es JSON no viene de la tienda (por ejemplo, la página de
+  // acceso de un Wi-Fi público) o llegó cortado: no se puede dar por hecho nada
+  if (datos === null && respuesta.status !== 204) {
+    throw new ErrorNegocio('RESPUESTA_INVALIDA', 'No se entendió la respuesta del servidor. Revisa tu internet e intenta de nuevo');
   }
   return datos;
 }

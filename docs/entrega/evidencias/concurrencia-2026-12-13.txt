@@ -1,0 +1,16 @@
+Caso 1: la última unidad, 5 clientes
+  Petición 1: 201 reserva 11
+  Petición 2: 409 STOCK_INSUFICIENTE
+  Petición 3: 409 STOCK_INSUFICIENTE
+  Petición 4: 409 STOCK_INSUFICIENTE
+  Petición 5: 409 STOCK_INSUFICIENTE
+  Stock final: 0
+  CORRECTO
+Caso 2: la misma claveIdempotencia, 5 veces
+  Petición 1: 201 reserva 16
+  Petición 2: 200 reserva 16
+  Petición 3: 200 reserva 16
+  Petición 4: 200 reserva 16
+  Petición 5: 200 reserva 16
+  Stock final: 9
+  CORRECTO

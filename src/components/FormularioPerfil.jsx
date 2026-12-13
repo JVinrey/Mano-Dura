@@ -4,14 +4,16 @@
  * Nombre, correo, teléfono, dirección, cédula y una foto de la cámara o de
  * la galería. Los errores se muestran en el formulario (también en web).
  */
-import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
+import useFoto from '../estado/useFoto';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { guardarPerfil, obtenerPerfil } from '../services/baseDatos';
 import { ErrorNegocio } from '../services/errores';
 import { COLORES, ESPACIO, TIPO } from '../theme';
 import Boton from './ui/Boton';
+import BotonAjustes from './ui/BotonAjustes';
 import CampoTexto from './ui/CampoTexto';
 import Miniatura from './ui/Miniatura';
 import Tarjeta from './ui/Tarjeta';
@@ -24,12 +26,17 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
   const [telefono, setTelefono] = useState('');
   const [direccion, setDireccion] = useState('');
   const [cedula, setCedula] = useState('');
-  const [imagen, setImagen] = useState(null);
+  const { foto: imagen, error: errorFoto, fijar: setImagen, ...camara } = useFoto(null, `perfil:${usuarioId}`);
   const [errores, setErrores] = useState(SIN_ERRORES);
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  // Lo último leído o guardado: lo distinto a esto se perdería al salir
+  const [guardado, setGuardado] = useState(null);
+  const actual = { nombre, correo, telefono, direccion, cedula, imagen };
+  const base = guardado ?? { nombre: nombreSesion };
+  useCuidarCambios(() => !cargando && Object.keys(actual).some((campo) => (actual[campo] ?? '') !== (base[campo] ?? '')));
 
   useEffect(() => {
     let vigente = true;
@@ -42,6 +49,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
         setDireccion(perfil.direccion);
         setCedula(perfil.cedula);
         setImagen(perfil.imagen);
+        setGuardado(perfil);
       })
       .catch(() => {
         if (vigente) setError('No se pudo leer el perfil guardado');
@@ -52,7 +60,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
     return () => {
       vigente = false;
     };
-  }, [usuarioId]);
+  }, [usuarioId, setImagen]);
 
   const cambiar = (campo, setter) => (valor) => {
     setter(valor);
@@ -60,38 +68,17 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
     setExito('');
   };
 
-  const elegirImagen = async (origen) => {
+  const tomarFoto = () => {
     setError('');
-    if (origen === 'camara' && Platform.OS === 'web') {
-      setError('La cámara no está disponible en el navegador. Elige una imagen de tu equipo.');
-      return;
-    }
-    try {
-      const permiso =
-        origen === 'camara'
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permiso.granted) {
-        setError(origen === 'camara' ? 'Debes permitir el acceso a la cámara' : 'Debes permitir el acceso a la galería');
-        return;
-      }
-      const resultado =
-        origen === 'camara'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5 })
-          : await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ['images'],
-              allowsEditing: true,
-              aspect: [1, 1],
-              quality: 0.5,
-            });
-      if (!resultado.canceled && resultado.assets?.length) {
-        setImagen(resultado.assets[0].uri);
-        setExito('');
-      }
-    } catch (e) {
-      console.log('Error al elegir la imagen del perfil:', e);
-      setError(origen === 'camara' ? 'No se pudo tomar la foto' : 'No se pudo seleccionar la imagen');
-    }
+    setExito('');
+    if (Platform.OS === 'web') setError('La cámara no está disponible en el navegador. Elige una imagen de tu equipo.');
+    else camara.tomar();
+  };
+
+  const elegirFoto = () => {
+    setError('');
+    setExito('');
+    camara.elegir();
   };
 
   const validar = () => {
@@ -122,6 +109,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
         cedula,
         imagen,
       });
+      setGuardado(actual);
       setExito('Perfil guardado en este dispositivo');
     } catch (e) {
       setError(e instanceof ErrorNegocio ? e.message : 'No se pudo guardar el perfil');
@@ -142,9 +130,9 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
       <View style={styles.foto}>
         <Miniatura imagen={imagen} nombre={nombre || 'Perfil'} tamano={88} />
         <View style={styles.botonesFoto}>
-          <Boton texto="Tomar foto" variante="secundario" compacto onPress={() => elegirImagen('camara')} />
-          <Boton texto="Galería" variante="secundario" compacto onPress={() => elegirImagen('galeria')} />
-          {imagen ? <Boton texto="Quitar" variante="fantasma" compacto onPress={() => setImagen(null)} /> : null}
+          <Boton texto="Tomar foto" variante="secundario" compacto onPress={tomarFoto} />
+          <Boton texto="Galería" variante="secundario" compacto onPress={elegirFoto} />
+          {imagen ? <Boton texto="Quitar" variante="fantasma" compacto onPress={camara.quitar} /> : null}
         </View>
       </View>
 
@@ -168,9 +156,15 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
       <CampoTexto etiqueta="Dirección" value={direccion} onChangeText={cambiar('direccion', setDireccion)} />
       <CampoTexto etiqueta="Cédula" value={cedula} onChangeText={cambiar('cedula', setCedula)} keyboardType="number-pad" />
 
-      {error ? (
+      {error || errorFoto ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
-          {error}
+          {error || errorFoto}
+        </Text>
+      ) : null}
+      {!error && errorFoto && camara.bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
+      {camara.aviso && !exito ? (
+        <Text style={styles.exito} accessibilityLiveRegion="polite">
+          {camara.aviso}
         </Text>
       ) : null}
       {exito ? (
@@ -207,6 +201,10 @@ const styles = StyleSheet.create({
   error: {
     color: COLORES.peligro,
     fontSize: 14,
+    marginBottom: ESPACIO.md,
+  },
+  ajustes: {
+    alignSelf: 'flex-start',
     marginBottom: ESPACIO.md,
   },
   exito: {

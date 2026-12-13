@@ -7,17 +7,19 @@
  *
  * Flujo: 1) crear canal y pedir permiso  2) obtener token  3) probar avisos.
  */
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Boton from '../components/ui/Boton';
+import BotonAjustes from '../components/ui/BotonAjustes';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import Tarjeta from '../components/ui/Tarjeta';
-import { ES_WEB, notificarLocal, ocultarToken, registrarParaPush } from '../services/notificaciones';
-import { COLORES, ESPACIO, TIPO } from '../theme';
+import { ES_WEB, avisosPermitidos, notificarLocal, ocultarToken, registrarParaPush } from '../services/notificaciones';
+import { CENTRADO, COLORES, ESPACIO, TIPO } from '../theme';
 
 // Texto y color de la etiqueta según el estado del registro
 const ESTADOS = {
@@ -26,12 +28,19 @@ const ESTADOS = {
   error: { texto: 'Error', tono: 'peligro' },
 };
 
-// onTokenObtenido: App.js registra el token en el servidor para recibir sus avisos
-export default function NotificacionesPush({ onTokenObtenido }) {
+// app.config.js anota si este build se compiló con google-services.json (Firebase)
+const SIN_FIREBASE = Constants.expoConfig?.extra?.pushConfigurado === false;
+
+const SIN_PEDIR = 'Todavía no se permitieron los avisos';
+
+// onTokenObtenido: NavegadorAdmin registra el token en el servidor para recibir sus avisos
+// tokenInicial: el que la app ya registró al entrar (se muestra sin pedirlo otra vez)
+export default function NotificacionesPush({ tokenInicial = '', onTokenObtenido }) {
   const [estado, setEstado] = useState('pendiente'); // 'pendiente' | 'ok' | 'error'
-  const [mensaje, setMensaje] = useState('Todavía no se pidieron permisos');
+  const [mensaje, setMensaje] = useState(SIN_PEDIR);
   const [cargando, setCargando] = useState(false);
-  const [token, setToken] = useState('');
+  const [bloqueado, setBloqueado] = useState(false); // Permiso negado para siempre
+  const [token, setToken] = useState(tokenInicial || '');
   const [tokenVisible, setTokenVisible] = useState(false); // Por defecto se muestra oculto
   const [ultimoAviso, setUltimoAviso] = useState(null); // Última notificación recibida
   const [ultimoToque, setUltimoToque] = useState(null); // Datos de la última notificación tocada
@@ -61,12 +70,26 @@ export default function NotificacionesPush({ onTokenObtenido }) {
     };
   }, []);
 
+  // Al entrar a la cuenta la app ya pidió el permiso: se muestra lo que se respondió
+  useEffect(() => {
+    let vigente = true;
+    avisosPermitidos().then((permitidos) => {
+      if (!vigente || !permitidos) return;
+      setEstado((previo) => (previo === 'pendiente' ? 'ok' : previo));
+      setMensaje((previo) => (previo === SIN_PEDIR ? 'Los avisos están permitidos en este celular' : previo));
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
   const registrar = async () => {
     setCargando(true);
     const resultado = await registrarParaPush();
     setCargando(false);
     setEstado(resultado.ok ? 'ok' : 'error');
     setMensaje(resultado.mensaje);
+    setBloqueado(Boolean(resultado.bloqueado));
     if (resultado.token) {
       setToken(resultado.token);
       onTokenObtenido?.(resultado.token);
@@ -101,6 +124,15 @@ export default function NotificacionesPush({ onTokenObtenido }) {
     <ScrollView contentContainerStyle={styles.container}>
       <Encabezado titulo="Avisos" subtitulo="Notificaciones locales y push" />
 
+      {SIN_FIREBASE ? (
+        <Tarjeta plana style={styles.tarjeta}>
+          <Text style={[styles.mensaje, styles.error]} accessibilityLiveRegion="polite">
+            Esta versión de la app se compiló sin Firebase: los avisos push del servidor no van a llegar. Las
+            notificaciones locales sí funcionan.
+          </Text>
+        </Tarjeta>
+      ) : null}
+
       {/* ---------- Estado del registro ---------- */}
       <Tarjeta style={styles.tarjeta}>
         <View style={styles.fila}>
@@ -113,6 +145,7 @@ export default function NotificacionesPush({ onTokenObtenido }) {
         >
           {mensaje}
         </Text>
+        {bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
         <Boton
           texto={token ? 'Volver a obtener token' : 'Solicitar permisos y obtener token'}
           onPress={registrar}
@@ -189,12 +222,13 @@ export default function NotificacionesPush({ onTokenObtenido }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: ESPACIO.xl, paddingTop: ESPACIO.xxl },
+  container: { ...CENTRADO, padding: ESPACIO.xl, paddingTop: ESPACIO.xxl },
   tarjeta: { padding: ESPACIO.xl },
   fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ESPACIO.sm },
   caption: { ...TIPO.caption },
   mensaje: { ...TIPO.cuerpo, marginTop: ESPACIO.md, marginBottom: ESPACIO.lg },
   error: { color: COLORES.peligro },
+  ajustes: { alignSelf: 'flex-start', marginBottom: ESPACIO.md },
   detalle: { ...TIPO.detalle, fontSize: 14, marginTop: ESPACIO.xs },
   separado: { marginBottom: ESPACIO.lg },
   bloqueToken: { marginTop: ESPACIO.md, marginBottom: ESPACIO.sm, padding: ESPACIO.md },

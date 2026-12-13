@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mano Poderosa — Informe del proyecto final</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<!--
+  Plantilla del informe. No escribir aquí cifras ni datos del equipo: van en ../datos.json.
+  {{clave}} inserta un valor; {{lista:…}}, {{tabla:…}}, {{svg:…}} e {{indice…}} los arma
+  scripts/generar-informe.py. Cada <figure> con <figcaption> recibe su número solo.
+-->
+
+<!-- ======================= PORTADA ======================= -->
+<div class="portada">
+  <div class="institucion">
+    <div class="u">{{curso.universidad}}</div>
+    <div class="f">{{curso.facultad}}</div>
+    <div class="c">Carrera de {{curso.carrera}}</div>
+  </div>
+  <div class="centro">
+    <img class="icono" src="../tienda/icono-512.png" alt="Ícono de la aplicación">
+    <div class="tipo">Informe del proyecto final</div>
+    <h1>Mano Poderosa</h1>
+    <div class="lema">Aplicación móvil híbrida para una tienda de barrio</div>
+  </div>
+  <table class="ficha">
+    <tr><th>Asignatura</th><td>{{curso.asignatura}}</td></tr>
+    <tr><th>Integrantes</th><td><ul>{{lista:equipo.integrantes}}</ul></td></tr>
+    <tr><th>Grupo</th><td>{{equipo.grupo}}</td></tr>
+    <tr><th>Nivel y paralelo</th><td>{{curso.nivel}} "{{curso.paralelo}}"</td></tr>
+    <tr><th>Docente</th><td>{{curso.docente}}</td></tr>
+    <tr><th>Fecha</th><td>{{curso.fecha}}</td></tr>
+  </table>
+</div>
+
+<!-- ======================= ÍNDICES ======================= -->
+<div class="indices">
+  <h2 id="indice">Índice</h2>
+  <ul class="toc">{{indice}}</ul>
+  <h2 id="indice-figuras">Índice de figuras</h2>
+  <ul class="toc">{{indice-figuras}}</ul>
+</div>
+
+<!-- ======================= 1 ======================= -->
+<section>
+<h2 id="s1"><span class="num">1.</span>Identificación del proyecto</h2>
+<table class="datos">
+  <tr><th style="width:32%">Aplicación</th><td>Mano Poderosa, versión {{versiones.app}} (paquete Android <code>{{versiones.paquete}}</code>)</td></tr>
+  <tr><th>Integrantes</th><td>{{derivados.integrantes}}</td></tr>
+  <tr><th>Grupo</th><td>{{equipo.grupo}}</td></tr>
+  <tr><th>Nivel y paralelo</th><td>{{curso.nivel}} "{{curso.paralelo}}", carrera de {{curso.carrera}}</td></tr>
+  <tr><th>Fecha</th><td>{{curso.fecha}}</td></tr>
+  <tr><th>Repositorio de la app</th><td>{{enlaces.repoApp}}</td></tr>
+  <tr><th>Repositorio del backend</th><td>{{enlaces.repoBackend}}</td></tr>
+</table>
+<div class="recuadro aviso">
+  <p><strong>Estado al cerrar este informe.</strong> Backend publicado: {{estado.backendPublicado}} APK: {{estado.apk}} Pruebas en Android: {{estado.pruebaCelular}} Push: {{estado.push}}</p>
+  <p>Todas las correcciones de la revisión final están {{estado.correcciones}}. A lo largo del informe se distingue siempre dónde se comprobó cada cosa: <strong>Jest</strong> (pruebas automáticas de la app), <strong>navegador</strong> (versión web), <strong>emulador</strong> (APK en Android 16) o <strong>celular</strong> (pendiente).</p>
+</div>
+</section>
+
+<!-- ======================= 2 ======================= -->
+<section>
+<h2 id="s2"><span class="num">2.</span>Problema, objetivo, usuarios y alcance</h2>
+<h3>Problema</h3>
+<p>En una tienda de barrio los pedidos llegan por llamada o mensaje, el stock se cuenta a ojo y el "fiado" se anota en un cuaderno. El cliente no sabe cuánto debe ni si su pedido está listo, y la tienda no tiene historial confiable: un error de anotación no deja rastro.</p>
+<h3>Objetivo general</h3>
+<p>Desarrollar una aplicación móvil híbrida, conectada a un backend propio en Laravel con PostgreSQL, que permita a los clientes pedir productos para retirar en el local y a la tienda gestionar pedidos, inventario y crédito con un historial verificable, incluso con conexión inestable.</p>
+<h3>Objetivos específicos</h3>
+<ul>
+  <li>Registrar pedidos con stock apartado y un código de retiro, sin duplicados aunque falle la red.</li>
+  <li>Llevar el inventario con foto, código de barras y ubicación, apoyado en la cámara, el GPS y Open Food Facts.</li>
+  <li>Calcular la deuda de cada cliente desde un libro de movimientos que no se puede alterar.</li>
+  <li>Permitir consultar y pedir sin conexión, y sincronizar al volver la red.</li>
+</ul>
+<h3>Usuarios</h3>
+<table class="datos">
+  <thead><tr><th style="width:22%">Rol</th><th>Quién es</th><th>Qué hace en la app</th></tr></thead>
+  <tr><td><strong>Cliente</strong></td><td>Vecino que compra en la tienda</td><td>Ve el catálogo, pide, edita o cancela, ve su código de retiro, su deuda y sube comprobantes de pago.</td></tr>
+  <tr><td><strong>Administrador</strong></td><td>Dueño o empleado de la tienda</td><td>Prepara y entrega pedidos, administra productos y stock, registra clientes de mostrador, cargos y ajustes, y revisa comprobantes.</td></tr>
+</table>
+<h3>Alcance</h3>
+<p><strong>Incluye:</strong> registro e inicio de sesión con roles; pedidos con ciclo de vida completo (Pendiente, En preparación, Lista para retirar, Entregada, Cancelada y Vencida); entrega con código y cuatro formas de pago; CRUD de productos; crédito con límite por cliente; comprobantes; avisos push; funcionamiento sin conexión.</p>
+<p><strong>No incluye:</strong> delivery, pagos en línea, varias tiendas, recuperación de clave ni borrado de la cuenta desde la app.</p>
+</section>
+
+<!-- ======================= 3 ======================= -->
+<section>
+<h2 id="s3"><span class="num">3.</span>Tecnologías y librerías principales</h2>
+<table class="datos">
+  <thead><tr><th style="width:26%">Capa</th><th style="width:30%">Tecnología</th><th>Uso</th></tr></thead>
+  <tr><td>App</td><td>React Native {{versiones.reactNative}}, React {{versiones.react}}, Expo SDK {{versiones.expo}}</td><td>Una base de código para Android, iOS y web; JavaScript sin TypeScript</td></tr>
+  <tr><td>Módulos nativos</td><td><code>expo-camera</code>, <code>expo-image-picker</code>, <code>expo-location</code>, <code>expo-sensors</code></td><td>Escáner y fotos, GPS del depósito, acelerómetro</td></tr>
+  <tr><td>Datos en el celular</td><td><code>expo-sqlite</code>, <code>expo-secure-store</code>, <code>expo-file-system</code></td><td>Copia local, cola y carrito; token cifrado; lectura de fotos para subirlas</td></tr>
+  <tr><td>Red y avisos</td><td><code>expo-network</code>, <code>expo-crypto</code>, <code>expo-notifications</code></td><td>Saber cuándo vuelve la red, UUID de cada pedido, notificaciones locales y push</td></tr>
+  <tr><td>Backend</td><td>PHP {{versiones.php}}, Laravel {{versiones.laravel}}, Laravel Sanctum {{versiones.sanctum}}</td><td>API REST, validación, tokens de acceso</td></tr>
+  <tr><td>Base de datos</td><td>PostgreSQL {{versiones.postgresql}}</td><td>Datos, restricciones, índices parciales, disparador del libro de movimientos; también guarda fotos y comprobantes</td></tr>
+  <tr><td>Servicios externos</td><td>Open Food Facts (API v3), Expo Push con Firebase Cloud Messaging</td><td>Sugerir nombre y foto por código de barras; entregar avisos</td></tr>
+  <tr><td>Publicación (prevista)</td><td>Docker en Render, PostgreSQL en Neon, EAS Build</td><td>Servidor, base y compilación del APK</td></tr>
+  <tr><td>Pruebas</td><td>Jest, React Native Testing Library, PHPUnit {{versiones.phpunit}}, Postman con Newman, emulador Android 16</td><td>Pruebas unitarias, de interfaz, de integración, de la API y del APK en Android</td></tr>
+</table>
+</section>
+
+<!-- ======================= 4 ======================= -->
+<section>
+<h2 id="s4"><span class="num">4.</span>Diagrama de arquitectura</h2>
+<p>La app sigue el camino que pide la guía: React Native con Expo, API REST, Laravel y PostgreSQL. Cada capa tiene una responsabilidad:</p>
+<figure>
+  {{svg:arquitectura}}
+  <figcaption>Arquitectura de Mano Poderosa: de la pantalla a PostgreSQL</figcaption>
+</figure>
+<ul>
+  <li><strong>App.</strong> Las pantallas solo muestran y avisan. Los hooks de <code>src/estado</code> guardan el estado y las acciones de cada tema; los servicios de <code>src/services</code> son los únicos que hablan con el servidor, la base local y los servicios externos.</li>
+  <li><strong>API.</strong> Cada petición pasa por la ruta, el middleware de autenticación y de rol, la validación (Form Request), el controlador y un servicio, que aplica las reglas dentro de una transacción. La respuesta tiene siempre la misma forma; los errores también: <code>{ error: { codigo, mensaje, detalles } }</code>.</li>
+  <li><strong>Base.</strong> PostgreSQL aplica las reglas que no deben depender del código: stock no negativo, precios positivos, códigos únicos y un libro de movimientos que no se puede modificar.</li>
+</ul>
+</section>
+
+<!-- ======================= 5 ======================= -->
+<section class="nueva">
+<h2 id="s5"><span class="num">5.</span>Modelo de datos, tablas, relaciones y migraciones</h2>
+<figure>
+  {{svg:er}}
+  <figcaption>Modelo entidad-relación, a partir de las migraciones de Laravel</figcaption>
+</figure>
+<table class="datos">
+  <thead><tr><th style="width:44%">Migración (<code>database/migrations</code>)</th><th>Qué crea</th></tr></thead>
+  <tr><td class="cod">…100001_create_usuarios_table</td><td>Cuentas con rol <code>admin</code> o <code>cliente</code> (CHECK) y clave en bcrypt</td></tr>
+  <tr><td class="cod">…100002_create_clientes_table</td><td>Clientes con o sin cuenta (mostrador), teléfono único y límite de crédito</td></tr>
+  <tr><td class="cod">…100003_create_archivos_table</td><td>Fotos y comprobantes en la base (<code>bytea</code>), hasta 5 MB, públicos o privados</td></tr>
+  <tr><td class="cod">…100004_create_productos_table</td><td>Productos con precio &gt; 0, stock ≥ 0, ubicación y baja lógica</td></tr>
+  <tr><td class="cod">…100005_create_movimientos_stock_table</td><td>Historial de cada cambio de stock con su motivo</td></tr>
+  <tr><td class="cod">…100006_create_reservas_table</td><td>Solicitudes: estado, código de 4 dígitos único entre activas, vencimiento y pago</td></tr>
+  <tr><td class="cod">…100007_create_reserva_items_table</td><td>Productos de cada solicitud, con nombre y precio copiados</td></tr>
+  <tr><td class="cod">…100008_create_pagos_table</td><td>Comprobantes por aprobar, aprobados o rechazados</td></tr>
+  <tr><td class="cod">…100009_create_movimientos_table</td><td>Libro de la deuda (cargo, pago, ajuste); un disparador impide modificarlo o borrarlo</td></tr>
+  <tr><td class="cod">…100010_create_push_tokens_table</td><td>Celulares registrados para recibir avisos</td></tr>
+  <tr><td class="cod">…200001_add_codigo_barras_to_productos</td><td>Código de barras de 8 a 14 dígitos, único entre productos activos (índice parcial)</td></tr>
+  <tr><td class="cod">…200002_add_clave_idempotencia_to_reservas</td><td>Clave UUID única por cliente, para no duplicar pedidos</td></tr>
+</table>
+<p class="nota">Además: <code>personal_access_tokens</code> (tokens de Sanctum, guardados como hash SHA-256) y <code>cache</code> (límite de intentos y bloqueo de tareas programadas).</p>
+</section>
+
+<!-- ======================= 6 ======================= -->
+<section>
+<h2 id="s6"><span class="num">6.</span>Pantallas y flujo de navegación</h2>
+<p>La navegación es propia, por rol: cada rol tiene un menú inferior y un historial que usa el botón Atrás de Android. Las capturas son del <strong>APK en un emulador Android 16</strong> (1080 × 2400), contra el backend Laravel y PostgreSQL locales con datos ficticios de demostración. Donde no hay equivalente en Android se usa la versión web y se indica "(navegador)". Las capturas en un celular físico están pendientes: {{evidencias.capturasCelular}}.</p>
+<figure>
+  {{svg:navegacion}}
+  <figcaption>Flujo de navegación por rol</figcaption>
+</figure>
+<table class="datos">
+  <thead><tr><th style="width:20%">Pantalla</th><th style="width:12%">Rol</th><th>Qué hace</th></tr></thead>
+  <tr><td>Login y registro</td><td>Ambos</td><td>Ingresar o crear una cuenta de cliente; valida cada campo y muestra el error del servidor.</td></tr>
+  <tr><td>Inicio (dashboard)</td><td>Admin</td><td>Pedidos en preparación y listos, entregados hoy, comprobantes por aprobar, valor del inventario, total por cobrar y stock bajo.</td></tr>
+  <tr><td>Solicitudes</td><td>Admin</td><td>Filtrar por estado, avanzar, entregar con código y forma de pago, cancelar.</td></tr>
+  <tr><td>Inventario</td><td>Admin</td><td>CRUD de productos con foto, código de barras, escáner y ubicación; stock con − y +; contar sacudiendo; sensores.</td></tr>
+  <tr><td>Clientes</td><td>Admin</td><td>Clientes con su deuda; registrar de mostrador; detalle con límite, cargos y ajustes; aprobar o rechazar comprobantes.</td></tr>
+  <tr><td>Avisos</td><td>Admin</td><td>Permiso y token de notificaciones, prueba local, último aviso recibido.</td></tr>
+  <tr><td>Catálogo</td><td>Cliente</td><td>Buscar, filtrar por disponibilidad y agregar al pedido.</td></tr>
+  <tr><td>Solicitud</td><td>Cliente</td><td>Carrito con cantidades y nota; enviar o guardar la edición.</td></tr>
+  <tr><td>Mis solicitudes</td><td>Cliente</td><td>Estado y código de retiro; editar o cancelar; pedidos por enviar.</td></tr>
+  <tr><td>Mi cuenta</td><td>Cliente</td><td>Deuda, límite, comprobantes y movimientos; subir un comprobante.</td></tr>
+  <tr><td>Cuenta</td><td>Ambos</td><td>Perfil guardado solo en el celular.</td></tr>
+</table>
+
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/01-login.png" alt=""><div class="pie">a) Inicio de sesión</div></figure>
+  <figure><img src="../capturas/android/02-registro-error-clave.png" alt=""><div class="pie">b) Registro: las claves no coinciden</div></figure>
+  <figure><img src="../capturas/android/03-registro-teclado.png" alt=""><div class="pie">c) Registro con el teclado abierto: el botón sigue al alcance</div></figure>
+</div><figcaption>Acceso en Android: inicio de sesión y registro</figcaption></figure>
+
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/04-catalogo.png" alt=""><div class="pie">a) Catálogo</div></figure>
+  <figure><img src="../capturas/android/05-carrito-nota-teclado.png" alt=""><div class="pie">b) Solicitud: nota con el teclado abierto</div></figure>
+  <figure><img src="../capturas/android/06-mis-solicitudes.png" alt=""><div class="pie">c) Mis solicitudes, con el código de retiro</div></figure>
+</div><figcaption>Cliente en Android: catálogo, pedido y seguimiento</figcaption></figure>
+
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/08-mi-cuenta.png" alt=""><div class="pie">a) Mi cuenta: deuda y límite</div></figure>
+  <figure><img src="../capturas/android/07-aviso-local.png" alt=""><div class="pie">b) Aviso local al registrar la solicitud</div></figure>
+  <figure><img src="../capturas/16-estado-vacio.png" alt=""><div class="pie">c) Estado vacío de una cuenta nueva (navegador)</div></figure>
+</div><figcaption>Cliente: cuenta de crédito, aviso local y estado vacío</figcaption></figure>
+
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/12-admin-inicio.png" alt=""><div class="pie">a) Inicio (dashboard)</div></figure>
+  <figure><img src="../capturas/android/13-admin-solicitudes.png" alt=""><div class="pie">b) Solicitudes de todos los clientes</div></figure>
+  <figure><img src="../capturas/android/14-entrega-pago-parcial.png" alt=""><div class="pie">c) Entrega con código y pago parcial</div></figure>
+</div><figcaption>Administrador en Android: resumen del día y pedidos</figcaption></figure>
+
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/15-inventario.png" alt=""><div class="pie">a) Inventario</div></figure>
+  <figure><img src="../capturas/android/16-producto-teclado.png" alt=""><div class="pie">b) Alta de producto con el teclado abierto</div></figure>
+  <figure><img src="../capturas/android/17-eliminar-confirmacion.png" alt=""><div class="pie">c) Confirmación antes de eliminar</div></figure>
+</div><figcaption>Administrador en Android: CRUD de productos</figcaption></figure>
+
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/27-clientes.png" alt=""><div class="pie">a) Clientes con su deuda</div></figure>
+  <figure><img src="../capturas/android/28-detalle-cliente.png" alt=""><div class="pie">b) Detalle: límite, cargo y ajuste</div></figure>
+  <figure><img src="../capturas/android/23-admin-ve-comprobante.png" alt=""><div class="pie">c) Comprobante ficticio visto por el administrador</div></figure>
+</div><figcaption>Administrador en Android: clientes, crédito y comprobantes</figcaption></figure>
+
+<figure class="grupo"><div class="capturas dos">
+  <figure><img src="../capturas/36-tableta-catalogo.png" alt=""><div class="pie">a) Catálogo del cliente</div></figure>
+  <figure><img src="../capturas/37-tableta-solicitudes.png" alt=""><div class="pie">b) Solicitudes del administrador</div></figure>
+</div><figcaption>Ancho de tableta (820 px, navegador): contenido en una columna centrada de 680 px</figcaption></figure>
+</section>
+
+<!-- ======================= 7 ======================= -->
+<section>
+<h2 id="s7"><span class="num">7.</span>Gestión de estado, validaciones y manejo de sesión</h2>
+<h3>Gestión de estado</h3>
+<p>El estado vive en hooks propios, uno por tema, en <code>src/estado</code>. Los navegadores de cada rol los unen con las pantallas, que reciben datos y funciones por props. No se usa Redux ni Context: entre el navegador y la pantalla hay un solo nivel.</p>
+<table class="datos">
+  <thead><tr><th style="width:28%">Hook</th><th>Responsabilidad</th></tr></thead>
+  <tr><td><code>useSesion</code></td><td>Quién está adentro: restaurar, entrar, salir y sesión vencida. Cada entrada tiene un número que se usa como <code>key</code>: al cambiar de cuenta React descarta todo el estado anterior.</td></tr>
+  <tr><td><code>useDatosTienda</code></td><td>Datos del servidor con respaldo local. Muestra la copia guardada en el acto y pide la nueva a la vez. Las recargas se numeran: una respuesta vieja no pisa a una nueva.</td></tr>
+  <tr><td><code>useEscritura</code></td><td>Camino de toda escritura: bloquear, guardar, avisar y recargar. Distingue "no se guardó" de "se guardó, pero no se pudo actualizar la lista".</td></tr>
+  <tr><td><code>useCola</code>, <code>useCarrito</code></td><td>Pedidos por enviar y pedido en armado, guardados en SQLite por cuenta.</td></tr>
+  <tr><td><code>useInventario</code>, <code>useSolicitudesAdmin</code>, <code>useCuentaClientes</code></td><td>Acciones del administrador. Los cambios de stock van en fila para no perder toques rápidos.</td></tr>
+</table>
+<h3>Validaciones</h3>
+<p>En dos niveles. La app valida antes de enviar, para responder rápido y en el lugar del error: correo, teléfono de 7 a 15 dígitos, clave de 6 o más caracteres y su confirmación, precio mayor que 0, stock entero, dígito verificador del código de barras, monto parcial menor que el total. La API vuelve a validar todo con Form Requests y responde 400 <code>VALIDACION</code> con el detalle por campo; las reglas de negocio responden 409 con su código (<code>STOCK_INSUFICIENTE</code>, <code>LIMITE_CREDITO_SUPERADO</code>, <code>CODIGO_INCORRECTO</code>, <code>CODIGO_BARRAS_EN_USO</code>…). La app traduce cada código a un mensaje en español.</p>
+<h3>Manejo de sesión</h3>
+<ul>
+  <li><code>POST /auth/login</code> devuelve un token personal de Laravel Sanctum: un texto opaco cuyo hash SHA-256 se guarda en el servidor. Vence a los 7 días y una tarea diaria borra los vencidos.</li>
+  <li>La app guarda el token cifrado con SecureStore y lo envía como <code>Authorization: Bearer</code>. Al abrir, entra con la sesión guardada y la confirma con <code>GET /auth/yo</code> cuando hay red.</li>
+  <li>Un 401 cierra la sesión y vuelve al login con "Tu sesión expiró"; si el 401 es la respuesta tardía de una cuenta anterior, se ignora.</li>
+  <li>Salir llama a <code>POST /auth/logout</code>, que borra el token en el servidor y da de baja el celular para los avisos; después la app borra el token, la copia local y el perfil de esa cuenta. Comprobado en PostgreSQL desde el emulador.</li>
+  <li>Si se sale sin red, la revocación queda pendiente y la app la reenvía con ese token al volver la red, al abrirse o al entrar otra vez, hasta que el servidor responda 204 o 401 (como mucho 7 días, cuando el token vence). Estado: {{estado.cierrePendiente}}.</li>
+</ul>
+</section>
+
+<!-- ======================= 8 ======================= -->
+<section>
+<h2 id="s8"><span class="num">8.</span>Persistencia local y estrategia offline-first</h2>
+<p>El servidor es la fuente de verdad, pero la app no depende de él en cada momento. SQLite guarda, separado por cuenta:</p>
+<table class="datos">
+  <thead><tr><th style="width:18%">Tabla local</th><th>Qué guarda y cuándo se borra</th></tr></thead>
+  <tr><td><code>cache</code></td><td>Última respuesta correcta del servidor, con su fecha. Se borra al cerrar sesión.</td></tr>
+  <tr><td><code>cola</code></td><td>Pedidos por enviar, con su clave de idempotencia y su estado (pendiente, incierto o rechazado). Se conserva al salir, para enviarse cuando esa cuenta vuelva.</td></tr>
+  <tr><td><code>borradores</code></td><td>El carrito en armado.</td></tr>
+  <tr><td><code>perfiles</code></td><td>El perfil de la pantalla Cuenta, que nunca se envía al servidor.</td></tr>
+</table>
+<p>En la versión web la misma interfaz se implementa sobre <code>localStorage</code> (<code>baseDatos.web.js</code>); una misma batería de pruebas comprueba las dos.</p>
+<h3>Estrategia</h3>
+<ol>
+  <li><strong>Leer:</strong> se muestra la copia local y se pide la versión nueva a la vez. Si falla, una banda dice "Sin conexión · datos del …".</li>
+  <li><strong>Pedir:</strong> todo pedido, también con conexión, se guarda primero en la cola con un UUID y después se envía. Si el envío falla por red o el servidor tarda, queda "Por enviar".</li>
+  <li><strong>Sincronizar:</strong> al volver la red, al volver a la app, al deslizar o con "Sincronizar ahora", y solo, con espera creciente (5 s, 10 s, 20 s… hasta 5 min). Se envía de a uno; repetir con la misma clave nunca crea otro pedido.</li>
+  <li><strong>Rechazos:</strong> si al llegar ya no hay stock o se superó el límite, el pedido queda "No aceptada" con el motivo y se puede pasar al carrito o descartar.</li>
+  <li><strong>Lo demás exige conexión</strong> (editar, cancelar, comprobantes, administración) y la app lo dice antes, sin perder lo escrito.</li>
+</ol>
+<p >En el emulador la red se cortó apagando Wi-Fi y datos; la app se cerró a la fuerza y se reabrió sin red, y conservó la sesión y la cola. Al volver la red el pedido se envió solo en unos 2 s y PostgreSQL pasó de 16 a 17 reservas: una sola. El rechazo al sincronizar y el servidor caído se probaron en el navegador. Falta el modo avión en un celular físico.</p>
+<figure class="grupo"><div class="capturas chica">
+  <figure><img src="../capturas/android/09-sin-conexion-carrito.png" alt=""><div class="pie">a) Sin red: banda con la fecha y pedido armado</div></figure>
+  <figure><img src="../capturas/android/10-por-enviar.png" alt=""><div class="pie">b) Pedido "Por enviar"</div></figure>
+  <figure><img src="../capturas/android/11-sincronizada.png" alt=""><div class="pie">c) Vuelve la red: se envió solo, una vez</div></figure>
+</div><figcaption>Pedido sin conexión y sincronización en Android</figcaption></figure>
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/15-no-aceptada.png" alt=""><div class="pie">a) Rechazado al sincronizar, con su motivo (navegador)</div></figure>
+  <figure><img src="../capturas/17-estado-error.png" alt=""><div class="pie">b) Servidor caído al entrar (navegador)</div></figure>
+  <figure><img src="../capturas/android/26-admin-sin-conexion.png" alt=""><div class="pie">c) Administrador sin red: no guarda y lo dice</div></figure>
+</div><figcaption>Rechazos y errores de conexión</figcaption></figure>
+
+</section>
+
+<!-- ======================= 9 ======================= -->
+<section>
+<h2 id="s9"><span class="num">9.</span>Endpoints propios y pruebas en Postman</h2>
+<p>Base: <code>https://&lt;servidor&gt;/api/v1</code>, salvo <code>/salud</code>. Total: {{derivados.endpointsTotal}} endpoints, todos integrados en la rama <code>feat/entrega-final</code>. Contrato completo con ejemplos: <code>docs/API.md</code> del backend.</p>
+<table class="datos">
+  <thead><tr><th class="num">N.º</th><th>Método</th><th>Ruta</th><th>Rol</th><th>Propósito</th></tr></thead>
+  {{tabla:endpoints}}
+</table>
+<h3>Evidencia de pruebas</h3>
+<p>La colección de Postman del backend es un recorrido completo y ejecutable: registra un cliente ficticio, crea un producto, hace pedidos (también repetidos con la misma clave), entrega, cobra, revisa comprobantes y limpia lo creado. Incluye errores esperados: 401, 403, 404 y 409. También cierra la sesión y comprueba que el token deja de servir. Se ejecutó con Newman el {{cifras.fechaCorridas}} contra un servidor local con base nueva y datos de demostración:</p>
+<pre class="newman">{{newman}}</pre>
+<p class="nota">Salida completa: <code>docs/entrega/evidencias/newman-2026-12-13.txt</code>. No se importó en la aplicación de escritorio de Postman. Una prueba de PHPUnit (<code>PostmanTest</code>) comprueba que la colección cubre las mismas rutas que <code>route:list</code>.</p>
+</section>
+
+<!-- ======================= 10 ======================= -->
+<section>
+<h2 id="s10"><span class="num">10.</span>API de terceros, capacidades nativas y seguridad</h2>
+<h3>API de terceros: Open Food Facts</h3>
+<p>Al escanear un código que no está en el inventario, la app consulta <code>GET world.openfoodfacts.org/api/v3/product/{código}.json</code> (pública, sin clave) y propone nombre y foto; la persona revisa antes de guardar. Es pertinente porque cargar productos a mano es lento y con errores.</p>
+<ul>
+  <li><strong>Nunca bloquea el alta:</strong> sin red, más de 8 s, límite alcanzado, respuesta HTML o producto inexistente tienen mensaje propio y el alta sigue a mano.</li>
+  <li><strong>Privacidad:</strong> solo viaja el código de barras; el servicio no usa el cliente HTTP de la tienda, así que el token no puede salir.</li>
+  <li><strong>Uso responsable:</strong> tope propio de 10 consultas por minuto (el del servicio es 15), lo ya consultado no se repite y los códigos internos de la tienda (empiezan con 2) no se consultan. La foto se descarga y se sube al servidor propio. Se muestra la atribución exigida (datos ODbL, fotos CC BY-SA).</li>
+</ul>
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/18-escaner-camara.png" alt=""><div class="pie">a) Escáner: código EAN-13 en la escena virtual de la cámara</div></figure>
+  <figure><img src="../capturas/android/19-escaner-abre-producto.png" alt=""><div class="pie">b) El código leído abre su producto</div></figure>
+  <figure><img src="../capturas/android/20-open-food-facts.png" alt=""><div class="pie">c) Sugerencia real de Open Food Facts</div></figure>
+</div><figcaption>Escáner de códigos y Open Food Facts en Android</figcaption></figure>
+<h3>Capacidades nativas</h3>
+<table class="datos">
+  <thead><tr><th style="width:20%">Capacidad</th><th>Uso en el negocio</th><th style="width:26%">Permiso y errores</th></tr></thead>
+  <tr><td>Cámara</td><td>Fotografiar productos y comprobantes; leer EAN-13, EAN-8, UPC-A y UPC-E</td><td>Se pide al usarla; si se bloquea: Abrir ajustes, galería o escribir el código</td></tr>
+  <tr><td>GPS</td><td>Guardar en qué parte del depósito está un producto y abrirlo en el mapa</td><td>Solo con la app abierta; si se bloquea, Abrir ajustes</td></tr>
+  <tr><td>Acelerómetro</td><td>Contar el stock sacudiendo el celular: una unidad por sacudida mayor a 1,8 g</td><td>En Android no necesita permiso; aviso si no hay sensor</td></tr>
+  <tr><td>Notificaciones</td><td>Pedido nuevo (tienda), pedido listo y comprobante revisado (cliente)</td><td>Se pide al iniciar sesión; nunca bloquea la entrada</td></tr>
+</table>
+<p>Las cuatro capacidades se probaron en el emulador con el APK: la cámara leyó un código real dentro de la escena virtual; el GPS y las sacudidas se simularon con las herramientas del emulador (3 sacudidas = 3 unidades, y el stock pasó de 10 a 3 en PostgreSQL). Las notificaciones push llegaron de punta a punta: Laravel, Expo, Firebase y el emulador, con la app abierta, en segundo plano y cerrada, al administrador y al cliente.</p>
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/21-contar.png" alt=""><div class="pie">a) Contar con el acelerómetro</div></figure>
+  <figure><img src="../capturas/android/22-sensores.png" alt=""><div class="pie">b) GPS y ejes del acelerómetro</div></figure>
+  <figure><img src="../capturas/android/24-push-segundo-plano.png" alt=""><div class="pie">c) Push "Nuevo pedido" con la app en segundo plano</div></figure>
+</div><figcaption>Sensores y avisos push en el emulador Android; falta el celular físico</figcaption></figure>
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/30-admin-lista-se-actualiza-sola.png" alt=""><div class="pie">a) Administrador: llega "Nuevo pedido" y la solicitud #11 aparece sola</div></figure>
+  <figure><img src="../capturas/android/31-cliente-lista-se-actualiza-sola.png" alt=""><div class="pie">b) Cliente: llega "Tu pedido está listo" y el estado cambia solo</div></figure>
+</div><figcaption>Push con la lista abierta: el cambio aparece en ~1 s, sin tocar nada</figcaption></figure>
+<h3>Medidas de seguridad</h3>
+<ul>
+  <li><strong>Autenticación y roles:</strong> Sanctum en toda ruta privada; middleware <code>rol:admin</code> y <code>rol:cliente</code>. Un cliente que pide datos de otro recibe 404. El administrador no recibe el código de retiro.</li>
+  <li><strong>Claves:</strong> en variables de entorno del servidor, nunca en el código. La app solo recibe la dirección del servidor; <code>google-services.json</code> llega a EAS como variable secreta. Las contraseñas se guardan con bcrypt y el login tarda lo mismo con un correo inexistente.</li>
+  <li><strong>Entrada:</strong> Form Requests en cada ruta, JSON de hasta 100 KB, archivos de hasta 5 MB con firma verificada, rechazo del carácter nulo y límite de intentos de acceso (10 rechazos por correo e IP y 300 intentos por IP cada 15 minutos).</li>
+  <li><strong>Datos:</strong> comprobantes privados, perfil local borrado al salir y fuera de las copias de seguridad de Android (<code>allowBackup</code> desactivado), registros de errores sin datos personales, conexión a PostgreSQL con certificado verificado en producción, contenedor sin permisos de escritura sobre el código.</li>
+  <li><strong>Pendiente:</strong> <code>google-services.json</code> y unas claves de prueba quedaron en el historial de Git; el equipo debe restringir o rotar la clave de Firebase.</li>
+</ul>
+</section>
+
+<!-- ======================= 11 ======================= -->
+<section>
+<h2 id="s11"><span class="num">11.</span>Plan de pruebas, resultados, errores y optimizaciones</h2>
+<p>Cuatro formas de comprobación: <strong>automática</strong> (Jest, PHPUnit, Newman), <strong>emulador</strong> (el APK en Android 16 contra Laravel y PostgreSQL locales, comprobando cada acción en la base), <strong>navegador</strong> (versión web, repetible con <code>scripts/capturas.js</code>) y <strong>celular</strong> (pendiente). Corridas del {{cifras.fechaCorridas}}:</p>
+<table class="datos">
+  <thead><tr><th>Conjunto</th><th>Resultado</th></tr></thead>
+  <tr><td>App: Jest y React Native Testing Library</td><td>{{cifras.pruebasApp}} pruebas en {{cifras.suitesApp}} archivos, todas correctas; lint sin errores</td></tr>
+  <tr><td>Backend: PHPUnit con PostgreSQL real</td><td>{{cifras.pruebasBackend}} pruebas y {{cifras.comprobacionesBackend}} comprobaciones, 0 fallas</td></tr>
+  <tr><td>API: Newman</td><td>{{cifras.newmanPeticiones}} peticiones y {{cifras.newmanComprobaciones}} comprobaciones, {{cifras.newmanFallas}} fallas</td></tr>
+  <tr><td>Concurrencia con 5 servidores</td><td>Última unidad: un 201 y cuatro 409, stock final 0. Misma clave cinco veces: un 201, cuatro 200, una sola reserva</td></tr>
+  <tr><td>Emulador Android 16 (API 36)</td><td>Cuatro rondas con el APK de prueba; {{cifras.capturasEmulador}} capturas; logcat sin cierres ni ANR de la app; catorce hallazgos que solo aparecieron en Android</td></tr>
+  <tr><td>Recorrido en el navegador</td><td>{{cifras.capturas}} capturas sin errores de la página (antes de las correcciones de Android)</td></tr>
+  <tr><td>Celular físico</td><td><span class="completar">Sin hacer: falta el APK de EAS contra el backend publicado</span></td></tr>
+</table>
+<p class="nota">Emulador: {{estado.emulador}}. {{estado.apkPrueba}}; perfil <code>demo</code> con firma de depuración. La cámara muestra una escena virtual y el GPS y las sacudidas se simulan: no reemplaza a un celular.</p>
+<h3 style="break-before: page">Casos de prueba principales</h3>
+<table class="datos">
+  <thead><tr><th style="width:6%">ID</th><th style="width:26%">Caso</th><th>Obtenido</th><th style="width:20%">Dónde</th></tr></thead>
+  <tr><td>S1, S4</td><td>Registro y login</td><td>Entra al menú de su rol; "Las contraseñas no coinciden" bajo el campo</td><td>Emulador, Jest</td></tr>
+  <tr><td>S5–S6</td><td>Sesión guardada y Salir</td><td>Entra tras 5 cierres forzados; al salir el token desaparece de <code>personal_access_tokens</code></td><td>Emulador + base</td></tr>
+  <tr><td>C2</td><td>Enviar una solicitud</td><td>Pendiente con código, una reserva nueva, stock descontado, aviso local</td><td>Emulador + base</td></tr>
+  <tr><td>A2</td><td>Entregar con código incorrecto y correcto, pago parcial</td><td>"El código no coincide"; luego Entregada con cargo y pago (1.00 y el resto a crédito)</td><td>Emulador + base, Newman</td></tr>
+  <tr><td>A4–A6</td><td>Crear, editar y eliminar un producto</td><td>Foto JPEG y coordenadas guardadas; precio 5.25; <code>activo = false</code></td><td>Emulador + base</td></tr>
+  <tr><td>A9</td><td>Revisar comprobantes</td><td>Imagen visible; aprobado baja la deuda (15.00); rechazado guarda el motivo</td><td>Emulador + base</td></tr>
+  <tr><td>N1, N4</td><td>Escáner y Open Food Facts</td><td>EAN-13 leído con la cámara abre su producto; "Nutella 400 g" sugerido con foto</td><td>Emulador, servicio real</td></tr>
+  <tr><td>N6, N8</td><td>GPS y acelerómetro</td><td>−0.1807, −78.4678 (simulado); 3 sacudidas = 3 unidades</td><td>Emulador (simulado)</td></tr>
+  <tr><td>N10</td><td>Push real</td><td>Llega con la app abierta, en segundo plano y cerrada; el toque abre Solicitudes</td><td>Emulador</td></tr>
+  <tr><td>N11–N13</td><td>Lista que se relee al llegar una push (administrador y cliente); Avisos con el permiso concedido</td><td>Correcto: el cambio aparece solo en ~1 s</td><td>Emulador</td></tr>
+  <tr><td>O1–O4</td><td>Pedir sin red, cerrar la app y reconectar</td><td>"Por enviar"; cola conservada; una sola reserva al volver la red</td><td>Emulador + base</td></tr>
+  <tr><td>O5</td><td>Respuesta perdida</td><td>Una reserva aunque se envíe tres veces</td><td>Navegador con proxy, PHPUnit</td></tr>
+  <tr><td>S7</td><td>Salir sin red</td><td>Antes del arreglo, el token seguía válido en el servidor. Con el arreglo se revoca ~1 s después de volver la red; también al reabrir la app o al entrar con otra cuenta</td><td>Jest; emulador + base</td></tr>
+  <tr><td>—</td><td>Lo mismo en un celular físico</td><td><span class="completar">Pendiente</span></td><td>Celular</td></tr>
+</table>
+<p class="nota">Plan completo, con pasos, el resultado obtenido de cada caso y la lista de comprobación para el celular: <code>docs/entrega/PLAN_DE_PRUEBAS.md</code>.</p>
+<h3>Fallos que solo aparecieron en Android</h3>
+<p>Las pruebas automáticas y el navegador no podían mostrarlos. Cada uno se reprodujo en el emulador, se encontró su causa en el código, se corrigió y se volvió a probar en el emulador.</p>
+<table class="datos">
+  <thead><tr><th style="width:24%">Síntoma en el emulador</th><th>Causa y evidencia</th><th style="width:22%">Corrección</th></tr></thead>
+  <tr><td><strong>Grave.</strong> El administrador nunca veía la captura de un comprobante</td><td>La imagen se pedía sin el token: un <code>HEAD</code> con <code>Authorization</code> respondía 200 y el <code>GET</code> de la imagen, 404. <code>Image</code> de React Native 0.86.3 en Android solo envía los encabezados si la fuente es una lista</td><td>Fuente como lista <code>[{ uri, headers }]</code> (<code>21badb8</code>)</td></tr>
+  <tr><td>"No se pudo obtener la ubicación" tras rechazar la precisión de Google, con GPS y permiso correctos</td><td>logcat: <code>ERR_LOCATION_SETTINGS_UNSATISFIED</code>. Se pedía mostrar el diálogo de ajustes de Google; el mismo código estaba en dos pantallas</td><td>Servicio común que no exige ese diálogo (<code>d5ec7f0</code>)</td></tr>
+  <tr><td>El teclado tapaba "Ingresar" y campos del registro</td><td>Sin desplazamiento ni márgenes de las barras del sistema (hallazgo I2 de la revisión)</td><td>Contenedor de teclado y márgenes seguros (<code>fb467f6</code>, <code>a08ad57</code>)</td></tr>
+  <tr><td>En el escáner, al cerrar el teclado la cámara no volvía</td><td>El campo conservaba el foco; la cámara solo volvía en <code>onBlur</code></td><td>Escuchar el cierre del teclado (<code>3a0c781</code>)</td></tr>
+  <tr><td>Avisos locales y push sin banner</td><td>Salían por canales de respaldo (<code>expo_notifications_fallback…</code>, <code>fcm_fallback…</code>): faltaba indicar el canal</td><td>Canal <code>default</code> en la app (<code>a845011</code>) y en Laravel (<code>d6d21b4</code>)</td></tr>
+  <tr><td>Sin token push en el emulador</td><td>Un corte con <code>Device.isDevice</code></td><td>Se quitó <code>expo-device</code> (<code>4611a95</code>)</td></tr>
+  <tr><td>Botón "Pasar a En prepara…" cortado; carrito vacío durante el envío</td><td>Texto largo; el carrito se vaciaba antes de terminar</td><td><code>825308a</code>, <code>61b57af</code></td></tr>
+</table>
+<figure class="grupo"><div class="capturas cuatro">
+  <figure><img src="../capturas/android/incidencias/comprobante-antes.png" alt=""><div class="pie">a) Comprobante: antes</div></figure>
+  <figure><img src="../capturas/android/incidencias/comprobante-despues.png" alt=""><div class="pie">b) Comprobante: después</div></figure>
+  <figure><img src="../capturas/android/incidencias/gps-antes.png" alt=""><div class="pie">c) GPS: antes</div></figure>
+  <figure><img src="../capturas/android/incidencias/gps-despues.png" alt=""><div class="pie">d) GPS: después</div></figure>
+</div><figcaption>Antes y después en el emulador: captura del comprobante y GPS</figcaption></figure>
+<figure class="grupo"><div class="capturas cuatro">
+  <figure><img src="../capturas/android/incidencias/i2-antes-login-teclado.png" alt=""><div class="pie">a) Login con teclado: antes</div></figure>
+  <figure><img src="../capturas/android/incidencias/i2-despues-login-teclado.png" alt=""><div class="pie">b) Login con teclado: después</div></figure>
+  <figure><img src="../capturas/android/incidencias/escaner-antes.png" alt=""><div class="pie">c) Escáner tras el teclado: antes</div></figure>
+  <figure><img src="../capturas/android/incidencias/escaner-despues.png" alt=""><div class="pie">d) Escáner: después</div></figure>
+</div><figcaption>Antes y después en el emulador: teclado del login y cámara del escáner</figcaption></figure>
+<p class="nota">La ronda 4 verificó en el emulador la lista que se relee al llegar una push (<code>7be718e</code>), Avisos con el permiso ya concedido (<code>d6fbd72</code>) y el cierre de sesión sin red, que ahora queda pendiente y se completa al volver la red, al reabrir la app o al entrar con otra cuenta. Solo su último hallazgo, Avisos sin el token ya registrado (<code>d097b41</code>), está probado únicamente en Jest.</p>
+<h3>Otros errores encontrados y corregidos</h3>
+<table class="datos">
+  <thead><tr><th style="width:30%">Problema</th><th>Causa y corrección</th><th style="width:15%">Commit</th></tr></thead>
+  <tr><td>En Android no se podía subir ninguna foto</td><td>El <code>fetch</code> del SDK 57 rechaza <code>{ uri, name, type }</code>; se envían los bytes con <code>expo-file-system</code></td><td class="cod">8089616</td></tr>
+  <tr><td>Reintentar podía duplicar un pedido</td><td>Clave de idempotencia en la app y en un índice único del servidor</td><td class="cod">cb737b5, 2b8a842</td></tr>
+  <tr><td>Un 401 tardío cerraba la sesión de otra cuenta</td><td>Solo cierra si el token es el actual</td><td class="cod">cd31267</td></tr>
+  <tr><td>Las pruebas de bloqueo pasaban sin bloqueo</td><td>Entregar solo si la reserva sigue lista al guardar, y prueba que lo demuestra</td><td class="cod">369d76d, c6254fb</td></tr>
+  <tr><td>Los registros de error guardaban el hash de la clave y archivos enteros</td><td>Solo la primera línea del mensaje de PostgreSQL: de 2,97 MB a 17 KB</td><td class="cod">19e87e0</td></tr>
+  <tr><td>Login más lento con correos inexistentes</td><td>Una sola operación bcrypt por camino</td><td class="cod">b810cb1</td></tr>
+  <tr><td>Contraste bajo y controles pequeños</td><td>Texto secundario a 4,85:1 y controles de 44 px</td><td class="cod">d98d7f4</td></tr>
+</table>
+<p class="nota">Registro completo ({{cifras.incidencias}} incidencias de la app, de Android, del backend y de la preparación de la entrega, más el estado de la revisión final): <code>docs/entrega/INCIDENCIAS.md</code>.</p>
+<h3>Optimizaciones medidas</h3>
+<table class="datos">
+  <thead><tr><th>Optimización</th><th class="num">Antes</th><th class="num">Después</th></tr></thead>
+  <tr><td>Filas redibujadas al agregar al carrito (100 productos)</td><td class="num">10</td><td class="num">1</td></tr>
+  <tr><td>Filas redibujadas al escribir 3 letras en el alta</td><td class="num">30</td><td class="num">0</td></tr>
+  <tr><td>Filas redibujadas al escribir un código de 4 dígitos</td><td class="num">40</td><td class="num">4</td></tr>
+  <tr><td>Registro de un error de base con un archivo adjunto</td><td class="num">2,97 MB</td><td class="num">17 KB</td></tr>
+  <tr><td>Peso de las capturas del navegador (37)</td><td class="num">3,4 MB</td><td class="num">1,4 MB</td></tr>
+  <tr><td>Tiempo por petición del backend local en Windows (opcache y cachés)</td><td class="num">2,5 s</td><td class="num">0,1 s</td></tr>
+</table>
+<p class="nota">Lo lograron filas con <code>memo</code>, funciones estables y la conservación de los objetos que no cambian entre recargas. Los redibujos se cuentan en Jest.</p>
+<h3>Rendimiento medido en el emulador</h3>
+<table class="datos">
+  <thead><tr><th>Medida</th><th>Resultado</th></tr></thead>
+  <tr><td>Arranque en frío, 5 intentos</td><td>674, 825, 672, 710 y 922 ms: <strong>mediana 710 ms</strong></td></tr>
+  <tr><td>Memoria (PSS) en el Catálogo</td><td>119.550 KB; 132.017 KB después de desplazar la lista</td></tr>
+</table>
+<p class="nota">Emulador x86_64 con GPU por software (SwiftShader) en una PC: las cifras sirven de referencia, no representan un celular. La fluidez de los cuadros no se informa porque con GPU por software no es representativa. Batería y tiempos en un celular físico: sin medir.</p>
+</section>
+
+<!-- ======================= 12 ======================= -->
+<section>
+<h2 id="s12"><span class="num">12.</span>APK, ícono, versión, permisos y ficha simulada</h2>
+<div class="recuadro aviso"><p><strong>APK:</strong> {{estado.apk}} Enlace: {{enlaces.apk}}</p></div>
+<table class="datos">
+  <tr><th style="width:30%">Compilación</th><td>Entrega: <code>npx eas-cli@latest build --platform android --profile preview</code> (pendiente). Plan B: perfil <code>demo</code>, que acepta <code>http://</code>. Probado: APK local del perfil <code>demo</code> con Gradle.</td></tr>
+  <tr><th>APK probado</th><td>{{estado.apkPrueba}}</td></tr>
+  <tr><th>Versión</th><td>{{versiones.app}}; código de versión: {{versiones.versionCode}}</td></tr>
+  <tr><th>Paquete</th><td><code>{{versiones.paquete}}</code></td></tr>
+  <tr><th>Ícono</th><td>Ícono adaptable de Android: letras "MP" en blanco sobre <code>#0A0A0A</code>, con versión monocromática</td></tr>
+  <tr><th>Permisos que pide</th><td><code>CAMERA</code>, <code>ACCESS_FINE_LOCATION</code> y <code>ACCESS_COARSE_LOCATION</code> (mientras se usa), <code>POST_NOTIFICATIONS</code> (Android 13+). Leídos del APK con <code>aapt2 dump permissions</code></td></tr>
+  <tr><th>Permisos sin diálogo</th><td>Internet, estado de la red y del Wi-Fi, vibración, avisos tras reiniciar, <code>WAKE_LOCK</code> y recepción de Firebase, almacenamiento solo hasta Android 12, globos de ícono de varios lanzadores</td></tr>
+  <tr><th>Bloqueados</th><td><code>RECORD_AUDIO</code>, <code>SYSTEM_ALERT_WINDOW</code>, <code>ACTIVITY_RECOGNITION</code>, <code>USE_BIOMETRIC</code> y <code>USE_FINGERPRINT</code>: el APK confirma que no están. El conteo por sacudidas funciona sin <code>ACTIVITY_RECOGNITION</code></td></tr>
+</table>
+<h3>Ficha simulada de Google Play</h3>
+<table class="datos">
+  <tr><th style="width:30%">Nombre</th><td>Mano Poderosa</td></tr>
+  <tr><th>Descripción corta</th><td>Pide en tu tienda de barrio, retira con un código y revisa tu cuenta al día. (76 de 80 caracteres)</td></tr>
+  <tr><th>Categoría y clasificación</th><td>Compras · apta para todo público (estimada; la asigna el cuestionario IARC)</td></tr>
+  <tr><th>Precio</th><td>Gratis, sin anuncios ni compras dentro de la app</td></tr>
+  <tr><th>Seguridad de los datos</th><td>Recopila nombre, correo, teléfono, pedidos y deuda, fotos que sube la persona, ubicación del depósito (solo administrador) y el token de avisos. No los vende ni los usa para publicidad. Cifrados en tránsito.</td></tr>
+  <tr><th>Política de privacidad</th><td>Redactada según lo que hace la app; falta publicarla en una dirección pública</td></tr>
+</table>
+<figure class="grupo"><div class="grafico-tienda">
+  <img src="../tienda/grafico-destacado-1024x500.png" alt="Gráfico destacado">
+  <img src="../tienda/icono-512.png" alt="Ícono de 512 px">
+</div><figcaption>Gráfico destacado (1024 × 500) e ícono de la ficha (512 × 512)</figcaption></figure>
+<p class="nota">Descripción larga, justificación de cada permiso y política de privacidad completa: <code>docs/entrega/FICHA_TIENDA.md</code>.</p>
+</section>
+
+<!-- ======================= 13 ======================= -->
+<section>
+<h2 id="s13"><span class="num">13.</span>Repositorios e instrucciones de ejecución</h2>
+<table class="datos">
+  <tr><th style="width:30%">App (Expo)</th><td>{{enlaces.repoApp}}</td></tr>
+  <tr><th>Backend (Laravel)</th><td>{{enlaces.repoBackend}}</td></tr>
+  <tr><th>API publicada</th><td>{{enlaces.api}}</td></tr>
+</table>
+<p>Cada repositorio tiene un README con requisitos, variables de entorno, pruebas y estructura. En resumen:</p>
+<div class="dos-columnas">
+<div>
+<p><strong>Backend</strong></p>
+<pre>composer install
+createdb manodura
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan db:seed --class=DemoSeeder
+php artisan serve --host 0.0.0.0</pre>
+</div>
+<div>
+<p><strong>App</strong></p>
+<pre>npm install
+cp .env.example .env
+# EXPO_PUBLIC_API_URL=http://&lt;IP&gt;:8000
+npx expo start --web
+npm test
+npx eas-cli@latest build \
+  --platform android --profile preview</pre>
+</div>
+</div>
+<p class="nota">En el celular, <code>localhost</code> es el propio celular: se usa la IP de la PC (en el emulador, <code>10.0.2.2</code>). Expo Go no sirve, porque la app usa módulos nativos: hace falta una development build o el APK. Para el plan B con el backend en una PC con Windows, el README del backend indica tres ajustes probados: <code>curl.cainfo</code> y <code>openssl.cafile</code> para que salgan las push, opcache para que cada petición no tarde 2,5 s, y <code>ADMIN_CORREO</code>, <code>ADMIN_CLAVE</code> y <code>DEMO_CLAVE</code> como variables al sembrar.</p>
+</section>
+
+<!-- ======================= 14 ======================= -->
+<section>
+<h2 id="s14"><span class="num">14.</span>Conclusiones</h2>
+<h3>Aprendizajes</h3>
+<ul>
+  <li>La red móvil no es confiable: un pedido debe guardarse antes de enviarse y poder repetirse sin duplicarse. La clave de idempotencia, con un índice único en PostgreSQL, resolvió lo que ninguna comprobación en la app podía garantizar.</li>
+  <li>Las reglas importantes van en el servidor y en la base, no en botones ocultos: roles en middleware, stock en un <code>UPDATE</code> condicional y la deuda en un libro que no se puede modificar.</li>
+  <li>Una prueba que no falla cuando se rompe el código no prueba nada: la de bloqueo de filas pasaba sin bloqueo y hubo que reescribirla.</li>
+  <li>Las pruebas automáticas no reemplazan al dispositivo: el fallo más grave (el comprobante invisible) solo apareció en Android, por un detalle de React Native que Jest no reproduce.</li>
+</ul>
+<h3>Dificultades</h3>
+<ul>
+  <li>Migrar el backend de Node.js a Laravel sin cambiar el contrato que ya usaba la app.</li>
+  <li>Las diferencias del SDK 57 de Expo: subir archivos y detectar el tiempo agotado funcionan distinto que en versiones anteriores.</li>
+  <li>Android se comporta distinto que la web y que Jest: el comprobante invisible, el GPS con la precisión de Google rechazada y los canales de notificación solo aparecieron al probar el APK en un emulador.</li>
+</ul>
+<h3>Limitaciones</h3>
+<ul>
+  <li>El backend no está publicado y el APK de EAS no existe al cerrar este informe: la app se probó con un APK local en un emulador, no en un celular físico. Sin ellos los criterios 9 y 10 quedan incompletos.</li>
+  <li>Salir sin red deja el token válido en el servidor hasta que la app vuelve a tener conexión, o hasta que vence (7 días) si no se vuelve a abrir.</li>
+  <li>Con la app cerrada no se envía la cola; se envía al abrirla.</li>
+  <li>No hay recuperación de clave ni borrado de la cuenta desde la app.</li>
+  <li>El plan gratuito de Render tarda cerca de un minuto en despertar.</li>
+</ul>
+<h3>Mejoras futuras</h3>
+<ul>
+  <li>Código QR de retiro, hora de retiro elegida por el cliente y resumen de lo cobrado en el día.</li>
+  <li>Envío de la cola en segundo plano y recordatorios de deuda.</li>
+  <li>Recuperación de clave, borrado de la cuenta y más de un empleado por tienda.</li>
+</ul>
+<p>{{equipo.conclusionPropia}}</p>
+</section>
+
+<!-- ======================= ANEXOS ======================= -->
+<section>
+<h2 id="a1"><span class="num">A.</span>Lista de verificación de la guía (sección 7)</h2>
+<p>Estado verdadero de cada punto al cerrar este informe. "Sí" indica que se comprobó con el APK en el emulador Android 16, en las pruebas automáticas o en ambos; "Parcial", que falta una parte que depende de la publicación, del APK de EAS o de un celular físico.</p>
+<table class="datos compacta">
+  <thead><tr><th class="num">N.º</th><th style="width:34%">Verificación</th><th style="width:11%">Cumple</th><th>Evidencia o pendiente</th></tr></thead>
+  {{tabla:verificacion}}
+</table>
+</section>
+
+<section>
+<h2 id="a2"><span class="num">B.</span>Aportes de los integrantes y uso de IA</h2>
+<table class="datos compacta">
+  <thead><tr><th style="width:30%">Integrante</th><th>Aporte</th></tr></thead>
+  {{tabla:aportes}}
+</table>
+<p>Se usó un asistente de programación con IA (Claude Code) para buena parte del código del backend y de la app, las pruebas, las revisiones y esta documentación. Controles aplicados: planes escritos antes de programar, pruebas que fallaban antes de cada corrección crítica, revisión independiente de cada tarea, una revisión final del conjunto y verificación con ejecución real. Lo que no se pudo comprobar se declara como pendiente. Detalle y lo que debe revisar el equipo: <code>docs/entrega/DISENO_UI.md</code>, sección 7.</p>
+</section>
+
+</body>
+</html>

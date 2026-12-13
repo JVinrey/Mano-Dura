@@ -2,7 +2,7 @@
  * errores.js — Error propio para las reglas de negocio y su texto para la persona.
  *
  * api.js convierte cada respuesta con error del servidor (y las fallas de red)
- * en un ErrorNegocio. App.js usa mensajeDeError para mostrar un texto claro en
+ * en un ErrorNegocio. Los hooks usan mensajeDeError para mostrar un texto claro en
  * pantalla, en lugar de un error técnico.
  *
  * Códigos frecuentes (los define el backend, ver su docs/API.md):
@@ -13,11 +13,15 @@
  * - NO_AUTENTICADO: correo o clave incorrectos
  * - LIMITE_CREDITO_SUPERADO: la deuda del cliente supera su límite (no puede reservar)
  * - VALIDACION: datos inválidos; detalles = [{ campo, mensaje }]
- * - PAGO_YA_REVISADO, MONTO_PAGADO_INVALIDO, CORREO_EN_USO, TELEFONO_EN_USO: mensaje del servidor
+ * - PAGO_YA_REVISADO, MONTO_PAGADO_INVALIDO, CORREO_EN_USO, TELEFONO_EN_USO, CODIGO_BARRAS_EN_USO:
+ *   mensaje del servidor
  * Códigos propios de la app:
  * - SIN_CONEXION / TIEMPO_AGOTADO: no se pudo hablar con el servidor
+ * - RESPUESTA_INVALIDA: respondió algo que no es de la tienda, o la respuesta llegó cortada
  * - SESION_EXPIRADA: el token ya no sirve (hay que iniciar sesión otra vez)
  * - DATOS_INVALIDOS: validación local (perfil)
+ * - SIN_ALMACENAMIENTO: no se pudo guardar en el celular
+ * - ARCHIVO_ILEGIBLE: la foto elegida ya no está en el celular o no se puede leer
  */
 export class ErrorNegocio extends Error {
   constructor(codigo, mensaje) {
@@ -25,6 +29,17 @@ export class ErrorNegocio extends Error {
     this.name = 'ErrorNegocio';
     this.codigo = codigo;
   }
+}
+
+/**
+ * Igual que mensajeDeError, para una escritura que no se puede repetir sin riesgo
+ * (un cargo, un producto): si se agotó el tiempo, quizá sí se guardó.
+ */
+export function mensajeDeEscritura(e) {
+  if (e instanceof ErrorNegocio && e.codigo === 'TIEMPO_AGOTADO') {
+    return 'La tienda tardó en responder y no sabemos si se guardó. Actualiza y revisa antes de repetirlo';
+  }
+  return mensajeDeError(e);
 }
 
 // Traduce un error a un texto claro para la persona

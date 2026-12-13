@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1030 640" role="img" aria-label="Arquitectura: app Expo, API REST de Laravel y PostgreSQL">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0A0A0A"/></marker>
+    <marker id="fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6B6B6B"/></marker>
+  </defs>
+  <style>
+    .t{font-size:17px;font-weight:700;fill:#0A0A0A}
+    .s{font-size:14.5px;fill:#0A0A0A}
+    .d{font-size:13px;fill:#555}
+    .b{fill:#fff;stroke:#0A0A0A;stroke-width:1.4}
+    .g{fill:#F4F4F5;stroke:#0A0A0A;stroke-width:1.4}
+    .x{fill:#fff;stroke:#8A8A8A;stroke-width:1.2;stroke-dasharray:6 4}
+    .l{stroke:#0A0A0A;stroke-width:1.6;fill:none}
+    .lg{stroke:#6B6B6B;stroke-width:1.4;fill:none;stroke-dasharray:6 4}
+  </style>
+
+  <!-- Celular -->
+  <rect x="20" y="20" width="330" height="520" rx="26" class="g"/>
+  <text x="185" y="54" text-anchor="middle" class="t">Celular Android</text>
+  <text x="185" y="74" text-anchor="middle" class="d">APK de Expo SDK 57 · React Native</text>
+  <rect x="44" y="94" width="282" height="58" rx="10" class="b"/>
+  <text x="58" y="118" class="s" font-weight="700">Pantallas</text>
+  <text x="58" y="138" class="d">src/screens · src/components</text>
+  <rect x="44" y="178" width="282" height="58" rx="10" class="b"/>
+  <text x="58" y="202" class="s" font-weight="700">Hooks de estado</text>
+  <text x="58" y="222" class="d">src/estado · navegadores por rol</text>
+  <rect x="44" y="262" width="282" height="80" rx="10" class="b"/>
+  <text x="58" y="286" class="s" font-weight="700">Servicios</text>
+  <text x="58" y="306" class="d">api.js · sesion.js · tienda.js</text>
+  <text x="58" y="326" class="d">sincronizacion.js · openFoodFacts.js</text>
+  <rect x="44" y="370" width="134" height="92" rx="10" class="b"/>
+  <text x="58" y="394" class="s" font-weight="700">SQLite</text>
+  <text x="58" y="414" class="d">copia local</text>
+  <text x="58" y="432" class="d">cola · carrito</text>
+  <text x="58" y="450" class="d">perfil</text>
+  <rect x="192" y="370" width="134" height="92" rx="10" class="b"/>
+  <text x="206" y="394" class="s" font-weight="700">SecureStore</text>
+  <text x="206" y="414" class="d">token de sesión</text>
+  <text x="206" y="432" class="d">cifrado</text>
+  <text x="185" y="496" text-anchor="middle" class="d">Cámara · GPS · acelerómetro</text>
+  <text x="185" y="514" text-anchor="middle" class="d">notificaciones</text>
+  <path d="M185 152 V176" class="l" marker-end="url(#f)"/>
+  <path d="M185 236 V260" class="l" marker-end="url(#f)"/>
+  <path d="M111 342 V368" class="l" marker-end="url(#f)"/>
+  <path d="M259 342 V368" class="l" marker-end="url(#f)"/>
+
+  <!-- API -->
+  <text x="446" y="182" text-anchor="middle" class="s" font-weight="700">API REST /api/v1</text>
+  <text x="446" y="202" text-anchor="middle" class="d">HTTPS · JSON · Bearer</text>
+  <text x="446" y="222" text-anchor="middle" class="d">endpoints: sección 9</text>
+
+  <!-- Laravel -->
+  <rect x="562" y="20" width="448" height="430" rx="18" class="g"/>
+  <text x="786" y="54" text-anchor="middle" class="t">Laravel 13 · PHP 8.4</text>
+  <text x="786" y="74" text-anchor="middle" class="d">Contenedor Docker · Render (publicación pendiente)</text>
+  <rect x="590" y="94" width="392" height="58" rx="10" class="b"/>
+  <text x="604" y="118" class="s" font-weight="700">Rutas y middleware</text>
+  <text x="604" y="138" class="d">routes/api.php · auth:sanctum · rol:admin|cliente · límites</text>
+  <rect x="590" y="178" width="392" height="58" rx="10" class="b"/>
+  <text x="604" y="202" class="s" font-weight="700">Controladores y Form Requests</text>
+  <text x="604" y="222" class="d">validan la entrada · Resources dan forma al JSON</text>
+  <rect x="590" y="262" width="392" height="58" rx="10" class="b"/>
+  <text x="604" y="286" class="s" font-weight="700">Servicios</text>
+  <text x="604" y="306" class="d">reglas de negocio · transacciones · bloqueo de filas</text>
+  <rect x="590" y="346" width="392" height="58" rx="10" class="b"/>
+  <text x="604" y="370" class="s" font-weight="700">Modelos Eloquent</text>
+  <text x="604" y="390" class="d">app/Models · migraciones en database/migrations</text>
+  <path d="M786 152 V176" class="l" marker-end="url(#f)"/>
+  <path d="M786 236 V260" class="l" marker-end="url(#f)"/>
+  <path d="M786 320 V344" class="l" marker-end="url(#f)"/>
+
+  <!-- PostgreSQL -->
+  <path d="M786 404 V500" class="l" marker-end="url(#f)"/>
+  <text x="800" y="460" class="d">PDO · TLS verificado</text>
+  <rect x="640" y="502" width="292" height="84" rx="18" class="b"/>
+  <text x="786" y="536" text-anchor="middle" class="t">PostgreSQL 17</text>
+  <text x="786" y="558" text-anchor="middle" class="d">Neon (pendiente) · 10 tablas del negocio</text>
+
+  <!-- Externos -->
+  <rect x="380" y="400" width="200" height="62" rx="10" class="x"/>
+  <text x="480" y="426" text-anchor="middle" class="s" font-weight="700">Open Food Facts</text>
+  <text x="480" y="446" text-anchor="middle" class="d">API pública v3</text>
+  <path d="M326 322 C360 330 360 410 378 428" class="lg" marker-end="url(#fg)"/>
+  <rect x="380" y="540" width="220" height="76" rx="10" class="x"/>
+  <text x="490" y="566" text-anchor="middle" class="s" font-weight="700">Expo Push · Firebase</text>
+  <text x="490" y="586" text-anchor="middle" class="d">avisos al celular</text>
+  <path d="M610 450 C610 500 580 520 560 538" class="lg" marker-end="url(#fg)"/>
+  <path d="M380 578 C300 578 250 560 220 542" class="lg" marker-end="url(#fg)"/>
+  <text x="20" y="600" class="d">— línea continua: comunicación propia</text>
+  <text x="20" y="620" class="d">- - línea punteada: servicios de terceros</text>
+  <path d="M326 296 H540 V123 H588" class="l" marker-start="url(#f)" marker-end="url(#f)"/>
+</svg>

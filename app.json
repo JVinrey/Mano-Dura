@@ -11,7 +11,8 @@
     },
     "android": {
       "package": "com.manodura.tienda",
-      "googleServicesFile": "./google-services.json",
+      "versionCode": 1,
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#0A0A0A",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,7 +20,11 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ]
     },
     "web": {
@@ -29,8 +34,23 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Permite a $(PRODUCT_NAME) usar la cámara para fotografiar productos",
+          "cameraPermission": "Permite a $(PRODUCT_NAME) usar la cámara para fotografiar productos y leer su código de barras",
+          "photosPermission": "Permite a $(PRODUCT_NAME) usar tus fotos para elegir la imagen de un producto o de un comprobante",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite a $(PRODUCT_NAME) usar la cámara para fotografiar productos y leer su código de barras",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Permite a $(PRODUCT_NAME) usar tu ubicación para registrar dónde se guarda un producto"
         }
       ],
       [
@@ -41,7 +61,8 @@
       ],
       "expo-sqlite",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      "expo-system-ui"
     ],
     "extra": {
       "eas": {

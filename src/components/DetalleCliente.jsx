@@ -9,18 +9,22 @@
  *   (null mientras se carga)
  * - errorCarga: texto si no se pudo leer el detalle ('' = sin error)
  * - guardando: true mientras se guarda (bloquea botones)
+ * - sinConexion: true si la última comunicación con el servidor falló
  * - onVolver: vuelve a la lista
  * - onReintentar: vuelve a pedir el detalle
+ * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  * - onCambiarLimite: (limite | null) => Promise<string> ('' = guardado, o el texto del error)
  * - onAnotarCargo: ({ monto, descripcion }) => Promise<string>
  * - onRegistrarAjuste: ({ monto, descripcion }) => Promise<string>
  *
- * Todo cambio pide confirmación en pantalla antes de guardarse.
+ * Todo cambio pide confirmación en pantalla antes de guardarse, y salir con algo
+ * escrito sin guardar (volver, otra pestaña, Atrás) pregunta antes de perderlo.
  */
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
+import { useCuidarCambios } from '../navegacion/salidaCuidada';
+import { CENTRADO, COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 import {
   formatearEfecto,
   reservasBloqueadas,
@@ -36,6 +40,7 @@ import Confirmacion from './ui/Confirmacion';
 import Encabezado from './ui/Encabezado';
 import EstadoVacio from './ui/EstadoVacio';
 import Etiqueta from './ui/Etiqueta';
+import NotaConexion from './ui/NotaConexion';
 import Tarjeta from './ui/Tarjeta';
 
 const TIPOS_MOVIMIENTO = [
@@ -49,8 +54,11 @@ export default function DetalleCliente({
   cliente,
   errorCarga = '',
   guardando = false,
+  sinConexion = false,
   onVolver,
   onReintentar,
+  refrescando = false,
+  onRefrescar,
   onCambiarLimite,
   onAnotarCargo,
   onRegistrarAjuste,
@@ -69,10 +77,15 @@ export default function DetalleCliente({
   const [confirmando, setConfirmando] = useState(null);
 
   const limitePersonal = cliente?.limitePersonalizado;
-  const limite = limiteEditado ?? (limitePersonal == null ? '' : String(limitePersonal));
+  const limiteGuardado = limitePersonal == null ? '' : String(limitePersonal);
+  const limite = limiteEditado ?? limiteGuardado;
+
+  const salir = useCuidarCambios(
+    () => (limiteEditado !== null && limiteEditado.trim() !== limiteGuardado) || monto.trim() || descripcion.trim()
+  );
 
   const volver = (
-    <Boton texto="‹ Clientes" variante="fantasma" compacto onPress={onVolver} style={styles.volver} accessibilityLabel="Volver a la lista de clientes" />
+    <Boton texto="‹ Clientes" variante="fantasma" compacto onPress={() => salir(onVolver)} style={styles.volver} accessibilityLabel="Volver a la lista de clientes" />
   );
 
   if (!cliente) {
@@ -146,7 +159,11 @@ export default function DetalleCliente({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={onRefrescar} />}
+    >
       {volver}
       <Encabezado
         titulo={cliente.nombre}
@@ -165,6 +182,7 @@ export default function DetalleCliente({
       </Tarjeta>
 
       {/* ---------- Límite de crédito ---------- */}
+      <NotaConexion visible={sinConexion} />
       <Text style={styles.tituloSeccion}>Límite de crédito</Text>
       <Tarjeta style={styles.formulario}>
         <CampoTexto
@@ -254,6 +272,7 @@ export default function DetalleCliente({
 
 const styles = StyleSheet.create({
   container: {
+    ...CENTRADO,
     padding: ESPACIO.xl,
     paddingTop: ESPACIO.lg,
   },

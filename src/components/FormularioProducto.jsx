@@ -65,7 +65,9 @@ export default function FormularioProducto({
     ...textosDeProducto(producto),
     ...(codigoInicial ? { codigo: codigoInicial } : {}),
   }));
-  const { foto, fijar: fijarFoto, ...camara } = useFoto(producto?.imagen ?? null);
+  // El destino permite recuperar la foto si Android cierra la app con la cámara abierta
+  const destinoFoto = `producto:${producto?.id ?? 'alta'}`;
+  const { foto, fijar: fijarFoto, ...camara } = useFoto(producto?.imagen ?? null, destinoFoto);
   const gps = useUbicacion(producto?.ubicacion ?? null);
   const ayuda = useSugerencia();
   // Lo que puso la sugerencia: se puede reemplazar por otra y no cuenta como escrito
@@ -431,6 +433,12 @@ export default function FormularioProducto({
             ) : null}
           </View>
         </View>
+
+        {camara.aviso ? (
+          <Text style={[styles.detalle, styles.separado]} accessibilityLiveRegion="polite">
+            {camara.aviso}
+          </Text>
+        ) : null}
 
         {/* ---------- Ubicación ---------- */}
         <Text style={styles.etiqueta}>Ubicación del depósito · opcional</Text>

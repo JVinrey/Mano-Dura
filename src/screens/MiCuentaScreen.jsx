@@ -31,6 +31,7 @@ import EstadoVacio from '../components/ui/EstadoVacio';
 import Etiqueta from '../components/ui/Etiqueta';
 import NotaConexion from '../components/ui/NotaConexion';
 import Tarjeta from '../components/ui/Tarjeta';
+import { AVISO_FOTO_RECUPERADA, marcarDestino, olvidarDestino, useFotoPendiente } from '../estado/fotoPendiente';
 import { useCuidarCambios } from '../navegacion/salidaCuidada';
 import { CENTRADO, COLORES, ESPACIO, LINEA, RADIO, TIPO, formatearPrecio } from '../theme';
 import {
@@ -66,6 +67,7 @@ export default function MiCuentaScreen({
   const [errorMonto, setErrorMonto] = useState('');
   const [error, setError] = useState(''); // Error general (permiso, archivo o servidor)
   const [bloqueado, setBloqueado] = useState(false); // Permiso negado para siempre: solo en ajustes
+  const [avisoFoto, setAvisoFoto] = useState('');
   useCuidarCambios(() => imagen || monto.trim() || nota.trim());
 
   const deuda = cuenta?.deuda ?? 0;
@@ -85,6 +87,12 @@ export default function MiCuentaScreen({
     setError('');
   };
 
+  // Si Android cerró la app con la cámara abierta, la captura se recupera aquí
+  useFotoPendiente('comprobante', (asset) => {
+    usarResultado({ canceled: false, assets: [asset] });
+    setAvisoFoto(AVISO_FOTO_RECUPERADA);
+  });
+
   const obtener = async ({ pedirPermiso, abrir, donde }) => {
     setBloqueado(false);
     try {
@@ -99,7 +107,11 @@ export default function MiCuentaScreen({
         );
         return;
       }
-      usarResultado(await abrir(OPCIONES_IMAGEN));
+      marcarDestino('comprobante');
+      const resultado = await abrir(OPCIONES_IMAGEN);
+      olvidarDestino();
+      setAvisoFoto('');
+      usarResultado(resultado);
     } catch (e) {
       console.log(`Error al abrir ${donde}:`, e);
       setError(`No se pudo abrir ${donde}`);
@@ -221,6 +233,7 @@ export default function MiCuentaScreen({
           </Text>
         ) : null}
         {error && bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
+        {avisoFoto && imagen ? <Text style={styles.detalle}>{avisoFoto}</Text> : null}
         <NotaConexion visible={sinConexion} />
         <Boton texto="Enviar comprobante" onPress={enviar} cargando={guardando} />
       </Tarjeta>

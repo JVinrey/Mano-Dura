@@ -26,7 +26,7 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
   const [telefono, setTelefono] = useState('');
   const [direccion, setDireccion] = useState('');
   const [cedula, setCedula] = useState('');
-  const { foto: imagen, error: errorFoto, fijar: setImagen, ...camara } = useFoto();
+  const { foto: imagen, error: errorFoto, fijar: setImagen, ...camara } = useFoto(null, `perfil:${usuarioId}`);
   const [errores, setErrores] = useState(SIN_ERRORES);
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
@@ -162,6 +162,11 @@ export default function FormularioPerfil({ usuarioId, nombreSesion = '' }) {
         </Text>
       ) : null}
       {!error && errorFoto && camara.bloqueado ? <BotonAjustes style={styles.ajustes} /> : null}
+      {camara.aviso && !exito ? (
+        <Text style={styles.exito} accessibilityLiveRegion="polite">
+          {camara.aviso}
+        </Text>
+      ) : null}
       {exito ? (
         <Text style={styles.exito} accessibilityLiveRegion="polite">
           {exito}

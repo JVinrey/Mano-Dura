@@ -61,3 +61,31 @@ describe('captura del comprobante', () => {
     fijarToken(null);
   });
 });
+
+describe('foto pendiente (Android cerró la app con la cámara abierta)', () => {
+  const { Platform } = jest.requireActual('react-native');
+  const sistema = Platform.OS;
+  beforeEach(() => {
+    Platform.OS = 'android';
+    ImagePicker.getPendingResultAsync = jest.fn();
+  });
+  afterEach(() => {
+    Platform.OS = sistema;
+  });
+
+  it('Mi cuenta recupera la captura que se estaba eligiendo', async () => {
+    const { marcarDestino } = require('../estado/fotoPendiente');
+    marcarDestino('comprobante');
+    ImagePicker.getPendingResultAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///cache/c.jpg' }] });
+    await render(<MiCuentaScreen cuenta={cuenta} comprobantes={[]} onSubirComprobante={jest.fn()} />);
+    expect(await screen.findByLabelText('Vista previa del comprobante')).toBeOnTheScreen();
+    expect(screen.getByText(/Recuperamos la foto/)).toBeOnTheScreen();
+  });
+
+  it('si la foto era para otro formulario, no la toma', async () => {
+    const { marcarDestino } = require('../estado/fotoPendiente');
+    marcarDestino('perfil:2');
+    await render(<MiCuentaScreen cuenta={cuenta} comprobantes={[]} onSubirComprobante={jest.fn()} />);
+    expect(ImagePicker.getPendingResultAsync).not.toHaveBeenCalled();
+  });
+});

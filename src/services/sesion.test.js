@@ -3,7 +3,14 @@ import { Platform } from 'react-native';
 
 import { obtenerToken } from './api';
 import { olvidarRegistroPush, registrarParaPush } from './notificaciones';
-import { cerrarSesion, confirmarSesion, iniciarSesion, registrarCuenta, restaurarSesion } from './sesion';
+import {
+  cerrarSesion,
+  confirmarSesion,
+  iniciarSesion,
+  registrarCuenta,
+  reintentarCierresPendientes,
+  restaurarSesion,
+} from './sesion';
 
 jest.mock('expo-secure-store', () => ({
   isAvailableAsync: jest.fn(),
@@ -298,5 +305,201 @@ describe('sesion', () => {
     await expect(
       registrarCuenta({ nombre: 'Ana', correo: 'a@b.com', telefono: '0990000001', clave: '123456' })
     ).rejects.toMatchObject({ codigo: 'CORREO_EN_USO', message: 'Ese correo ya está registrado.' });
+  });
+  describe('cierre de sesión pendiente', () => {
+    const CLAVE = 'mano_dura_cierres_pendientes';
+    const PUSH = 'ExponentPushToken[ana]';
+    const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
+    let almacen;
+    let logout; // cómo responde el servidor a /auth/logout: 'red' | número de estado
+    let ahora;
+    let tokenAna; // el que el servidor entrega a Ana en cada entrada
+
+    const vacia = { ok: true, status: 204, json: async () => null };
+    const pendientes = () => JSON.parse(almacen.get(CLAVE) ?? '[]');
+    const pedidosLogout = () => global.fetch.mock.calls.filter(([url]) => url.endsWith('/auth/logout'));
+    const bearer = ([, opciones]) => opciones.headers.Authorization;
+
+    beforeEach(() => {
+      almacen = new Map();
+      SecureStore.getItemAsync.mockImplementation(async (clave) => almacen.get(clave) ?? null);
+      SecureStore.setItemAsync.mockImplementation(async (clave, valor) => void almacen.set(clave, valor));
+      SecureStore.deleteItemAsync.mockImplementation(async (clave) => void almacen.delete(clave));
+      ahora = Date.now();
+      jest.spyOn(Date, 'now').mockImplementation(() => ahora);
+      logout = 'red';
+      tokenAna = 'tok-ana';
+      global.fetch = jest.fn(async (url, { body }) => {
+        if (url.endsWith('/auth/logout')) {
+          if (logout === 'red') throw new TypeError('Network request failed');
+          return logout === 204 ? vacia : respuestaJson(logout, {});
+        }
+        if (url.endsWith('/auth/login')) {
+          const { correo } = JSON.parse(body);
+          const [token, id] = correo.startsWith('luis') ? ['tok-luis', 3] : [tokenAna, 2];
+          return respuestaJson(200, { token, usuario: { ...USUARIO_SERVIDOR, id } });
+        }
+        if (url.endsWith('/push-tokens')) return respuestaJson(201, { pushToken: { id: 1 } });
+        return respuestaJson(200, { usuario: USUARIO_SERVIDOR });
+      });
+    });
+
+    afterEach(() => {
+      Date.now.mockRestore?.();
+    });
+
+    async function entrarComo(correo, pushToken = null) {
+      registrarParaPush.mockResolvedValueOnce(pushToken ? { ok: true, token: pushToken } : { ok: false });
+      await iniciarSesion(correo, '123456');
+      await new Promise((listo) => setTimeout(listo, 0)); // registro push en segundo plano
+      await reintentarCierresPendientes();
+    }
+
+    async function salirSinRed() {
+      await entrarComo('ana@mitienda.com', PUSH);
+      logout = 'red';
+      await cerrarSesion();
+    }
+
+    it('salir sin red cierra la sesión y deja pendiente el token con su token push', async () => {
+      await salirSinRed();
+      expect(obtenerToken()).toBeNull();
+      expect(almacen.has('mano_dura_sesion_token')).toBe(false);
+      expect(pendientes()).toEqual([{ token: 'tok-ana', pushToken: PUSH, fecha: ahora }]);
+    });
+
+    it('al volver la red lo envía con el token viejo y lo quita de la lista', async () => {
+      await salirSinRed();
+      global.fetch.mockClear();
+      logout = 204;
+      await reintentarCierresPendientes();
+      expect(pedidosLogout()).toHaveLength(1);
+      const [pedido] = pedidosLogout();
+      expect([pedido[1].method, bearer(pedido)]).toEqual(['POST', 'Bearer tok-ana']);
+      expect(JSON.parse(pedido[1].body)).toEqual({ pushToken: PUSH });
+      expect(pendientes()).toEqual([]);
+    });
+
+    it('un 401 también lo resuelve: el token ya no servía', async () => {
+      await salirSinRed();
+      logout = 401;
+      await reintentarCierresPendientes();
+      expect(pendientes()).toEqual([]);
+    });
+
+    it('un error del servidor (5xx) lo conserva para la próxima', async () => {
+      await salirSinRed();
+      logout = 503;
+      await reintentarCierresPendientes();
+      expect(pendientes()).toHaveLength(1);
+      logout = 204;
+      await reintentarCierresPendientes();
+      expect(pendientes()).toEqual([]);
+    });
+
+    it('si el servidor responde 500 al salir, también queda pendiente', async () => {
+      await entrarComo('ana@mitienda.com');
+      logout = 500;
+      await cerrarSesion();
+      expect(pendientes()).toEqual([{ token: 'tok-ana', pushToken: null, fecha: ahora }]);
+    });
+
+    it('dos reconexiones seguidas no lo envían dos veces', async () => {
+      await salirSinRed();
+      global.fetch.mockClear();
+      logout = 204;
+      await Promise.all([reintentarCierresPendientes(), reintentarCierresPendientes()]);
+      await reintentarCierresPendientes();
+      expect(pedidosLogout()).toHaveLength(1);
+    });
+
+    it('no lo reintenta mientras el aviso original sigue esperando respuesta', async () => {
+      await entrarComo('ana@mitienda.com');
+      let responder;
+      global.fetch.mockImplementationOnce(() => new Promise((resolver) => (responder = resolver)));
+      const cierre = cerrarSesion();
+      await new Promise((listo) => setTimeout(listo, 0));
+      logout = 204;
+      await reintentarCierresPendientes();
+      expect(pedidosLogout()).toHaveLength(1);
+      responder(vacia);
+      await cierre;
+      expect(pendientes()).toEqual([]);
+    });
+
+    it('pasados 7 días lo descarta sin enviarlo: el token ya venció', async () => {
+      await salirSinRed();
+      global.fetch.mockClear();
+      ahora += SIETE_DIAS + 1;
+      logout = 204;
+      await reintentarCierresPendientes();
+      expect(pedidosLogout()).toHaveLength(0);
+      expect(pendientes()).toEqual([]);
+    });
+
+    it('guarda como mucho los 10 más recientes', async () => {
+      for (let i = 1; i <= 12; i += 1) {
+        tokenAna = `tok-ana-${i}`;
+        await salirSinRed();
+      }
+      expect(pendientes().map((c) => c.token)).toEqual([...Array(10)].map((_, i) => `tok-ana-${i + 3}`));
+    });
+
+    it('al abrir la app lo reintenta', async () => {
+      await salirSinRed();
+      global.fetch.mockClear();
+      logout = 204;
+      await restaurarSesion();
+      await reintentarCierresPendientes();
+      expect(pedidosLogout().map(bearer)).toEqual(['Bearer tok-ana']);
+      expect(pendientes()).toEqual([]);
+    });
+
+    it('al entrar con otra cuenta revoca el token viejo y no el nuevo', async () => {
+      await salirSinRed();
+      global.fetch.mockClear();
+      logout = 204;
+      await entrarComo('luis@mitienda.com');
+      expect(pedidosLogout().map(bearer)).toEqual(['Bearer tok-ana']);
+      expect(obtenerToken()).toBe('tok-luis');
+      expect(pendientes()).toEqual([]);
+      await cerrarSesion();
+    });
+
+    it('un 401 del token viejo no cierra la sesión de la cuenta nueva', async () => {
+      await salirSinRed();
+      logout = 401;
+      await entrarComo('luis@mitienda.com');
+      expect(obtenerToken()).toBe('tok-luis');
+      expect(almacen.get('mano_dura_sesion_token')).toBe('tok-luis');
+      logout = 204;
+      await cerrarSesion();
+    });
+
+    it('ningún token aparece en la consola', async () => {
+      const consola = jest.spyOn(console, 'log').mockImplementation(() => {});
+      try {
+        await salirSinRed();
+        logout = 503;
+        await reintentarCierresPendientes();
+        const escrito = JSON.stringify(consola.mock.calls.map((args) => args.map(String)));
+        expect(escrito).not.toMatch(/tok-ana|ExponentPushToken/);
+      } finally {
+        consola.mockRestore();
+      }
+    });
+
+    it('en web la lista queda solo en memoria', async () => {
+      Platform.OS = 'web';
+      await salirSinRed();
+      expect(almacen.has(CLAVE)).toBe(false);
+      global.fetch.mockClear();
+      logout = 204;
+      await reintentarCierresPendientes();
+      expect(pedidosLogout().map(bearer)).toEqual(['Bearer tok-ana']);
+      global.fetch.mockClear();
+      await reintentarCierresPendientes();
+      expect(pedidosLogout()).toHaveLength(0);
+    });
   });
 });

@@ -9,6 +9,7 @@ import { Accelerometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 
+import { leerUbicacion } from '../services/ubicacion';
 import { COLORES, ESPACIO, TIPO } from '../theme';
 import Boton from './ui/Boton';
 import BotonAjustes from './ui/BotonAjustes';
@@ -56,15 +57,9 @@ export default function LecturaSensores({ activo = true }) {
         );
         return;
       }
-      const posicion = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const posicion = await leerUbicacion();
       if (!vigente.current) return;
-      setUbicacion({
-        latitud: posicion.coords.latitude,
-        longitud: posicion.coords.longitude,
-        precision: posicion.coords.accuracy,
-      });
+      setUbicacion(posicion);
     } catch (e) {
       console.log('Error al leer la ubicación:', e);
       setError(

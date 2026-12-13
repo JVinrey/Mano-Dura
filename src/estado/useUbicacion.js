@@ -8,6 +8,7 @@
 import * as Location from 'expo-location';
 import { useState } from 'react';
 
+import { leerUbicacion } from '../services/ubicacion';
 import useMontado from './useMontado';
 
 export default function useUbicacion(inicial = null) {
@@ -33,10 +34,9 @@ export default function useUbicacion(inicial = null) {
         });
         return;
       }
-      // Precisión balanceada: rápida y suficiente para encontrar el depósito
-      const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const posicion = await leerUbicacion();
       if (!montado.current) return;
-      setUbicacion({ latitud: coords.latitude, longitud: coords.longitude, precision: coords.accuracy });
+      setUbicacion(posicion);
     } catch (e) {
       console.log('Error al obtener ubicación:', e);
       if (montado.current) setFalla({ error: 'No se pudo obtener la ubicación actual', bloqueado: false });

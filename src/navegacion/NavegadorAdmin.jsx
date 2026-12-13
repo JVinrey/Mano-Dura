@@ -23,7 +23,7 @@ import InicioScreen from '../screens/InicioScreen';
 import InventarioScreen from '../screens/InventarioScreen';
 import NotificacionesPush from '../screens/NotificacionesPush';
 import SolicitudesAdminScreen from '../screens/SolicitudesAdminScreen';
-import { registrarTokenPush } from '../services/sesion';
+import { registrarTokenPush, tokenPushActual } from '../services/sesion';
 import { ESTADOS_PAGO } from '../utils/cuenta';
 import { ESTADOS } from '../utils/solicitudes';
 import MarcoPrincipal from './MarcoPrincipal';
@@ -169,7 +169,7 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
         onRechazarComprobante={cuentas.rechazarComprobante}
       />
     ),
-    avisos: () => <NotificacionesPush onTokenObtenido={registrarTokenPush} />,
+    avisos: () => <NotificacionesPush tokenInicial={tokenPushActual()} onTokenObtenido={registrarTokenPush} />,
     cuenta: () => <CuentaScreen usuarioId={usuario.id} nombreSesion={usuario.nombre} />,
   };
 

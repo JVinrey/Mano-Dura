@@ -30,6 +30,14 @@ describe('Avisos', () => {
     expect(screen.getByText('Activo')).toBeOnTheScreen();
   });
 
+  it('muestra el token que la app ya registró al entrar, oculto', async () => {
+    Notifications.getPermissionsAsync.mockResolvedValue(permiso(true));
+    await render(<NotificacionesPush tokenInicial="ExponentPushToken[abcdefghijklmnop]" />);
+    expect(await screen.findByText(PERMITIDOS)).toBeOnTheScreen();
+    expect(screen.getByText(/ExponentPushToken\[abcd…mnop\]/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Volver a obtener token' })).toBeOnTheScreen();
+  });
+
   it('sin permiso sigue diciendo que todavía no se permitieron', async () => {
     Notifications.getPermissionsAsync.mockResolvedValue(permiso(false));
     await render(<NotificacionesPush />);

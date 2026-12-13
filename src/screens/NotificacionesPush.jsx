@@ -34,12 +34,13 @@ const SIN_FIREBASE = Constants.expoConfig?.extra?.pushConfigurado === false;
 const SIN_PEDIR = 'Todavía no se permitieron los avisos';
 
 // onTokenObtenido: NavegadorAdmin registra el token en el servidor para recibir sus avisos
-export default function NotificacionesPush({ onTokenObtenido }) {
+// tokenInicial: el que la app ya registró al entrar (se muestra sin pedirlo otra vez)
+export default function NotificacionesPush({ tokenInicial = '', onTokenObtenido }) {
   const [estado, setEstado] = useState('pendiente'); // 'pendiente' | 'ok' | 'error'
   const [mensaje, setMensaje] = useState(SIN_PEDIR);
   const [cargando, setCargando] = useState(false);
   const [bloqueado, setBloqueado] = useState(false); // Permiso negado para siempre
-  const [token, setToken] = useState('');
+  const [token, setToken] = useState(tokenInicial || '');
   const [tokenVisible, setTokenVisible] = useState(false); // Por defecto se muestra oculto
   const [ultimoAviso, setUltimoAviso] = useState(null); // Última notificación recibida
   const [ultimoToque, setUltimoToque] = useState(null); // Datos de la última notificación tocada

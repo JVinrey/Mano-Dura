@@ -228,6 +228,11 @@ export async function borrarSesionGuardada() {
  * de la cuenta en sesión. Si ese token ya se registró en esta sesión, no repite.
  * Nunca lanza: si algo falla, solo se registra en consola.
  */
+/** Token push de este celular ya registrado para la sesión (o null). Sirve para mostrarlo en Avisos. */
+export function tokenPushActual() {
+  return tokenPushRegistrado || tokenPushGuardado || null;
+}
+
 export async function registrarTokenPush(token) {
   const sesionDelPedido = obtenerToken();
   if (!token || !sesionDelPedido || token === tokenPushRegistrado) return;

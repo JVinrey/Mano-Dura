@@ -2,7 +2,7 @@
 
 > Lógica de negocio, visión de la versión 2 (roles administrador y cliente, crédito) y decisiones pendientes: [docs/LOGICA_DE_NEGOCIO.md](docs/LOGICA_DE_NEGOCIO.md).
 
-**Mano Poderosa** es una aplicación móvil híbrida (Android, iOS y Web con el mismo código) para gestionar una tienda pequeña. Tiene dos roles: el **cliente** arma un carrito y envía **solicitudes** de pedido para retirar en la tienda, y el **administrador** las avanza, las entrega con un código de retiro y administra el inventario (fotografiando cada producto con la **cámara del dispositivo**). Está construida con **React Native + Expo**; los datos viven en el servidor propio (`https://mano-dura-api-laravel.onrender.com`) y `App.js` los mantiene con `useState`.
+**Mano Poderosa** es una aplicación móvil híbrida (Android, iOS y Web con el mismo código) para gestionar una tienda pequeña. Tiene dos roles: el **cliente** arma un carrito y envía **solicitudes** de pedido para retirar en la tienda, y el **administrador** las avanza, las entrega con un código de retiro y administra el inventario (fotografiando cada producto con la **cámara del dispositivo**). Está construida con **React Native + Expo**; los datos viven en el servidor propio (`https://mano-dura-api-laravel.onrender.com`) y los hooks de `src/estado/` mantienen en memoria lo que se muestra.
 
 ---
 
@@ -61,8 +61,9 @@ npm run lint       # revisar el estilo del código
 | expo-dev-client | ~57.0.20 | Development build (necesaria para push en Android) |
 | expo-secure-store | ~57.0.4 | Token de sesión de la tienda cifrado en el dispositivo |
 | jest / jest-expo | ~29.7.0 / ~57.0.6 | `npm test` |
+| @testing-library/react-native | ^14.1.1 | Pruebas de los flujos completos (desarrollo) |
 
-Datos: servidor de Mano Poderosa (Node.js + Express + PostgreSQL) vía `fetch`. Solo el perfil queda en SQLite local (`expo-sqlite`, `mano_dura.db`); en web, en memoria (`baseDatos.web.js`). Íconos del menú: `@expo/vector-icons`.
+Datos: servidor de Mano Poderosa (Laravel + PostgreSQL) vía `fetch`. Solo el perfil queda en SQLite local (`expo-sqlite`, `mano_dura.db`); en web, en memoria (`baseDatos.web.js`). Íconos del menú: `@expo/vector-icons`.
 
 ---
 
@@ -71,15 +72,41 @@ Datos: servidor de Mano Poderosa (Node.js + Express + PostgreSQL) vía `fetch`. 
 ```
 camara/
 ├── index.js                     # Punto de entrada: registra App con Expo
-├── App.js                       # Componente raíz: estado global y lógica de negocio
+├── App.js                       # Componente raíz: decide entre carga, login y tienda abierta
 ├── app.json                     # Configuración de Expo (nombre, íconos, permiso de cámara)
 ├── package.json                 # Dependencias y scripts
 ├── assets/                      # Ícono, splash y favicon
+├── App.test.js                  # Pruebas de los flujos completos con el servidor simulado
 └── src/
+    ├── estado/                  # Hooks: estado y acciones de cada tema
+    │   ├── useSesion.js         # Quién está adentro: restaurar, entrar, salir, sesión expirada
+    │   ├── useDatosTienda.js    # Copia de lo leído del servidor: cargar() y recargar()
+    │   ├── useEscritura.js      # Pasos de todo guardado: bloquear, guardar, avisar, recargar
+    │   ├── useRefresco.js       # Deslizar para actualizar
+    │   ├── useMensaje.js        # Aviso que se oculta a los 3 segundos
+    │   ├── useCarrito.js        # Solicitud que se está armando o editando
+    │   ├── useSolicitudesCliente.js # Enviar, editar y cancelar las propias
+    │   ├── useSolicitudesAdmin.js   # Avanzar, cancelar y entregar
+    │   ├── useInventario.js     # Alta de productos y stock, en fila
+    │   ├── useCuentaClientes.js # Clientes, deuda y comprobantes
+    │   ├── useDetalleCliente.js # Cliente abierto por el administrador
+    │   ├── useFuncionEstable.js # Misma función entre dibujos (para filas con memo)
+    │   └── useMontado.js        # ¿La pantalla sigue abierta cuando llega la respuesta?
+    ├── navegacion/
+    │   ├── TiendaAbierta.jsx    # Carga los datos y elige el navegador según el rol
+    │   ├── NavegadorAdmin.jsx   # Une hooks y pantallas del administrador
+    │   ├── NavegadorCliente.jsx # Une hooks y pantallas del cliente
+    │   ├── MarcoPrincipal.jsx   # Barra superior, límite de errores y menú inferior
+    │   ├── useHistorial.js      # Pantalla actual y camino para volver
+    │   ├── useBotonAtras.js     # Botón Atrás de Android
+    │   └── useToqueDeAviso.js   # Abre la pantalla de la notificación tocada
+    ├── pruebas/                 # Datos de ejemplo y prueba de rendimiento
     ├── theme.js                 # Colores, espacios, radios y STOCK_BAJO (design tokens)
     ├── utils/
     │   ├── stock.js             # Reglas de "stock bajo" / "agotado"
     │   ├── solicitudes.js       # Estados, siguiente estado, totales y código de retiro
+    │   ├── listas.js            # Conserva los elementos que no cambiaron al recargar
+    │   ├── mapa.js              # Abre una ubicación en Google Maps
     │   └── cuenta.js            # Deuda, comprobantes y validaciones v2 (monto, parcial, ajuste, registro)
     ├── services/
     │   ├── api.js               # fetch al servidor: URL, Bearer token, 70 s, errores en español
@@ -91,6 +118,10 @@ camara/
     │   ├── errores.js           # ErrorNegocio y mensajeDeError
     │   └── notificaciones.js    # Permisos, token y notificaciones
     ├── components/
+    │   ├── ErrorBoundary.jsx    # Mensaje y Reintentar si una pantalla falla al dibujarse
+    │   ├── PantallaCarga.jsx    # "Cargando…" o error con Reintentar
+    │   ├── FilaCatalogo.jsx · FilaInventario.jsx · FilaCliente.jsx     # Filas con memo
+    │   ├── TarjetaSolicitud.jsx · TarjetaSolicitudAdmin.jsx            # Tarjetas con memo
     │   ├── MenuInferior.jsx     # Barra inferior genérica (opciones por rol, íconos, contador)
     │   ├── ConteoSacudidas.jsx  # Conteo con acelerómetro (usado por Inventario > Contar)
     │   ├── LecturaSensores.jsx  # GPS y acelerómetro en crudo (Inventario > Sensores)
@@ -144,33 +175,43 @@ LoginScreen ── credenciales incorrectas ──► muestra error en rojo
         └── MenuInferior (siempre visible abajo, opciones según el rol)
 ```
 
-La navegación es manual: `App.js` guarda en `pantallaActual` qué pantalla mostrar y la cambia cuando se presiona un botón del `MenuInferior`. No se usa ninguna librería de navegación.
+La navegación es manual: cada navegador usa `useHistorial`, que guarda el camino de pantallas visitadas. No se usa ninguna librería de navegación.
+
+**Botón Atrás de Android:** vuelve a la pantalla anterior; si el administrador tiene abierto el detalle de un cliente, primero lo cierra; en la pantalla inicial del rol deja salir de la app. Una pantalla no se repite en el camino, y volver a la inicial lo reinicia.
+
+**Deslizar para actualizar:** Inicio, Solicitudes, Inventario, Clientes (lista, detalle y comprobantes), Catálogo, Mis solicitudes y Mi cuenta releen el servidor. Si falla, se conserva lo que se veía y aparece el motivo. En web no existe el gesto.
 
 ---
 
-## Arquitectura: estado en App.js y props hacia abajo
+## Arquitectura: hooks por tema y props hacia abajo
 
-El estado vive en `App.js` y se pasa a las pantallas por **props**. Las pantallas no modifican datos directamente: reciben funciones (`onEnviar`, `onCancelar`, `onAvanzar`, etc.) y las llaman cuando el usuario presiona un botón. No se usa Context ni Redux. La **fuente de verdad es el servidor**: cada operación llama a `src/services/tienda.js` y luego `recargar()` vuelve a leer productos y solicitudes.
+`App.js` solo decide entre carga, login y tienda abierta. El estado vive en los hooks de `src/estado/`, un hook por tema. Los navegadores unen esos hooks con las pantallas y les pasan datos y funciones por **props**. Las pantallas no modifican datos directamente. No se usa Context ni Redux: entre el navegador y la pantalla hay un solo nivel. La **fuente de verdad es el servidor**: cada operación llama a `src/services/tienda.js` y luego `recargar()` vuelve a leer.
 
 ```
-App.js  (estado + funciones)  ◄──►  tienda.js / sesion.js ──► api.js ──► servidor /api/v1
-  │ props: datos + funciones
-  ▼
-Screens (solo muestran datos y llaman funciones)
+App.js ─ useSesion
+  └─ TiendaAbierta (key = número de sesión) ─ useDatosTienda
+       └─ NavegadorAdmin | NavegadorCliente ─ demás hooks ◄──► tienda.js ──► api.js ──► servidor
+            └─ MarcoPrincipal ─ Screens (muestran datos y llaman funciones)
 ```
 
-### Variables de estado principales
+### Reglas que cumplen los hooks
 
-| Estado | Qué guarda |
+- **Nada pasa de una cuenta a otra:** cada sesión tiene un número que se usa como `key`; al salir, React descarta todo el estado.
+- **Una respuesta vieja no pisa a una nueva:** las recargas se numeran y la que llega tarde se descarta.
+- **Guardado no es lo mismo que recargado:** si el servidor guardó pero falla la lectura posterior, se avisa "guardado, no se pudo actualizar"; así nadie repite la operación.
+- **Un guardado a la vez** (`useEscritura`); los cambios de stock van en fila (`useInventario`).
+- **Listas largas:** las filas usan `memo`, reciben funciones estables y `mantenerIguales` conserva los objetos que no cambiaron. `src/pruebas/rendimiento.test.js` cuenta los redibujos.
+
+### Dónde está cada dato
+
+| Dato | Hook |
 |---|---|
-| `usuario` | Cuenta en sesión (`id`, `nombre`, `rol`, `correo`, `clienteId`) o `null` |
-| `pantallaActual` | Pestaña activa (cliente: `catalogo`, `carrito`, `misSolicitudes`, `miCuenta`; admin: `inicio`, `solicitudes`, `inventario`, `clientes`, `avisos`) |
-| `cuenta` / `comprobantes` | Cliente: su cuenta (`GET /cuenta`) y sus comprobantes. Admin: `comprobantes` = todos |
-| `clientes` / `clienteAbiertoId` / `clienteDetalle` | Admin: lista de clientes y el detalle abierto dentro de la pestaña Clientes |
-| `productos` / `solicitudes` | Lo leído del servidor; `misSolicitudes` se deriva filtrando por `usuario.clienteId` |
-| `carrito` | Productos y cantidades que el cliente está armando (en memoria) |
-| `editandoId` | Solicitud Pendiente que se está editando (o `null`) |
-| `mensaje` / `errorSolicitud` / `errorAdmin` | Avisos y errores de negocio mostrados como texto en pantalla |
+| Cuenta en sesión (`id`, `nombre`, `rol`, `correo`, `clienteId`) | `useSesion` |
+| `productos`, `solicitudes`, `comprobantes`, `clientes` (admin), `cuenta` (cliente) | `useDatosTienda` |
+| Pantalla actual (cliente: `catalogo`, `carrito`, `misSolicitudes`, `miCuenta`; admin: `inicio`, `solicitudes`, `inventario`, `clientes`, `avisos`; ambos: `cuenta`) | `useHistorial` |
+| Carrito, nota y solicitud que se edita | `useCarrito` |
+| Detalle del cliente abierto | `useDetalleCliente` |
+| `guardando` / `mensaje` / `refrescando` | `useEscritura` / `useMensaje` / `useRefresco` |
 
 ### Operaciones contra el servidor (`tienda.js`)
 
@@ -192,7 +233,7 @@ Screens (solo muestran datos y llaman funciones)
 | `cambiarLimiteCredito` | `PATCH /clientes/:id/limite-credito` (`null` = valor por defecto) |
 | `anotarCargo` / `registrarAjuste` | `POST /clientes/:id/cargos` / `POST /clientes/:id/ajustes` |
 
-`sesion.registrarCuenta` usa `POST /auth/registro`. `recargar()` lee además, según el rol, la cuenta y los comprobantes (cliente) o los clientes, los comprobantes y el detalle abierto (admin).
+`sesion.registrarCuenta` usa `POST /auth/registro`. `recargar()` lee, según el rol, también la cuenta y los comprobantes (cliente) o los clientes, los comprobantes y el detalle abierto (admin).
 
 `mapeos.js` convierte cada objeto: ids de producto a texto, `imagenUrl` a URL absoluta, fechas ISO a milisegundos y reserva → solicitud (`cliente` = `clienteId`, `clienteNombre`, `items`). El admin no recibe `codigo` (queda `null`).
 
@@ -289,11 +330,11 @@ No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` 
 
 ### Pruebas
 
-`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
+`npm test` ejecuta Jest con `jest-expo` (`jest --runInBand`). Cubren `totalSolicitud`, `esHoy`, `SIGUIENTE_ESTADO`, `esStockBajo`, `describirStock`, y la conexión al servidor con `fetch` simulado: `api.js` (token, errores del servidor, sin red, tiempo agotado, 401), `mapeos.js`, `tienda.js` y `sesion.js` (SecureStore, restaurar, token vencido, registro push, crear cuenta), además de `utils/cuenta.js` (monto, pago parcial, ajuste, límite, registro, orden de comprobantes). `App.test.js` prueba los flujos completos con React Native Testing Library: entrar y salir, enviar, editar, entregar, botón Atrás, deslizar para actualizar, respuestas tardías y fallas. Los archivos `*.test.js` declaran las globales de Jest en `eslint.config.js`.
 
 ### MenuInferior
 - **Props:** `opciones` (`{ clave, texto, icono, contador }`), `actual`, `onCambiar`
-- No conoce roles: `App.js` le pasa las opciones de cada rol. Con más de 5 opciones usa rótulos e íconos compactos (`TIPO.menuCompacto`) para entrar en ~360 dp. Íconos Ionicons (`-outline` inactivo, relleno activo); el contador aparece como globo sobre el ícono y se oculta en 0.
+- No conoce roles: cada navegador le pasa las opciones de cada rol. Con más de 5 opciones usa rótulos e íconos compactos (`TIPO.menuCompacto`) para entrar en ~360 dp. Íconos Ionicons (`-outline` inactivo, relleno activo); el contador aparece como globo sobre el ícono y se oculta en 0.
 
 ---
 
@@ -337,4 +378,4 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 
 ## Resumen para exponer (2 minutos)
 
-> Mano Poderosa es una app móvil híbrida construida con React Native y Expo para gestionar una tienda pequeña. Tiene dos roles: el cliente arma un carrito y envía solicitudes de pedido; el administrador las avanza, las entrega validando un código de retiro y administra el inventario (con foto de la cámara y conteo por sacudidas). Los datos viven en un servidor propio (Node.js + PostgreSQL), se manejan desde `App.js` con `useState` y se distribuyen a las pantallas por props. La misma base de código corre en Android, iOS y Web.
+> Mano Poderosa es una app móvil híbrida construida con React Native y Expo para gestionar una tienda pequeña. Tiene dos roles: el cliente arma un carrito y envía solicitudes de pedido; el administrador las avanza, las entrega validando un código de retiro y administra el inventario (con foto de la cámara y conteo por sacudidas). Los datos viven en un servidor propio (Laravel + PostgreSQL), se manejan con hooks propios por tema y se distribuyen a las pantallas por props. La misma base de código corre en Android, iOS y Web.

@@ -30,11 +30,11 @@ Nació como proyecto académico (materia de aplicaciones híbridas: prácticas d
 | Pieza | Detalle |
 |---|---|
 | Framework | React Native + **Expo SDK 57** (JavaScript, sin TypeScript) |
-| Navegación | Manual por estado (`pantallaActual` en `App.js`) + `MenuInferior`. No usa Expo Router todavía. |
-| Estado | `App.js` ("levantar el estado") mantiene en memoria lo que se muestra, pero **la fuente de verdad es el servidor**: productos, inventario y solicitudes (el backend las llama "reservas"). Tras cada operación `App.js` vuelve a leer del servidor (`recargar`). |
+| Navegación | Manual, en `src/navegacion/`: `NavegadorAdmin`, `NavegadorCliente` e historial propio (`useHistorial`) con botón Atrás de Android. No usa Expo Router. |
+| Estado | Hooks por tema en `src/estado/` mantienen en memoria lo que se muestra, pero **la fuente de verdad es el servidor**: productos, inventario y solicitudes (el backend las llama "reservas"). Tras cada operación se vuelve a leer del servidor (`recargar`). |
 | Backend | `https://mano-dura-api-laravel.onrender.com`, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`, ver `.env.example`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
 | Módulos nativos | `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (solo el perfil local), `expo-secure-store` (token de sesión), `@expo/vector-icons` (íconos del menú) |
-| Pruebas | Jest + `jest-expo`. Comando: `npm test` (`jest --runInBand`). |
+| Pruebas | Jest + `jest-expo` y React Native Testing Library para los flujos completos. Comando: `npm test` (`jest --runInBand`). |
 | Build | EAS Build, perfil `development` (APK de distribución interna). Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
 | Gestor de paquetes | **Solo npm** (`package-lock.json`). Instalar siempre con `npx expo install <paquete>`. |
 | Paquete Android | `com.manodura.tienda` |
@@ -78,7 +78,7 @@ La barra superior tiene, para los dos roles, el botón **Cuenta** (perfil local)
 
 ### 2.3 Arquitectura y convenciones
 
-- **Lógica de negocio en `App.js`**; las pantallas reciben datos y funciones por props y no modifican datos directamente.
+- **Estado y acciones en los hooks de `src/estado/`**, unidos a las pantallas por los navegadores; `App.js` solo compone. Las pantallas reciben datos y funciones por props y no modifican datos directamente.
 - **Diseño minimalista monocromático**: tokens en `src/theme.js` (colores, tipografía, radios, espaciado, `STOCK_BAJO = 3`). Ningún color literal fuera de `theme.js`.
 - **Componentes compartidos** en `src/components/ui/`: `Boton`, `Tarjeta`, `Encabezado`, `Miniatura`, `Etiqueta`, `Chips`, `CampoTexto`, `EstadoVacio`, `Aviso`, `SelectorCantidad`, `Confirmacion` (pregunta en pantalla antes de guardar). Toda pantalla nueva se construye con ellos; no se duplican estilos.
 - **Servidor** encapsulado en `src/services/`: `api.js` (fetch con token, tiempo máximo y errores en español), `sesion.js` (login/logout), `tienda.js` (productos, inventario, solicitudes, cuenta, clientes y comprobantes) y `mapeos.js` (objetos del servidor → forma de la app). Las pantallas no llaman al servidor.

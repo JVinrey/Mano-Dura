@@ -302,9 +302,14 @@ export async function registrarCuenta({ nombre, correo, telefono, clave }) {
  * Cambia la contraseña de la cuenta en sesión (POST /auth/clave, responde 204).
  * El servidor cierra las sesiones de los otros dispositivos; esta sigue abierta con
  * el mismo token. Si la actual no coincide responde VALIDACION en "claveActual".
+ *
+ * También borra los tokens push de la cuenta salvo el que se le envía: va el de este
+ * celular (si tiene uno), para que los avisos sigan llegando aquí y no a los otros.
  */
 export async function cambiarClave({ claveActual, claveNueva }) {
-  await pedir('/auth/clave', { metodo: 'POST', cuerpo: { claveActual, claveNueva } });
+  const pushToken = tokenPushActual();
+  const cuerpo = pushToken ? { claveActual, claveNueva, pushToken } : { claveActual, claveNueva };
+  await pedir('/auth/clave', { metodo: 'POST', cuerpo });
 }
 
 /**

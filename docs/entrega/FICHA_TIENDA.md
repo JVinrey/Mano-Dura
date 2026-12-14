@@ -111,13 +111,13 @@ Datos que **no salen del celular**: el perfil de la pantalla Cuenta (nombre, cor
 ## 6. Política de privacidad
 
 **Mano Poderosa — Política de privacidad**
-Vigente desde: [COMPLETAR: fecha de publicación]. Responsable: [COMPLETAR: nombre del equipo o de la tienda] — [COMPLETAR: correo de contacto].
+Vigente desde: [COMPLETAR: fecha de publicación]. Responsable: Grupo 7, Aplicaciones Móviles Híbridas (Uleam) — [COMPLETAR: correo de contacto].
 
 **Qué datos usamos.** Para crear tu cuenta pedimos nombre, correo, teléfono y una clave. La clave se guarda en el servidor con un algoritmo de un solo sentido (bcrypt): nadie puede leerla. Con tu uso se registran tus pedidos, tu deuda, tus pagos y las fotos de comprobantes que subas. Si administras la tienda, también las fotos y la ubicación del depósito de los productos.
 
 **Para qué.** Solo para que funcionen los pedidos, el retiro en el local y la cuenta de crédito con la tienda. No hay publicidad, perfiles comerciales ni venta de datos.
 
-**Dónde se guardan.** En el servidor de la tienda (API en Render, región Oregón, Estados Unidos; base PostgreSQL en Neon, región [COMPLETAR: región elegida en Neon]) y, en parte, en tu celular:
+**Dónde se guardan.** En el servidor de la tienda (API en Render, región Oregón, Estados Unidos; base PostgreSQL en Neon, región us-east-2, Estados Unidos) y, en parte, en tu celular:
 - El token de sesión, cifrado con el almacén seguro del sistema.
 - Una copia de tus datos, para verlos sin conexión, y los pedidos que esperan red. Al cerrar sesión se borra la copia; los pedidos en espera quedan en el celular hasta que vuelvas a entrar con tu cuenta.
 - El perfil de la pantalla Cuenta (incluida la cédula, si la escribes) queda **solo en el celular** y nunca se envía al servidor. Se borra al cerrar sesión y no se incluye en las copias de seguridad de Android.

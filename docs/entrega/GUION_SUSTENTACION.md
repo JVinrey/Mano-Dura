@@ -229,9 +229,11 @@ Sí, en Render (plan gratuito) con PostgreSQL en Neon. El plan gratuito se duerm
 <!--d:tabla.aportes-->
 | Integrante | Aporte |
 |---|---|
-| [COMPLETAR: integrante 1] | [COMPLETAR: qué hizo, con archivos o módulos] |
-| [COMPLETAR: integrante 2] | [COMPLETAR: qué hizo, con archivos o módulos] |
-| [COMPLETAR: integrante 3] | [COMPLETAR: qué hizo, con archivos o módulos] |
+| Alonzo Vinces Joustin Joshue | Primera integración de la app con la API y sus pruebas (src/services), perfil local del usuario, unificación de la app móvil (PR #1) e identidad de la app: nombre «Mano Poderosa», ícono y textos de presentación. |
+| Choez Suárez Johan Franklin | Backend completo en Laravel 13 y PostgreSQL (repositorio mano-poderosa-api: migraciones, servicios, autenticación con Sanctum, pruebas PHPUnit y colección Newman), migración de la app al backend propio, reservas con comprobante, fiados, vencimientos y estadísticas, despliegue en Render con Neon y coordinación de la entrega final. |
+| Cobeña Naranjo Alan Joel | Plan de pruebas funcionales (docs/entrega/PLAN_DE_PRUEBAS.md): casos por rol de clienta y administrador, verificación en emulador y celular, registro de capturas y seguimiento de los errores encontrados durante las rondas de prueba (docs/entrega/INCIDENCIAS.md). |
+| Pico Quijije Ruddy Paul | Diseño de la experiencia de uso: flujo de pantallas de clienta y administrador, revisión de textos, colores y accesibilidad de la interfaz (docs/entrega/DISENO_UI.md), ficha de la app (FICHA_TIENDA.md) y guion de la sustentación (GUION_SUSTENTACION.md). |
+| Vinces Reyes Josué Alexander | Base de la app con Expo y React Native, notificaciones push con Firebase, roles de administrador y clienta con carrito y almacenamiento SQLite, pantalla de consumo de API pública, documentación de configuración de Expo y Firebase, lógica de negocio inicial y configuración de la compilación Android. |
 <!--/d-->
 
 Cada integrante presenta los pasos de la sección 2 que corresponden a su aporte y prepara las preguntas de ese tema.

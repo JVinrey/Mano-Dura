@@ -2,26 +2,36 @@
   "_ayuda": "Único lugar para editar cifras y datos del equipo. Después: node scripts/actualizar-datos.js (Markdown) y python scripts/generar-informe.py (PDF). Un valor que empieza con [COMPLETAR se ve resaltado en el PDF.",
   "equipo": {
     "integrantes": [
-      "[COMPLETAR: apellidos y nombres del integrante 1]",
-      "[COMPLETAR: apellidos y nombres del integrante 2]",
-      "[COMPLETAR: apellidos y nombres del integrante 3]"
+      "Alonzo Vinces Joustin Joshue",
+      "Choez Suárez Johan Franklin",
+      "Cobeña Naranjo Alan Joel",
+      "Pico Quijije Ruddy Paul",
+      "Vinces Reyes Josué Alexander"
     ],
-    "grupo": "[COMPLETAR: número o nombre del grupo]",
+    "grupo": "Grupo 7",
     "aportes": [
       {
-        "integrante": "[COMPLETAR: integrante 1]",
-        "aporte": "[COMPLETAR: qué hizo, con archivos o módulos]"
+        "integrante": "Alonzo Vinces Joustin Joshue",
+        "aporte": "Primera integración de la app con la API y sus pruebas (src/services), perfil local del usuario, unificación de la app móvil (PR #1) e identidad de la app: nombre «Mano Poderosa», ícono y textos de presentación."
       },
       {
-        "integrante": "[COMPLETAR: integrante 2]",
-        "aporte": "[COMPLETAR: qué hizo, con archivos o módulos]"
+        "integrante": "Choez Suárez Johan Franklin",
+        "aporte": "Backend completo en Laravel 13 y PostgreSQL (repositorio mano-poderosa-api: migraciones, servicios, autenticación con Sanctum, pruebas PHPUnit y colección Newman), migración de la app al backend propio, reservas con comprobante, fiados, vencimientos y estadísticas, despliegue en Render con Neon y coordinación de la entrega final."
       },
       {
-        "integrante": "[COMPLETAR: integrante 3]",
-        "aporte": "[COMPLETAR: qué hizo, con archivos o módulos]"
+        "integrante": "Cobeña Naranjo Alan Joel",
+        "aporte": "Plan de pruebas funcionales (docs/entrega/PLAN_DE_PRUEBAS.md): casos por rol de clienta y administrador, verificación en emulador y celular, registro de capturas y seguimiento de los errores encontrados durante las rondas de prueba (docs/entrega/INCIDENCIAS.md)."
+      },
+      {
+        "integrante": "Pico Quijije Ruddy Paul",
+        "aporte": "Diseño de la experiencia de uso: flujo de pantallas de clienta y administrador, revisión de textos, colores y accesibilidad de la interfaz (docs/entrega/DISENO_UI.md), ficha de la app (FICHA_TIENDA.md) y guion de la sustentación (GUION_SUSTENTACION.md)."
+      },
+      {
+        "integrante": "Vinces Reyes Josué Alexander",
+        "aporte": "Base de la app con Expo y React Native, notificaciones push con Firebase, roles de administrador y clienta con carrito y almacenamiento SQLite, pantalla de consumo de API pública, documentación de configuración de Expo y Firebase, lógica de negocio inicial y configuración de la compilación Android."
       }
     ],
-    "conclusionPropia": "[COMPLETAR: conclusión del equipo con sus palabras: qué aprendió cada integrante y qué haría distinto]"
+    "conclusionPropia": "Como equipo aprendimos que una aplicación móvil híbrida es mucho más que pantallas: depende de un backend confiable, de una base de datos bien diseñada y de pruebas en dispositivos reales. Pasar de un prototipo con datos locales a una app conectada a un servidor propio en Laravel y PostgreSQL nos obligó a pensar en autenticación, manejo de errores sin conexión, permisos del teléfono y notificaciones push. También aprendimos a trabajar con ramas, pull requests y revisiones para no pisarnos el trabajo. Si empezáramos de nuevo, definiríamos el backend y el contrato de la API desde el inicio, probaríamos antes en celulares físicos y repartiríamos las tareas con fechas más claras para equilibrar la carga entre los integrantes."
   },
   "curso": {
     "universidad": "Universidad Laica Eloy Alfaro de Manabí (Uleam)",
@@ -31,7 +41,7 @@
     "nivel": "Séptimo",
     "paralelo": "A",
     "docente": "Ing. César Stalin Villavicencio Palacios, Mg.",
-    "fecha": "[COMPLETAR: fecha de entrega, por ejemplo 15 de diciembre de 2026]"
+    "fecha": "14 de diciembre de 2026"
   },
   "enlaces": {
     "repoApp": "https://github.com/JVinrey/Mano-Dura (rama main)",

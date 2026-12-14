@@ -28,7 +28,8 @@ import { CENTRADO, COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../the
 import { totalPorCobrar, valorInventario } from '../utils/productos';
 import { ESTADOS, esHoy } from '../utils/solicitudes';
 import { describirStock, hayQueReponer } from '../utils/stock';
-import { DIAS_AVISO_VENCIMIENTO, describirVencimiento, productosPorVencer } from '../utils/vencimiento';
+import useHoy from '../estado/useHoy';
+import { DIAS_AVISO_VENCIMIENTO, describirVencimiento, fechaParaCalendario, productosPorVencer } from '../utils/vencimiento';
 
 // En Inicio se ven los más urgentes; el resto, en Inventario
 const MAXIMO_POR_VENCER = 3;
@@ -46,6 +47,7 @@ export default function InicioScreen({
   refrescando = false,
   onRefrescar,
 }) {
+  const ahora = fechaParaCalendario(useHoy()); // cambia a la medianoche
   // filter devuelve solo las solicitudes que cumplen la condición; length las cuenta
   const enPreparacion = solicitudes.filter((s) => s.estado === ESTADOS.EN_PREPARACION).length;
   const listas = solicitudes.filter((s) => s.estado === ESTADOS.LISTA).length;
@@ -60,7 +62,7 @@ export default function InicioScreen({
     .sort((a, b) => a.stock - b.stock);
 
   // Con stock y que vencen pronto (o ya vencieron), el más urgente primero
-  const porVencer = productosPorVencer(productos);
+  const porVencer = productosPorVencer(productos, ahora);
 
   // Cada dato del resumen: número grande + rótulo chico
   const datos = [
@@ -148,7 +150,7 @@ export default function InicioScreen({
       ) : (
         <View style={styles.seccion}>
           {porVencer.slice(0, MAXIMO_POR_VENCER).map((producto) => {
-            const estado = describirVencimiento(producto.fechaVencimiento);
+            const estado = describirVencimiento(producto.fechaVencimiento, ahora);
             return (
               <Tarjeta key={producto.id} style={styles.filaProducto}>
                 <Text style={styles.nombre} numberOfLines={2}>

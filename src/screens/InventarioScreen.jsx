@@ -35,12 +35,13 @@ import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import useFuncionEstable from '../estado/useFuncionEstable';
+import useHoy from '../estado/useHoy';
 import useBotonAtras from '../navegacion/useBotonAtras';
 import { CENTRADO, COLORES, ESPACIO, TIPO } from '../theme';
 import { buscarPorCodigo } from '../utils/codigoBarras';
 import { filtrarProductos } from '../utils/productos';
 import { hayQueReponer } from '../utils/stock';
-import { DIAS_AVISO_VENCIMIENTO, productosPorVencer } from '../utils/vencimiento';
+import { DIAS_AVISO_VENCIMIENTO, fechaParaCalendario, productosPorVencer } from '../utils/vencimiento';
 
 // Conteo físico: ocupa la pantalla; "‹ Inventario" y Atrás vuelven a la lista
 function ModoContar({ productos, onAjustarStock, mensaje, onCerrarMensaje, onVolver }) {
@@ -83,6 +84,7 @@ export default function InventarioScreen({
   onCambiarFiltro,
 }) {
   const [contando, setContando] = useState(false); // true = conteo por sacudidas
+  const hoy = useHoy(); // cambia a la medianoche: las etiquetas de vencimiento se actualizan
   const [busqueda, setBusqueda] = useState('');
   const [escaneando, setEscaneando] = useState(false);
   // null = se ve la lista. "producto" null = alta, con "codigo" si se escaneó uno
@@ -142,7 +144,7 @@ export default function InventarioScreen({
   }
 
   // ---------- Modo Lista ----------
-  const porVencer = productosPorVencer(productos);
+  const porVencer = productosPorVencer(productos, fechaParaCalendario(hoy));
   const porReponer = productos.filter(hayQueReponer);
   const delFiltro = { todos: productos, porVencer, reponer: porReponer }[filtro] || productos;
   const visibles = filtrarProductos(delFiltro, busqueda);
@@ -240,9 +242,11 @@ export default function InventarioScreen({
             </EstadoVacio>
           )
         }
+        extraData={hoy}
         renderItem={({ item }) => (
           <FilaInventario
             producto={item}
+            hoy={hoy}
             mostrarCodigo={buscaCodigo}
             onSumar={onSumarStock}
             onRestar={onRestarStock}

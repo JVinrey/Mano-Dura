@@ -6,6 +6,8 @@
  *
  * Props:
  * - producto
+ * - hoy: fecha del día ("AAAA-MM-DD", useHoy). Va como prop para que memo redibuje la
+ *   fila al cambiar el día: si no, después de la medianoche seguiría la etiqueta de ayer
  * - mostrarCodigo: agrega el código de barras (solo al buscar por código)
  * - onSumar / onRestar / onEditar: función (producto). Deben ser siempre las mismas funciones.
  */
@@ -15,16 +17,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 import { abrirMapa } from '../utils/mapa';
 import { describirStock } from '../utils/stock';
-import { describirVencimiento } from '../utils/vencimiento';
+import { describirVencimiento, fechaParaCalendario } from '../utils/vencimiento';
 import Etiqueta from './ui/Etiqueta';
 import Miniatura from './ui/Miniatura';
 import SelectorCantidad from './ui/SelectorCantidad';
 import Tarjeta from './ui/Tarjeta';
 
-function FilaInventario({ producto, mostrarCodigo = false, onSumar, onRestar, onEditar }) {
+function FilaInventario({ producto, hoy, mostrarCodigo = false, onSumar, onRestar, onEditar }) {
   const estadoStock = describirStock(producto.stock, producto.stockMinimo);
   // Sin fecha (o una copia guardada antes de que existiera) no hay etiqueta
-  const vencimiento = describirVencimiento(producto.fechaVencimiento);
+  const vencimiento = describirVencimiento(producto.fechaVencimiento, hoy ? fechaParaCalendario(hoy) : undefined);
   const etiquetas = [estadoStock.tono ? estadoStock.texto : '', vencimiento?.texto].filter(Boolean);
   return (
     <Tarjeta>

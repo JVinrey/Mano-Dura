@@ -35,18 +35,18 @@ npm run lint       # revisar el estilo del código
 
 | Módulo | Qué permite hacer |
 |---|---|
-| **Login** | Ingresar con correo y contraseña (Mostrar/Ocultar) contra el servidor; el rol decide el menú. Modo **Crear cuenta** (nombre, correo, teléfono, contraseña y confirmación → `POST /auth/registro`, entra directo; si la tienda ya lo registró por teléfono, se vincula su historial). La sesión (token de Laravel Sanctum) queda guardada y se recupera al abrir la app. Muestra error si los campos están vacíos, no coinciden o no hay conexión. |
+| **Login** | Ingresar con correo y contraseña (Mostrar/Ocultar) contra el servidor; el rol decide el menú. Modo **Crear cuenta** (nombre, correo, teléfono, contraseña y confirmación → `POST /auth/registro`, entra directo; si la tienda ya lo registró por teléfono, se vincula su historial). La sesión (token de Laravel Sanctum) queda guardada y se recupera al abrir la app. Muestra error si los campos están vacíos, no coinciden o no hay conexión. Al abrir **despierta el servidor** (`GET /salud` en segundo plano) y, si el ingreso tarda más de 3 s, explica "Despertando el servidor, puede tardar hasta un minuto…" (o "La conexión está lenta" si ya respondió). |
 | **Barra superior** | Nombre de la tienda, botón **Cuenta** (perfil) y botón **Salir** (borra la sesión). |
-| **Catálogo** (cliente) | Buscar, filtrar (Todos / Disponibles / Stock bajo) y **Agregar** al carrito. "Agregar" se deshabilita al llegar al stock. |
+| **Catálogo** (cliente) | Buscar, filtrar (Todos / Disponibles / Stock bajo, según el stock mínimo de cada producto) y **Agregar** al carrito. "Agregar" se deshabilita al llegar al stock. |
 | **Solicitud** (cliente) | Carrito con cantidades, nota opcional y **Enviar solicitud**; también edita una solicitud Pendiente. |
 | **Mis solicitudes** (cliente) | Estado, código de retiro, ítems y total; Editar solo si está Pendiente; Cancelar (con confirmación) si está Pendiente o En preparación. |
 | **Mi cuenta** (cliente) | Deuda, límite de crédito y si las solicitudes están bloqueadas; subir comprobante (galería o cámara + monto); comprobantes propios con estado y motivo de rechazo; historial de movimientos (cargo / pago / ajuste). |
-| **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy), **Comprobantes por aprobar** (con botón Revisar), **valor del inventario**, **total por cobrar** y productos con stock bajo. |
+| **Inicio** (admin) | Contadores (En preparación, Lista para retirar, Entregadas hoy), **gráfico de los últimos 7 días** (`GET /estadisticas`: ventas o pedidos por día, el día tocado muestra sus números), **Comprobantes por aprobar** (con botón Revisar), **valor del inventario**, **total por cobrar**, **Por vencer** (los 3 más urgentes y "Ver todos") y productos con stock bajo. |
 | **Solicitudes** (admin) | Todas las solicitudes, filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago (Efectivo / Transferencia / Crédito / **Parcial** con monto pagado) y Entregar, Cancelar con confirmación. El menú muestra el número de Pendientes. |
-| **Inventario** (admin) | Chips **Lista / Contar / Sensores**. Lista: buscar por nombre o código, **crear, editar y eliminar** productos (nombre, precio, código de barras, foto y ubicación), **escanear** códigos y stock con **− / +**. Al escanear un producto nuevo, Open Food Facts propone nombre y foto. Contar: **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. Sensores: lectura cruda de GPS y de los ejes X/Y/Z. |
-| **Cuenta** (ambos roles) | Se abre desde la barra superior, sin pestaña nueva. Perfil: nombre, correo, teléfono, dirección, cédula y foto, guardados en SQLite solo en el dispositivo. |
-| **Clientes** (admin) | Chips **Clientes / Comprobantes**. Clientes: lista con teléfono, deuda y si usa la app, búsqueda, registrar cliente de mostrador; al tocar uno se abre su detalle en la misma pestaña (límite de crédito, Anotar cargo, Ajuste con confirmación, historial). Comprobantes: filtro Por aprobar / Aprobados / Rechazados, captura privada (PDF sin vista previa), Aprobar con confirmación y Rechazar con motivo. El menú muestra los comprobantes por aprobar. |
-| **Avisos** (admin) | Permisos de notificaciones, **ExpoPushToken**, notificación local de prueba y último aviso recibido. Cada solicitud registrada dispara una notificación local. |
+| **Inventario** (admin) | Buscar por nombre o código, filtros **Todos / Por vencer / Por reponer**, **crear, editar y eliminar** productos (nombre, precio, código de barras, **fecha de vencimiento**, **stock mínimo**, foto y ubicación), **escanear** códigos y stock con **− / +**. Cada fila muestra "Vencido", "Vence hoy" o "Vence en N días". Al escanear un producto nuevo, Open Food Facts propone nombre y foto. **Contar stock** (sobre la lista): **sacudir el celular** (acelerómetro) y aplicar el conteo al stock. |
+| **Cuenta** (ambos roles) | Se abre desde la barra superior, sin pestaña nueva. Perfil: nombre, correo, teléfono, dirección, cédula y foto, guardados en SQLite solo en el dispositivo. **Cambiar contraseña** (`POST /auth/clave`): actual, nueva y confirmación, Mostrar/Ocultar, errores por campo y aviso de que se cierran las sesiones de los otros dispositivos. |
+| **Clientes** (admin) | Chips **Clientes / Comprobantes**. Clientes: lista con teléfono, deuda y si usa la app, búsqueda, registrar cliente de mostrador; al tocar uno se abre su detalle en la misma pestaña (límite de crédito, Anotar cargo, Ajuste con confirmación, historial). Comprobantes: filtro Por aprobar / Aprobados / Rechazados, captura privada (un PDF se abre con **Abrir PDF**: se descarga con el token y lo abre el visor del sistema; en web, otra pestaña), Aprobar con confirmación y Rechazar con motivo. El menú muestra los comprobantes por aprobar. |
+| **Avisos** (admin) | Si los avisos están activos en este celular (**Activar avisos**, o **Abrir ajustes** si están bloqueados), qué avisos recibe el administrador (pedidos nuevos, comprobantes, productos por vencer) y los **recibidos en la sesión**: tocar uno lleva a su pantalla. El token se registra por debajo y no se muestra. |
 
 ---
 
@@ -109,6 +109,10 @@ mano-poderosa/
     │   ├── useSugerencia.js     # Consulta Open Food Facts para el alta
     │   ├── useCuentaClientes.js # Clientes, deuda y comprobantes
     │   ├── useDetalleCliente.js # Cliente abierto por el administrador
+    │   ├── useEstadisticas.js   # Gráfico de 7 días de Inicio (/estadisticas)
+    │   ├── useCambiarClave.js   # Cambiar contraseña, con errores por campo
+    │   ├── useAbrirPdf.js       # Descargar y abrir un comprobante PDF
+    │   ├── useHistorialAvisos.js # Avisos recibidos en la sesión (pantalla Avisos)
     │   ├── useFuncionEstable.js # Misma función entre dibujos (para filas con memo)
     │   └── useMontado.js        # ¿La pantalla sigue abierta cuando llega la respuesta?
     ├── navegacion/
@@ -122,7 +126,8 @@ mano-poderosa/
     ├── pruebas/                 # Datos de ejemplo, SQLite y red simulados, pruebas sin conexión y de rendimiento
     ├── theme.js                 # Colores, espacios, radios y STOCK_BAJO (design tokens)
     ├── utils/
-    │   ├── stock.js             # Reglas de "stock bajo" / "agotado"
+    │   ├── stock.js             # Reglas de "stock bajo" / "agotado" (con el stock mínimo de cada producto)
+    │   ├── vencimiento.js       # Fechas de vencimiento: días que faltan, etiqueta y campo DD/MM/AAAA
     │   ├── solicitudes.js       # Estados, siguiente estado, totales y código de retiro
     │   ├── cola.js              # Textos de las solicitudes por enviar
     │   ├── uuid.js              # Clave única de cada solicitud
@@ -136,7 +141,8 @@ mano-poderosa/
     │   ├── sesion.js            # Login / restaurar / logout (SecureStore) y registro push
     │   ├── tienda.js            # Productos, inventario, solicitudes, cuenta, clientes y comprobantes
     │   ├── openFoodFacts.js     # API de terceros: nombre y foto por código de barras
-    │   ├── archivos.js · archivos.web.js # Adjuntar y descargar imágenes
+    │   ├── archivos.js · archivos.web.js # Adjuntar y descargar imágenes; abrir comprobantes PDF
+    │   ├── calendario.js · calendario.web.js # Calendario del sistema en Android (en web, solo el campo)
     │   ├── mapeos.js            # Objetos del servidor -> forma que usan las pantallas
     │   ├── baseDatos.js         # SQLite: copia, cola, borrador y perfil, por cuenta
     │   ├── baseDatos.web.js     # La misma API sobre localStorage
@@ -151,8 +157,9 @@ mano-poderosa/
     │   ├── FilaCatalogo.jsx · FilaInventario.jsx · FilaCliente.jsx     # Filas con memo
     │   ├── TarjetaSolicitud.jsx · TarjetaSolicitudAdmin.jsx            # Tarjetas con memo
     │   ├── MenuInferior.jsx     # Barra inferior genérica (opciones por rol, íconos, contador)
-    │   ├── ConteoSacudidas.jsx  # Conteo con acelerómetro (usado por Inventario > Contar)
-    │   ├── LecturaSensores.jsx  # GPS y acelerómetro en crudo (Inventario > Sensores)
+    │   ├── ConteoSacudidas.jsx  # Conteo con acelerómetro (Inventario > Contar stock)
+    │   ├── GraficoSemana.jsx    # Barras de 7 días dibujadas con Views (Inicio)
+    │   ├── FormularioClave.jsx  # Cuenta > Cambiar contraseña
     │   ├── FormularioProducto.jsx # Alta y edición de un producto
     │   ├── EscanerCodigo.jsx    # Cámara que lee códigos, o escribirlos
     │   ├── AtribucionOpenFoodFacts.jsx # Crédito y licencias
@@ -164,6 +171,7 @@ mano-poderosa/
     │   └── ui/                  # Piezas reutilizables usadas por todas las pantallas
     │       ├── Boton.jsx        # Botón primario / secundario / peligro
     │       ├── CampoTexto.jsx   # Etiqueta + input + error
+    │       ├── CampoFecha.jsx   # Fecha DD/MM/AAAA, calendario (Android) y "Sin fecha"
     │       ├── Confirmacion.jsx # Pregunta en pantalla antes de guardar (sin Alert)
     │       ├── Chips.jsx        # Filtros de una sola opción
     │       ├── Encabezado.jsx   # Título y subtítulo de pantalla
@@ -180,11 +188,11 @@ mano-poderosa/
         ├── SolicitudesLocales.jsx # Cliente: Mis solicitudes (editar / cancelar)
         ├── MiCuentaScreen.jsx   # Cliente: deuda, comprobantes e historial
         ├── ClientesAdminScreen.jsx # Admin: clientes (con detalle) y comprobantes
-        ├── InicioScreen.jsx     # Admin: contadores, valor del inventario, por cobrar y stock bajo
+        ├── InicioScreen.jsx     # Admin: contadores, gráfico de 7 días, por vencer, valor del inventario, por cobrar y stock bajo
         ├── SolicitudesAdminScreen.jsx # Admin: avanzar, entregar con código, cancelar
-        ├── InventarioScreen.jsx # Admin: Lista (buscar, escanear, stock), Contar y Sensores
-        ├── NotificacionesPush.jsx # Admin: pestaña Avisos
-        └── CuentaScreen.jsx     # Perfil local (barra superior, ambos roles)
+        ├── InventarioScreen.jsx # Admin: buscar, filtrar, escanear, stock y Contar stock
+        ├── AvisosScreen.jsx     # Admin: pestaña Avisos (estado, tipos y recibidos)
+        └── CuentaScreen.jsx     # Perfil local y cambiar contraseña (barra superior, ambos roles)
 ```
 
 ---
@@ -249,7 +257,8 @@ App.js ─ useSesion
 
 El servidor sigue siendo la fuente de verdad; el celular guarda lo necesario para no depender de él en cada momento.
 
-- **Leer:** cada lectura correcta se guarda por cuenta. Al abrir se muestra esa copia en el acto y se pide la nueva a la vez. Si falla, una banda dice "Sin conexión · datos del …" y los datos siguen en pantalla.
+- **Leer:** cada lectura correcta se guarda por cuenta. Al abrir se muestra esa copia en el acto y se pide la nueva a la vez. Si falla, una banda dice "Sin conexión · datos del …" y los datos siguen en pantalla. La copia guarda los productos tal como los usa la app, también `fechaVencimiento` y `stockMinimo`; una copia de una versión anterior sin esos campos se lee igual (sin fecha y con el stock mínimo de la tienda). Los días para vencer se cuentan en el celular, así una copia de ayer no queda con el número de ayer.
+- **Gráfico de Inicio:** no va a la copia (su fecha cambiaría la de la banda); lo último leído queda en memoria y sin red se ofrece Reintentar.
 - **Pedir:** toda solicitud, también con conexión, se guarda primero en la cola con una clave única (UUID v4) y después se envía. Al repetir el envío con la misma clave, el servidor devuelve la reserva original en lugar de crear otra.
 - **Reintentar:** al volver la red, al volver a la app, al iniciar sesión, al deslizar, con **Sincronizar ahora** y solo, tras 5 s, 10 s, 20 s… hasta 5 min.
 - **Salir** borra la copia de esa cuenta y conserva su cola y su carrito, que nadie más ve ni envía. El token nunca se guarda en SQLite ni en `localStorage`.
@@ -288,10 +297,11 @@ La conexión que informa el celular solo sirve para decidir **cuándo** intentar
 | `listarClientes` / `registrarCliente` / `obtenerCliente` | `GET /clientes` / `POST /clientes` / `GET /clientes/:id` |
 | `cambiarLimiteCredito` | `PATCH /clientes/:id/limite-credito` (`null` = valor por defecto) |
 | `anotarCargo` / `registrarAjuste` | `POST /clientes/:id/cargos` / `POST /clientes/:id/ajustes` |
+| `obtenerEstadisticas` | `GET /estadisticas?dias=7` (admin): `{ dias: [{ fecha, pedidos, entregados, ventas }], totales }` |
 
-`sesion.registrarCuenta` usa `POST /auth/registro`. `recargar()` lee, según el rol, también la cuenta y los comprobantes (cliente) o los clientes, los comprobantes y el detalle abierto (admin).
+`sesion.registrarCuenta` usa `POST /auth/registro` y `sesion.cambiarClave`, `POST /auth/clave` (`{ claveActual, claveNueva }`, 204; la sesión de este equipo sigue). `api.despertarServidor` pide `GET /salud` (fuera de `/api/v1`, sin sesión). `agregarProducto` y `editarProducto` envían `fechaVencimiento` (`AAAA-MM-DD` o `null`) y `stockMinimo` (0 a 100000 o `null`); en el alta, si están vacíos no se envían. `recargar()` lee, según el rol, también la cuenta y los comprobantes (cliente) o los clientes, los comprobantes y el detalle abierto (admin).
 
-`mapeos.js` convierte cada objeto: ids de producto a texto, `imagenUrl` a URL absoluta, fechas ISO a milisegundos y reserva → solicitud (`cliente` = `clienteId`, `clienteNombre`, `items`). El admin no recibe `codigo` (queda `null`).
+`mapeos.js` convierte cada objeto: ids de producto a texto, `fechaVencimiento` a `AAAA-MM-DD` (o `null` si no es una fecha válida), `stockMinimo` y `diasParaVencer` a entero o `null`, `imagenUrl` a URL absoluta, fechas ISO a milisegundos y reserva → solicitud (`cliente` = `clienteId`, `clienteNombre`, `items`). El admin no recibe `codigo` (queda `null`).
 
 Los errores llegan como `ErrorNegocio` con el `codigo` del servidor (`STOCK_INSUFICIENTE`, `TRANSICION_INVALIDA`, `CODIGO_INCORRECTO`, `CODIGO_BARRAS_EN_USO`, `NO_ENCONTRADO`…) o uno propio (`SIN_CONEXION`, `TIEMPO_AGOTADO`, `SESION_EXPIRADA`); `mensajeDeError` los traduce a un texto en pantalla. Un 401 con sesión abierta borra el token y vuelve al login.
 
@@ -312,7 +322,7 @@ El cliente puede editar solo mientras está **Pendiente** y cancelar mientras es
 ### LoginScreen
 - **Props:** `onLogin(usuario, { clienteVinculado })`, `aviso` (por ejemplo "Tu sesión expiró")
 - Botón para alternar **Ingresar / Crear cuenta** en la misma pantalla.
-- Campos de correo y contraseña. Llama a `iniciarSesion` de `src/services/sesion.js` (`POST /auth/login`); muestra "Conectando…" mientras espera.
+- Campos de correo y contraseña. Llama a `iniciarSesion` de `src/services/sesion.js` (`POST /auth/login`); mientras espera muestra "Conectando con la tienda…" y, a los 3 s, "Despertando el servidor, puede tardar hasta un minuto…" (o "La conexión está lenta. Seguimos intentando…" si el servidor ya respondió a `/salud`).
 - Los errores se muestran como texto rojo debajo de los campos (funciona igual en móvil y web).
 
 ### CatalogoScreen
@@ -330,11 +340,12 @@ El cliente puede editar solo mientras está **Pendiente** y cancelar mientras es
 - **BandaConexion**: franja debajo de la barra superior; con los datos al día no aparece.
 
 ### InicioScreen y SolicitudesAdminScreen
-- Inicio: contadores por estado, valor del inventario (precio × stock), total por cobrar (suma de deudas; un saldo a favor no resta) y stock bajo. Solicitudes: nombre del cliente y número de solicitud, filtro por estado, avanzar, ingresar el código (4 dígitos) que dicta el cliente, forma de pago (Efectivo / Transferencia / Crédito) y Entregar, Cancelar con confirmación.
+- Inicio: contadores por estado, `GraficoSemana` (barras de 7 días con Views, chips Ventas / Pedidos; cada columna es un botón con el día completo para lectores de pantalla y el total lleva un resumen de la semana; estados de carga, error y sin conexión), valor del inventario (precio × stock), total por cobrar (suma de deudas; un saldo a favor no resta), por vencer y stock bajo. Solicitudes: nombre del cliente y número de solicitud, filtro por estado, avanzar, ingresar el código (4 dígitos) que dicta el cliente, forma de pago (Efectivo / Transferencia / Crédito) y Entregar, Cancelar con confirmación.
 
 ### InventarioScreen
-- Chips **Lista / Contar / Sensores**: Contar muestra `ConteoSacudidas`. Sensores muestra `LecturaSensores` (latitud, longitud, precisión y ejes X/Y/Z). Al cambiar de chip se desmonta el lector y se cancela la suscripción del acelerómetro. En el navegador el acelerómetro avisa que no está disponible; el GPS usa el permiso del sitio y, si falla, muestra el error en pantalla.
-- Lista: búsqueda por nombre (sin distinguir tildes) o código, botón **Escanear**, **+ Nuevo** y, en cada fila, stock con − / +. Tocar el producto abre su edición.
+- Lista: búsqueda por nombre (sin distinguir tildes) o código, botón **Escanear**, **+ Nuevo**, chips **Todos / Por vencer / Por reponer** y, en cada fila, stock con − / + y las etiquetas de stock y de vencimiento. Tocar el producto abre su edición. El filtro lo guarda `NavegadorAdmin`: el aviso "Productos por vencer" y la tarjeta de Inicio abren la lista ya filtrada.
+- **Contar stock** (enlace sobre la lista) abre `ConteoSacudidas` a pantalla completa; "‹ Inventario" o Atrás vuelven y se cancela la suscripción del acelerómetro. En el navegador el acelerómetro avisa que no está disponible.
+- Formulario: **Fecha de vencimiento · opcional** (`CampoFecha`: DD/MM/AAAA con las barras automáticas, **Calendario** del sistema en Android con `@react-native-community/datetimepicker`, **Sin fecha**, y la etiqueta que tendrá el producto; una fecha pasada se acepta) y **Stock mínimo · opcional** (vacío = el de la tienda, `STOCK_BAJO`).
 
 #### FormularioProducto (crear, editar y eliminar)
 
@@ -399,6 +410,7 @@ Usa `expo-sensors` para leer el **acelerómetro**, que mide la aceleración del 
 No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` para el administrador y para el cliente.
 
 - **Perfil:** formulario con nombre, correo, teléfono, dirección, cédula y foto (`FormularioPerfil`). Se persiste con `guardarPerfil` / `obtenerPerfil` en la tabla `perfiles` de SQLite (el backend no tiene perfiles). En web la misma API vive en memoria.
+- **Contraseña:** `FormularioClave` empieza cerrado. Abierto pide la actual, la nueva (6 a 200 caracteres, distinta de la actual) y la confirmación; **Mostrar** deja ver las tres. Los errores van junto a su campo, también los del servidor (`claveActual`, `claveNueva`); "demasiados intentos" o la falta de red van debajo. Avisa que se cierran las sesiones de los otros dispositivos. Con algo escrito, salir pregunta antes (`useCuidarCambios`).
 
 `expo-secure-store` está en `plugins` de `app.json`. Hay que regenerar la development build de Android (`eas build --profile development`) para que el celular tenga el módulo nativo. Hasta entonces, Expo Go o una APK vieja no pueden guardar el token en el almacén seguro.
 
@@ -412,8 +424,9 @@ No es una pestaña del menú inferior. El botón **Cuenta** abre `CuentaScreen` 
 
 ---
 
-### NotificacionesPush (pestaña Avisos)
-- Permisos, token Expo (oculto por defecto), prueba local y último aviso recibido. La lógica vive en `src/services/notificaciones.js`.
+### AvisosScreen (pestaña Avisos)
+- Antes era la pantalla de prueba del taller (`NotificacionesPush`). Ahora: estado de los avisos en este celular (Activos / Desactivados / Bloqueados / Sin registrar) con **Activar avisos** o **Abrir ajustes**, qué avisos recibe el administrador y los recibidos en la sesión (`useHistorialAvisos`, también el que se tocó con la app cerrada). Tocar uno usa el mismo camino que el toque del sistema. No muestra el token; se mantiene el aviso de build sin Firebase. La lógica vive en `src/services/notificaciones.js`.
+- Toques de avisos: `reserva_nueva` → Solicitudes, `pago_nuevo` → Clientes > Comprobantes, `productos_por_vencer` → Inventario con el filtro Por vencer (admin); `reserva_lista` y `reserva_por_vencer` → Mis solicitudes, `pago_aprobado` / `pago_rechazado` → Mi cuenta (cliente). Con la app cerrada, `useToqueDeAviso` lee el último aviso tocado al abrir.
 - Guía completa del taller, pasos de EAS/Firebase, evidencias y preguntas de sustentación: [docs/TALLER_NOTIFICACIONES.md](docs/TALLER_NOTIFICACIONES.md).
 
 ---
@@ -453,7 +466,8 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 - **Development build:** `expo-network`, `expo-crypto`, `expo-camera` y `expo-file-system` son nativos: hay que generar una build nueva.
 - **Web:** la sesión y el perfil viven en memoria (al recargar hay que entrar de nuevo, con conexión; la cola y el carrito siguen); el servidor debe permitir el origen por CORS.
 - **Open Food Facts:** cubre sobre todo alimentos envasados y lo completa el público: puede faltar un producto o tener datos incorrectos.
-- **Comprobantes:** el cliente sube solo imágenes (galería o cámara); los PDF que lleguen se muestran como "PDF" sin vista previa.
+- **Comprobantes:** el cliente sube solo imágenes (galería o cámara); un PDF que llegue no tiene vista previa: **Abrir PDF** lo descarga a la caché con el token y lo abre con el visor del sistema (`expo-intent-launcher`, intent VIEW con `content://`). Si el celular no tiene un lector de PDF, lo dice. En iOS no se abre (la app se usa en Android y web).
+- **Calendario:** solo en Android. En web (y iOS) la fecha se escribe como DD/MM/AAAA. `@react-native-community/datetimepicker` y `expo-intent-launcher` son nativos: hay que generar un APK nuevo.
 
 ---
 

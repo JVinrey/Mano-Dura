@@ -102,11 +102,19 @@ describe('ingresar', () => {
     });
 
     it('un nuevo intento vuelve a empezar por "Conectando"', async () => {
-      iniciarSesion.mockRejectedValueOnce(new ErrorNegocio('SIN_CONEXION', 'Sin red')).mockReturnValue(diferida().promesa);
+      servidorDespierto.mockReturnValue(false);
+      const primero = diferida();
+      iniciarSesion.mockReturnValueOnce(primero.promesa).mockReturnValue(diferida().promesa);
       await llenar();
       await tocarSinEsperar('Ingresar');
+      await act(async () => jest.advanceTimersByTime(3000));
+      expect(screen.getByText('Despertando el servidor, puede tardar hasta un minuto…')).toBeOnTheScreen();
+      await act(async () => primero.rechazar(new ErrorNegocio('SIN_CONEXION', 'Sin red')));
+      expect(screen.getByText('Sin red')).toBeOnTheScreen();
+
       await tocarSinEsperar('Ingresar');
       expect(screen.getByText('Conectando con la tienda…')).toBeOnTheScreen();
+      expect(screen.queryByText('Despertando el servidor, puede tardar hasta un minuto…')).toBeNull();
     });
   });
 

@@ -23,7 +23,7 @@ npm run lint       # revisar el estilo del código
 
 **Cuentas:** las valida el servidor (`POST /auth/login`), que devuelve un token de Laravel Sanctum.
 
-**Estado:** el backend Laravel todavía no está publicado y el APK de EAS todavía no existe. Un APK de prueba se compiló localmente y se probó en un emulador Android 16 ([plan de pruebas](docs/entrega/PLAN_DE_PRUEBAS.md)); falta el celular físico. Instrucciones completas para ejecutar todo desde cero: [README.md](README.md).
+**Estado:** el backend está publicado en `https://mano-dura-api-laravel.onrender.com` (Render y Neon). El APK de EAS todavía no existe: APK de prueba compilados localmente se probaron en un emulador Android 16, también contra el servidor publicado ([plan de pruebas](docs/entrega/PLAN_DE_PRUEBAS.md)); falta el celular físico. Instrucciones completas para ejecutar todo desde cero: [README.md](README.md).
 
 **Cuentas de demostración:** el administrador se configura en el backend (`ADMIN_CORREO` / `ADMIN_CLAVE`) y los clientes se registran desde la app. Para la demostración, `DemoSeeder` del backend crea cuentas y datos ficticios.
 
@@ -459,7 +459,7 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 
 ## Limitaciones actuales (MVP)
 
-- **Sin publicar:** el backend Laravel todavía no está en Render y no hay APK de EAS. La app se probó con un APK local en un emulador Android 16, no en un celular físico.
+- **APK y celular:** no hay APK de EAS todavía. La app se probó con APK locales en un emulador Android 16, no en un celular físico.
 - **Cerrar sesión sin red:** la app sale y deja pendiente la revocación del token, que envía sola al volver la red, al abrirse o al entrar otra vez. Hasta entonces el token sigue válido en el servidor (como mucho 7 días, cuando vence). Estado: <!--d:estado.cierrePendiente-->probado en Jest y en el emulador (ronda 4)<!--/d-->.
 - **Primera vez con internet:** sin una copia guardada se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
 - **Segundo plano:** con la app cerrada no se envía la cola; se envía al abrirla.

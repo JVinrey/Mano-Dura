@@ -54,7 +54,7 @@ Los dos gráficos se regeneran con `scripts/graficos-tienda.js`; el gráfico des
 
 ## 4. Permisos de Android
 
-Lista **leída del APK compilado** con `aapt2 dump permissions` (Android SDK Build-Tools 36.0.0) sobre el APK de prueba del commit `4611a95`, el mismo que se probó en el emulador. La configuración de permisos no cambió después. Al compilar el APK de EAS conviene repetir la lectura (`aapt2 dump permissions <apk>` o Ajustes > Apps > Mano Poderosa > Permisos).
+Lista **leída del APK compilado** con `aapt2 dump permissions` (Android SDK Build-Tools 36.0.0) sobre el APK de prueba del commit `4611a95` y otra vez sobre el APK final de prueba (`f69565a`, con el calendario y el visor de PDF): las dos listas son idénticas. La configuración de permisos no cambió después. Al compilar el APK de EAS conviene repetir la lectura (`aapt2 dump permissions <apk>` o Ajustes > Apps > Mano Poderosa > Permisos).
 
 ### Los que pide al usuario
 

@@ -75,6 +75,8 @@ def cuerpo_html(nombre):
     fuente = re.sub(r"\A#\s.*\n", "", fuente)  # el título va en la portada
     cuerpo = markdown.markdown(fuente, extensions=["tables", "fenced_code", "md_in_html", "sane_lists"])
     cuerpo = re.sub(r"<table>", '<table class="datos">', cuerpo)
+    # Tablas de dos columnas sin títulos (| | |): se quita la fila de encabezado vacía
+    cuerpo = re.sub(r"<thead>\s*<tr>\s*(?:<th[^>]*>\s*</th>\s*)+</tr>\s*</thead>", "", cuerpo)
     # Los diagramas del informe se insertan en línea, como en el informe, para que usen sus fuentes
     cuerpo = re.sub(
         r'<img src="informe/([\w-]+)\.svg"[^>]*>',

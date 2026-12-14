@@ -6,7 +6,7 @@
  *
  * Props: usuario, datos (useDatosTienda), mensajeInicial, onSalir.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import BandaConexion from '../components/BandaConexion';
 import useCuentaClientes from '../estado/useCuentaClientes';
@@ -52,11 +52,19 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
   const { mensaje, mostrar, cerrar } = useMensaje(mensajeInicial);
   const { guardando, escribir } = useEscritura({ recargar, mostrar });
   const { refrescando, refrescar } = useRefresco({ recargar, mostrar });
-  const solicitudesAdmin = useSolicitudesAdmin({ escribir });
-  const inventario = useInventario({ recargar, mostrar });
-  const cuentas = useCuentaClientes({ escribir, clienteId: cliente.abiertoId });
   const estadisticas = useEstadisticas();
   const cargarEstadisticas = estadisticas.cargar;
+  // Entregar, avanzar y cancelar cambian el gráfico de Inicio
+  const solicitudesAdmin = useSolicitudesAdmin({ escribir, alCambiar: cargarEstadisticas });
+  const inventario = useInventario({ recargar, mostrar });
+  const cuentas = useCuentaClientes({ escribir, clienteId: cliente.abiertoId });
+
+  // Al volver a Inicio desde otra pestaña se relee el gráfico (al abrir ya se pide solo)
+  const pantallaAnterior = useRef(actual);
+  useEffect(() => {
+    if (actual === 'inicio' && pantallaAnterior.current !== 'inicio') cargarEstadisticas();
+    pantallaAnterior.current = actual;
+  }, [actual, cargarEstadisticas]);
 
   // Sin avisar si falla: la banda ya dice que se ve la copia
   useReconexion(() => {

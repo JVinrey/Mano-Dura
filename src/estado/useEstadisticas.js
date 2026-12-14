@@ -11,9 +11,11 @@
  * - estado: 'cargando' (todavía no hay nada) | 'listo' | 'error'
  * - error: texto si la última lectura falló (con datos viejos, se siguen viendo)
  * - sinConexion: true si falló por la red (no por el servidor)
- * - cargar(): vuelve a pedirlas. Nunca lanza.
+ * - cargar(): vuelve a pedirlas. Nunca lanza. Si ya hay una lectura en camino no sale
+ *   otra en paralelo: se anota y se pide una sola vez más cuando esa termina (lo que
+ *   cambió mientras tanto puede no estar en la respuesta que viene).
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ErrorNegocio, mensajeDeError } from '../services/errores';
 import * as tienda from '../services/tienda';
@@ -29,11 +31,14 @@ export default function useEstadisticas() {
   const [cargando, setCargando] = useState(true);
   const [actualizadoEn, setActualizadoEn] = useState(null);
   const [intento, setIntento] = useState(0); // cambia para volver a pedirlas
+  const enCamino = useRef(false);
+  const otraVez = useRef(false); // se pidió otra lectura mientras esta esperaba
 
   // Al entrar y en cada cargar(). Si dos lecturas se cruzan, vale la más nueva.
   useEffect(() => {
     let vigente = true;
     const leer = async () => {
+      enCamino.current = true;
       try {
         const leidas = await tienda.obtenerEstadisticas(DIAS_GRAFICO);
         if (!Array.isArray(leidas?.dias)) {
@@ -49,7 +54,14 @@ export default function useEstadisticas() {
         setError(mensajeDeError(e));
         setSinConexion(ERRORES_DE_RED.includes(e?.codigo));
       }
-      if (vigente) setCargando(false);
+      enCamino.current = false;
+      if (!vigente) return;
+      if (otraVez.current) {
+        otraVez.current = false;
+        setIntento((n) => n + 1);
+      } else {
+        setCargando(false);
+      }
     };
     leer();
     return () => {
@@ -58,6 +70,10 @@ export default function useEstadisticas() {
   }, [intento]);
 
   const cargar = useCallback(() => {
+    if (enCamino.current) {
+      otraVez.current = true;
+      return;
+    }
     setCargando(true);
     setIntento((n) => n + 1);
   }, []);

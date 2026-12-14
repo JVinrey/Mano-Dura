@@ -1,7 +1,7 @@
 /**
  * estadisticas.test.js — Gráfico de los últimos 7 días en el Inicio del administrador.
  */
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
 import App from '../../App';
@@ -10,7 +10,8 @@ import { ErrorNegocio } from '../services/errores';
 import * as sesion from '../services/sesion';
 import * as tienda from '../services/tienda';
 import { fechaLocal } from '../utils/vencimiento';
-import { ADMIN, diferida } from './datos';
+import { ESTADOS } from '../utils/solicitudes';
+import { ADMIN, crearSolicitud, diferida } from './datos';
 import { vaciarBases } from './sqliteDeNode';
 
 jest.mock('../services/tienda');
@@ -134,4 +135,61 @@ it('si falla una relectura se siguen viendo los datos anteriores', async () => {
   );
   expect(screen.getByText('$36.75 vendido · 10 pedidos · 6 entregados')).toBeOnTheScreen();
   expect(screen.getByText('Sin conexión: se ven los últimos datos leídos.')).toBeOnTheScreen();
+});
+
+describe('se mantiene al día', () => {
+  const VACIO = { dias: [], totales: { pedidos: 0, entregados: 0, ventas: 0 } };
+
+  it('después de entregar, avanzar o cancelar vuelve a pedir el gráfico', async () => {
+    tienda.obtenerEstadisticas.mockResolvedValue(VACIO);
+    tienda.listarSolicitudes.mockResolvedValue([
+      crearSolicitud({ id: 7, estado: ESTADOS.LISTA }),
+      crearSolicitud({ id: 8, estado: ESTADOS.PENDIENTE }),
+    ]);
+    tienda.entregarSolicitud.mockResolvedValue(undefined);
+    tienda.avanzarEstado.mockResolvedValue(undefined);
+    tienda.cancelarSolicitud.mockResolvedValue(undefined);
+    await render(<App />);
+    expect(tienda.obtenerEstadisticas).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole('tab', { name: /Solicitudes/ }));
+    await fireEvent.changeText(screen.getAllByLabelText('Código de retiro')[0], '4821');
+    tienda.obtenerEstadisticas.mockResolvedValue(DATOS);
+    await fireEvent.press(screen.getByRole('button', { name: 'Entregar solicitud 7' }));
+    expect(tienda.entregarSolicitud).toHaveBeenCalled();
+    expect(tienda.obtenerEstadisticas).toHaveBeenCalledTimes(2);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Preparar la solicitud 8' }));
+    expect(tienda.obtenerEstadisticas).toHaveBeenCalledTimes(3);
+
+    // Al volver a Inicio ya se ve lo entregado, sin deslizar
+    await fireEvent.press(screen.getByRole('tab', { name: /Inicio/ }));
+    expect(await screen.findByText('$36.75 vendido · 10 pedidos · 6 entregados')).toBeOnTheScreen();
+  });
+
+  it('al volver a la pestaña Inicio lo relee', async () => {
+    tienda.obtenerEstadisticas.mockResolvedValue(VACIO);
+    await render(<App />);
+    await fireEvent.press(screen.getByRole('tab', { name: /Inventario/ }));
+    expect(tienda.obtenerEstadisticas).toHaveBeenCalledTimes(1);
+    tienda.obtenerEstadisticas.mockResolvedValue(DATOS);
+    await fireEvent.press(screen.getByRole('tab', { name: /Inicio/ }));
+    expect(tienda.obtenerEstadisticas).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('$36.75 vendido · 10 pedidos · 6 entregados')).toBeOnTheScreen();
+  });
+
+  it('pedidos seguidos mientras uno está en camino no salen en paralelo: se hace uno más al terminar', async () => {
+    const primera = diferida();
+    tienda.obtenerEstadisticas.mockReturnValueOnce(primera.promesa).mockResolvedValue(DATOS);
+    await render(<App />);
+    // Tres pedidos mientras la primera lectura sigue esperando
+    await fireEvent.press(screen.getByRole('tab', { name: /Inventario/ }));
+    await fireEvent.press(screen.getByRole('tab', { name: /Inicio/ }));
+    await fireEvent.press(screen.getByRole('tab', { name: /Inventario/ }));
+    await fireEvent.press(screen.getByRole('tab', { name: /Inicio/ }));
+    expect(tienda.obtenerEstadisticas).toHaveBeenCalledTimes(1);
+    await act(async () => primera.resolver(VACIO));
+    expect(await screen.findByText('$36.75 vendido · 10 pedidos · 6 entregados')).toBeOnTheScreen();
+    expect(tienda.obtenerEstadisticas).toHaveBeenCalledTimes(2);
+  });
 });

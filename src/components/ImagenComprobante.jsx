@@ -6,7 +6,8 @@
  *   encabezado Authorization.
  * - Web: <img> no puede enviar encabezados, así que se descarga con fetch y se
  *   muestra como URL "blob:" (se libera al salir).
- * - PDF: no se previsualiza; se muestra la etiqueta "PDF".
+ * - PDF: no se previsualiza; "Abrir PDF" lo descarga con la sesión y lo abre con el
+ *   visor del sistema (en web, en otra pestaña). Ver useAbrirPdf.
  * - Si no se pudo cargar (sin red, por ejemplo), "Reintentar" la pide de nuevo.
  *
  * Props:
@@ -16,6 +17,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 
+import useAbrirPdf from '../estado/useAbrirPdf';
 import { encabezadosArchivo, pedirArchivo } from '../services/api';
 import { COLORES, ESPACIO, RADIO, TIPO } from '../theme';
 import Boton from './ui/Boton';
@@ -30,6 +32,7 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
   const vigenteAqui = resultado && resultado.url === url && resultado.intento === intento;
   const estado = !url ? 'error' : vigenteAqui ? resultado.estado : 'cargando';
   const fuente = vigenteAqui ? resultado.fuente : null;
+  const pdf = useAbrirPdf();
 
   useEffect(() => {
     if (!url) return undefined;
@@ -92,7 +95,26 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
   return (
     <View style={[styles.marco, styles.vacio, { minHeight: estado === 'pdf' ? 72 : tamano / 2 }]}>
       <Text style={estado === 'pdf' ? styles.textoPdf : styles.texto}>{textos[estado]}</Text>
-      {estado === 'pdf' ? <Text style={styles.texto}>Documento PDF (sin vista previa)</Text> : null}
+      {estado === 'pdf' ? (
+        <>
+          <Text style={styles.texto}>Documento PDF (sin vista previa)</Text>
+          <Boton
+            texto="Abrir PDF"
+            variante="secundario"
+            compacto
+            onPress={() => {
+              pdf.abrir(url, `comprobante-${url.split('/').pop().replace(/[^\w-]/g, '')}`);
+            }}
+            cargando={pdf.abriendo}
+            accessibilityLabel="Abrir el comprobante en PDF"
+          />
+          {pdf.error ? (
+            <Text style={styles.error} accessibilityLiveRegion="polite">
+              {pdf.error}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
       {estado === 'error' && url ? (
         <Boton
           texto="Reintentar"
@@ -121,6 +143,11 @@ const styles = StyleSheet.create({
   },
   texto: {
     ...TIPO.detalle,
+  },
+  error: {
+    color: COLORES.peligro,
+    fontSize: 13,
+    textAlign: 'center',
   },
   textoPdf: {
     ...TIPO.cuerpoFuerte,

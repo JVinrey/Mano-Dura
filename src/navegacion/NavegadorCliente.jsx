@@ -169,7 +169,7 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
         guardando={guardando}
       />
     ),
-    cuenta: () => <CuentaScreen usuarioId={usuario.id} nombreSesion={usuario.nombre} />,
+    cuenta: () => <CuentaScreen usuarioId={usuario.id} nombreSesion={usuario.nombre} sinConexion={sinConexion} />,
   };
 
   return (

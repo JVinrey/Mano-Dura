@@ -135,3 +135,20 @@ table.datos.compacta td, table.datos.compacta th { padding: 1.05mm 1.8mm; }
 .capturas.cuatro { grid-template-columns: repeat(4, 38mm); gap: 4mm; }
 .capturas.cuatro .pie { font-size: 7.8pt; }
 .capturas.chica { grid-template-columns: repeat(3, 40mm); }
+
+/* ---------- Documentos anexos (scripts/generar-documentos.py) ---------- */
+body.anexo h2 { break-before: auto; }
+.leyenda { font-size: 8.8pt; color: var(--suave); text-align: center; margin: 1mm 0 5mm; }
+.capturas.dos-grandes { grid-template-columns: repeat(2, 55mm); }
+/* Plantillas para completar a mano */
+table.formulario { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9pt; }
+table.formulario th, table.formulario td { border: 0.6pt solid #9a9a9a; padding: 1.6mm 2mm; vertical-align: top; text-align: left; }
+table.formulario th { background: var(--relleno); font-weight: 600; width: 34%; }
+table.formulario thead th { width: auto; }
+table.formulario td.alto { height: 22mm; }
+table.formulario td.medio { height: 11mm; }
+table.formulario tr { break-inside: avoid; }
+.casilla { display: inline-block; width: 3.2mm; height: 3.2mm; border: 0.8pt solid var(--tinta); margin-right: 1.5mm; vertical-align: -0.4mm; }
+.firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm 14mm; margin: 14mm 0 4mm; break-inside: avoid; }
+.firmas div { border-top: 0.8pt solid var(--tinta); padding-top: 1.5mm; font-size: 8.8pt; line-height: 1.35; }
+.plantilla-titulo { border: 1pt dashed var(--aviso); color: var(--aviso); background: var(--aviso-fondo); padding: 2mm 3mm; font-weight: 700; margin: 0 0 4mm; break-inside: avoid; }

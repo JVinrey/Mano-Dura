@@ -40,7 +40,8 @@
     "asignatura": "Aplicaciones Móviles Híbridas",
     "nivel": "Séptimo",
     "paralelo": "A",
-    "docente": "Ing. Junior Zamora Mendoza",
+    "docente": "Ing. Junior José Zamora Mendoza, Mg.",
+    "periodo": "2026-2",
     "fecha": "14 de diciembre de 2026"
   },
   "enlaces": {
@@ -382,7 +383,7 @@
       "n": 2,
       "punto": "Existe login, registro, dashboard y mínimo tres pantallas funcionales adicionales.",
       "estado": "si",
-      "detalle": "Login, registro, Inicio y 8 pestañas más con datos reales (sección 6), recorridas en el emulador Android y en el navegador."
+      "detalle": "Login, registro, Inicio y 8 pestañas más con datos reales (sección 10), recorridas en el emulador Android y en el navegador."
     },
     {
       "n": 3,

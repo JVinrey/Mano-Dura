@@ -67,18 +67,21 @@ it('pide 7 días y muestra totales, el detalle de hoy y un resumen para lectores
   tienda.obtenerEstadisticas.mockResolvedValue(DATOS);
   await render(<App />);
   expect(tienda.obtenerEstadisticas).toHaveBeenCalledWith(7);
-  expect(screen.getByText('$36.75 · 10 pedidos · 6 entregados')).toBeOnTheScreen();
-  expect(screen.getByText(/4 pedidos, 3 entregados, \$20\.25 en ventas/)).toBeOnTheScreen();
-  expect(screen.getByLabelText(/^Últimos 7 días: 10 pedidos, 6 entregados, \$36\.75 en ventas\. Día con más ventas: /)).toBeOnTheScreen();
+  expect(screen.getByText('$36.75 vendido · 10 pedidos · 6 entregados')).toBeOnTheScreen();
+  expect(screen.getByText(/4 pedidos, 3 entregados, \$20\.25 vendido/)).toBeOnTheScreen();
+  expect(screen.getByLabelText(/^Últimos 7 días: 10 pedidos, 6 entregados, \$36\.75 vendido\. Día en que más se vendió: /)).toBeOnTheScreen();
+  // "Vendido" incluye lo fiado y los pagos parciales: no es lo cobrado
+  expect(screen.queryByText(/cobrad|ingreso|en ventas/i)).toBeNull();
+  expect(screen.getByRole('radio', { name: 'Vendido' })).toBeOnTheScreen();
   // Hoy está elegido y se anuncia como tal
   expect(screen.getByRole('button', { name: /^Hoy, .*4 pedidos/, selected: true })).toBeOnTheScreen();
 });
 
-it('tocar otro día muestra sus números; el chip cambia de ventas a pedidos', async () => {
+it('tocar otro día muestra sus números; el chip cambia de vendido a pedidos', async () => {
   tienda.obtenerEstadisticas.mockResolvedValue(DATOS);
   await render(<App />);
-  await fireEvent.press(screen.getByRole('button', { name: /: 3 pedidos, 2 entregados, \$12\.50 en ventas$/ }));
-  expect(screen.getByText(/3 pedidos, 2 entregados, \$12\.50 en ventas/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: /: 3 pedidos, 2 entregados, \$12\.50 vendido$/ }));
+  expect(screen.getByText(/3 pedidos, 2 entregados, \$12\.50 vendido/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Pedidos' }));
   expect(screen.getByRole('radio', { name: 'Pedidos' }).props.accessibilityState.selected).toBe(true);
 });
@@ -89,7 +92,7 @@ it('una semana sin movimiento lo dice', async () => {
     totales: { pedidos: 0, entregados: 0, ventas: 0 },
   });
   await render(<App />);
-  expect(screen.getByText('Sin pedidos ni ventas en estos días.')).toBeOnTheScreen();
+  expect(screen.getByText('Sin pedidos ni nada vendido en estos días.')).toBeOnTheScreen();
 });
 
 it('mientras carga lo dice; el resto del Inicio no espera al gráfico', async () => {
@@ -99,7 +102,7 @@ it('mientras carga lo dice; el resto del Inicio no espera al gráfico', async ()
   expect(screen.getByText('Cargando estadísticas…')).toBeOnTheScreen();
   expect(screen.getByText('Valor del inventario')).toBeOnTheScreen();
   espera.resolver(DATOS);
-  expect(await screen.findByText('$36.75 · 10 pedidos · 6 entregados')).toBeOnTheScreen();
+  expect(await screen.findByText('$36.75 vendido · 10 pedidos · 6 entregados')).toBeOnTheScreen();
 });
 
 it('sin conexión ofrece reintentar y después muestra el gráfico', async () => {
@@ -107,7 +110,7 @@ it('sin conexión ofrece reintentar y después muestra el gráfico', async () =>
   await render(<App />);
   expect(screen.getByText('Sin conexión: el gráfico se actualiza cuando vuelva la red.')).toBeOnTheScreen();
   await reintentar();
-  expect(await screen.findByText('$36.75 · 10 pedidos · 6 entregados')).toBeOnTheScreen();
+  expect(await screen.findByText('$36.75 vendido · 10 pedidos · 6 entregados')).toBeOnTheScreen();
 });
 
 it('un error del servidor (o un servidor sin /estadisticas) muestra su mensaje sin romper Inicio', async () => {
@@ -129,6 +132,6 @@ it('si falla una relectura se siguen viendo los datos anteriores', async () => {
   await render(
     <GraficoSemana datos={DATOS} estado="listo" error="No hay conexión con el servidor" sinConexion onReintentar={jest.fn()} />
   );
-  expect(screen.getByText('$36.75 · 10 pedidos · 6 entregados')).toBeOnTheScreen();
+  expect(screen.getByText('$36.75 vendido · 10 pedidos · 6 entregados')).toBeOnTheScreen();
   expect(screen.getByText('Sin conexión: se ven los últimos datos leídos.')).toBeOnTheScreen();
 });

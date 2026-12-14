@@ -1,12 +1,12 @@
 /**
- * GraficoSemana — Barras de los últimos 7 días (ventas o pedidos), dibujadas con Views.
+ * GraficoSemana — Barras de los últimos 7 días (vendido o pedidos), dibujadas con Views.
  *
  * Sin librería de gráficos: cada día es una columna que se puede tocar. El día
  * elegido (hoy, al abrir) muestra sus números debajo; los demás solo la barra, para
  * que a 320 px no se encimen los textos.
  *
  * Accesibilidad: cada columna es un botón con el día completo ("miércoles 10/12:
- * 5 pedidos, 3 entregados, $45.20 en ventas") y el total lleva un resumen de la
+ * 5 pedidos, 3 entregados, $45.20 vendido") y el total lleva un resumen de la
  * semana para lectores de pantalla.
  *
  * Props:
@@ -31,7 +31,8 @@ const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 const MEDIDAS = [
-  { clave: 'ventas', texto: 'Ventas' },
+  // "Vendido": total de lo entregado, también fiado o con pago parcial (no es lo cobrado)
+  { clave: 'ventas', texto: 'Vendido' },
   { clave: 'pedidos', texto: 'Pedidos' },
 ];
 
@@ -45,7 +46,7 @@ function nombreDelDia(fecha) {
 const mayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const textoDia = (d) =>
-  `${plural(d.pedidos, 'pedido', 'pedidos')}, ${plural(d.entregados, 'entregado', 'entregados')}, ${formatearPrecio(d.ventas)} en ventas`;
+  `${plural(d.pedidos, 'pedido', 'pedidos')}, ${plural(d.entregados, 'entregado', 'entregados')}, ${formatearPrecio(d.ventas)} vendido`;
 
 export default function GraficoSemana({ datos, estado, error = '', sinConexion = false, cargando = false, onReintentar }) {
   const [medida, setMedida] = useState('ventas');
@@ -88,7 +89,7 @@ export default function GraficoSemana({ datos, estado, error = '', sinConexion =
   const mejor = dias.reduce((a, d) => (d.ventas > (a?.ventas ?? 0) ? d : a), null);
   const resumen =
     `Últimos 7 días: ${textoDia(totales)}.` +
-    (mejor ? ` Día con más ventas: ${nombreDelDia(mejor.fecha).largo} ${nombreDelDia(mejor.fecha).diaMes}, ${formatearPrecio(mejor.ventas)}.` : '');
+    (mejor ? ` Día en que más se vendió: ${nombreDelDia(mejor.fecha).largo} ${nombreDelDia(mejor.fecha).diaMes}, ${formatearPrecio(mejor.ventas)}.` : '');
 
   return (
     <Tarjeta>
@@ -96,7 +97,7 @@ export default function GraficoSemana({ datos, estado, error = '', sinConexion =
         Últimos 7 días
       </Text>
       <Text style={styles.total} accessibilityLabel={resumen}>
-        {formatearPrecio(totales.ventas)} · {plural(totales.pedidos, 'pedido', 'pedidos')} ·{' '}
+        {formatearPrecio(totales.ventas)} vendido · {plural(totales.pedidos, 'pedido', 'pedidos')} ·{' '}
         {plural(totales.entregados, 'entregado', 'entregados')}
       </Text>
 
@@ -137,7 +138,7 @@ export default function GraficoSemana({ datos, estado, error = '', sinConexion =
           {textoDia(seleccionado)}
         </Text>
       ) : null}
-      {sinMovimiento ? <Text style={styles.detalle}>Sin pedidos ni ventas en estos días.</Text> : null}
+      {sinMovimiento ? <Text style={styles.detalle}>Sin pedidos ni nada vendido en estos días.</Text> : null}
       {error ? (
         <View style={styles.fila}>
           <Text style={[styles.detalle, styles.flexible]}>

@@ -9,7 +9,7 @@ App móvil híbrida para una tienda de barrio. El cliente arma un pedido desde s
 | Estado al cerrar esta documentación | |
 |---|---|
 | Backend publicado | <!--d:estado.backendPublicado-->Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.<!--/d--> |
-| APK | <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.<!--/d--> |
+| APK | <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase.<!--/d--> |
 | Pruebas en celular | <!--d:estado.pruebaCelular-->Emulador sí: siete rondas en un emulador Android 16 (API 36), seis contra Laravel y PostgreSQL locales y una contra el servidor publicado. Celular físico: no.<!--/d--> |
 | Pruebas automáticas | App: <!--d:cifras.pruebasApp-->496<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->691<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->14 de diciembre de 2026<!--/d-->. |
 
@@ -160,5 +160,5 @@ La carpeta `android/` es generada (no se versiona). Ese APK lleva la firma de de
 - Repositorio de la app: <!--d:enlaces.repoApp-->https://github.com/JVinrey/Mano-Dura (rama main)<!--/d-->
 - Repositorio del backend: <!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (privado; rama main)<!--/d-->
 - API publicada: <!--d:enlaces.api-->https://mano-dura-api-laravel.onrender.com<!--/d-->
-- APK: <!--d:enlaces.apk-->[COMPLETAR: enlace de descarga del APK generado con EAS]<!--/d-->
+- APK: <!--d:enlaces.apk-->https://expo.dev/artifacts/eas/gGiGypZPfPitCNEwIMXlbAOKi0fF4VCPS3aHVXeVpPw.apk (EAS, perfil preview, versión 1.0.0, build 1, main 2c8a8f6)<!--/d-->
 - Datos de productos: [Open Food Facts](https://world.openfoodfacts.org) (datos ODbL, fotos CC BY-SA)

@@ -15,9 +15,9 @@ Publicación **simulada**: la app no se subió a Google Play ni a ninguna otra t
 | Paquete | `com.manodura.tienda` |
 | Versión | <!--d:versiones.app-->1.0.0<!--/d--> (código de versión: <!--d:versiones.versionCode-->1<!--/d-->) |
 | Plataforma | Android. El mismo código corre en iOS y web, pero solo se prepara el APK de Android |
-| Correo de contacto | [COMPLETAR: correo del equipo para la ficha] |
-| Política de privacidad | Sección 5 de este documento; dirección pública: [COMPLETAR: dirección donde se publique] |
-| APK | <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.<!--/d--> |
+| Correo de contacto | jhonsuarez1612@gmail.com |
+| Política de privacidad | Sección 5 de este documento; dirección pública: no se publicó; para la entrega queda en este documento del repositorio |
+| APK | <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase.<!--/d--> |
 
 ## 2. Descripción larga
 
@@ -47,7 +47,7 @@ Publicación **simulada**: la app no se subió a Google Play ni a ninguna otra t
 |---|---|---|
 | Ícono de la tienda | [`tienda/icono-512.png`](tienda/icono-512.png) | 512 × 512, PNG de 32 bits, sale de `assets/icon.png` |
 | Gráfico destacado | [`tienda/grafico-destacado-1024x500.png`](tienda/grafico-destacado-1024x500.png) | 1024 × 500, PNG de 24 bits, con dos capturas reales |
-| Capturas de teléfono | [`capturas/android/`](capturas/android/) (720 × 1600) | Del APK en un emulador Android 16, con datos ficticios. Google Play pide que el lado largo no supere el doble del corto: para subirlas habría que recortarlas a 9:16. Las del celular físico están pendientes: [COMPLETAR: capturas tomadas en el celular] |
+| Capturas de teléfono | [`capturas/android/`](capturas/android/) (720 × 1600) | Del APK en un emulador Android 16, con datos ficticios. Google Play pide que el lado largo no supere el doble del corto: para subirlas habría que recortarlas a 9:16. Se usan como capturas de teléfono de la ficha. |
 | Capturas de tableta | `capturas/36-tableta-catalogo.png`, `capturas/37-tableta-solicitudes.png` | 820 × 1180 a escala 1,5 |
 
 Los dos gráficos se regeneran con `scripts/graficos-tienda.js`; el gráfico destacado usa dos capturas de la versión web. El ícono de la app en Android es adaptable: fondo `#0A0A0A` con las letras "MP" (`assets/android-icon-*.png`).
@@ -96,7 +96,7 @@ Lista **leída del APK compilado** con `aapt2 dump permissions` (Android SDK Bui
 |---|---|
 | ¿Recopila o comparte datos? | Recopila. No los vende ni los comparte con fines publicitarios |
 | ¿Datos cifrados en tránsito? | Sí: HTTPS con el backend publicado. El APK `preview` no permite `http://`; solo el perfil `demo`, para el plan B en una red local, lo acepta |
-| ¿Se puede pedir el borrado? | Sí, por correo a [COMPLETAR: correo de contacto]. La app no tiene un botón para borrar la cuenta |
+| ¿Se puede pedir el borrado? | Sí, por correo a jhonsuarez1612@gmail.com. La app no tiene un botón para borrar la cuenta |
 
 | Tipo de dato | Qué | Obligatorio | Para qué |
 |---|---|---|---|
@@ -111,7 +111,7 @@ Datos que **no salen del celular**: el perfil de la pantalla Cuenta (nombre, cor
 ## 6. Política de privacidad
 
 **Mano Poderosa — Política de privacidad**
-Vigente desde: 14 de diciembre de 2026. Responsable: Grupo 7, Aplicaciones Móviles Híbridas (Uleam) — [COMPLETAR: correo de contacto].
+Vigente desde: 14 de diciembre de 2026. Responsable: Grupo 7, Aplicaciones Móviles Híbridas (Uleam) — jhonsuarez1612@gmail.com.
 
 **Qué datos usamos.** Para crear tu cuenta pedimos nombre, correo, teléfono y una clave. La clave se guarda en el servidor con un algoritmo de un solo sentido (bcrypt): nadie puede leerla. Con tu uso se registran tus pedidos, tu deuda, tus pagos y las fotos de comprobantes que subas. Si administras la tienda, también las fotos y la ubicación del depósito de los productos.
 
@@ -131,7 +131,7 @@ Vigente desde: 14 de diciembre de 2026. Responsable: Grupo 7, Aplicaciones Móvi
 
 **Cuánto tiempo.** La sesión vence a los 7 días. Los movimientos de la cuenta no se borran ni se modifican, porque son el historial de la deuda: si hay un error se corrige con un ajuste. La app no tiene una opción para borrar la cuenta: si lo pides, el equipo lo hace a mano en el servidor. Se quitan tus datos personales y se conservan los movimientos sin identificarte, salvo que la ley pida otra cosa.
 
-**Tus derechos.** Puedes pedir una copia de tus datos, corregirlos o borrarlos escribiendo a [COMPLETAR: correo de contacto]. Respondemos en un plazo de [COMPLETAR: plazo, por ejemplo 15 días].
+**Tus derechos.** Puedes pedir una copia de tus datos, corregirlos o borrarlos escribiendo a jhonsuarez1612@gmail.com. Respondemos en un plazo de 15 días.
 
 **Menores.** La app no está dirigida a menores de 13 años.
 

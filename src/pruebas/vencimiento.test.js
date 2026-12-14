@@ -43,8 +43,32 @@ jest.mock('expo-notifications', () => ({
   },
 }));
 
+// Día fijo: 13/12/2026 a las 15:00 en la tienda (UTC-5, ver jest.config.js). Solo se
+// simula la fecha; los temporizadores siguen siendo reales.
+const AHORA = new Date('2026-12-13T15:00:00-05:00');
+jest.useFakeTimers({
+  now: AHORA,
+  doNotFake: [
+    'setTimeout',
+    'clearTimeout',
+    'setInterval',
+    'clearInterval',
+    'setImmediate',
+    'clearImmediate',
+    'nextTick',
+    'queueMicrotask',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+    'requestIdleCallback',
+    'cancelIdleCallback',
+    'hrtime',
+    'performance',
+  ],
+});
+afterAll(() => jest.useRealTimers());
+
 const DIA = 24 * 60 * 60 * 1000;
-const enDias = (n) => fechaLocal(new Date(Date.now() + n * DIA));
+const enDias = (n) => fechaLocal(new Date(AHORA.getTime() + n * DIA));
 
 const tocar = (nombre) => fireEvent.press(screen.getByRole('button', { name: nombre }));
 const pestana = (nombre) => fireEvent.press(screen.getByRole('tab', { name: nombre }));

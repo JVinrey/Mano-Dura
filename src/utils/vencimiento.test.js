@@ -39,6 +39,29 @@ describe('diasHasta', () => {
     expect(fechaLocal(new Date(2026, 11, 13, 0, 1))).toBe('2026-12-13');
   });
 
+  it('las pruebas corren fuera de UTC (por defecto, la zona de la tienda: UTC-5)', () => {
+    const esperado = { 'America/Guayaquil': 300, 'Asia/Tokyo': -540 }[process.env.TZ];
+    expect(new Date(2026, 11, 13).getTimezoneOffset()).toBe(esperado);
+  });
+
+  // La zona del proceso no se puede cambiar dentro de Jest: se corre este mismo archivo
+  // en otro proceso con una zona adelantada a UTC (ver ZONA_PRUEBAS en jest.config.js)
+  const enOtraZona = process.env.ZONA_PRUEBAS ? it.skip : it;
+  enOtraZona(
+    'zona horaria: también en una zona adelantada a UTC (Asia/Tokio, UTC+9)',
+    () => {
+      const { spawnSync } = require('child_process');
+      const resultado = spawnSync(
+        process.execPath,
+        [require.resolve('jest/bin/jest'), 'src/utils/vencimiento.test.js', '-t', 'diasHasta', '--ci'],
+        { env: { ...process.env, ZONA_PRUEBAS: 'Asia/Tokyo' }, encoding: 'utf8' }
+      );
+      expect(resultado.stderr).toMatch(/Tests:\s+\d+ skipped, \d+ passed/);
+      expect(resultado.status).toBe(0);
+    },
+    60000
+  );
+
   it('el cambio de mes y de año no se corre un día', () => {
     expect(diasHasta('2027-01-01', new Date(2026, 11, 31, 23, 0))).toBe(1);
     expect(diasHasta('2026-03-01', new Date(2026, 1, 28, 12, 0))).toBe(1);

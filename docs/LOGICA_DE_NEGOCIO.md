@@ -32,7 +32,7 @@ Es el proyecto final de la materia Aplicaciones Móviles Híbridas, pero la inte
 | Framework | React Native + **Expo SDK 57** (JavaScript, sin TypeScript) |
 | Navegación | Manual, en `src/navegacion/`: `NavegadorAdmin`, `NavegadorCliente` e historial propio (`useHistorial`) con botón Atrás de Android. No usa Expo Router. |
 | Estado | Hooks por tema en `src/estado/` mantienen en memoria lo que se muestra, pero **la fuente de verdad es el servidor**: productos, inventario y solicitudes (el backend las llama "reservas"). Tras cada operación se vuelve a leer del servidor (`recargar`). |
-| Backend | Laravel 13 + PostgreSQL, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Dirección prevista: `https://mano-dura-api-laravel.onrender.com`, **todavía sin publicar**. Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`, ver `.env.example`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
+| Backend | Laravel 13 + PostgreSQL, prefijo `/api/v1` (contrato en `docs/API.md` del repositorio del backend). Publicado en `https://mano-dura-api-laravel.onrender.com` (Render, plan gratuito, con PostgreSQL en Neon). Se cambia con la variable **`EXPO_PUBLIC_API_URL`** (archivo `.env`, ver `.env.example`). Plan gratuito de Render: la primera petición tras un rato sin uso puede tardar 30–60 s; el cliente HTTP espera hasta 70 s. |
 | Módulos nativos | `expo-camera` (escáner), `expo-file-system` (subir fotos), `expo-image-picker`, `expo-location`, `expo-sensors`, `expo-notifications`, `expo-constants`, `expo-dev-client`, `expo-sqlite` (copia local, cola, carrito y perfil), `expo-network`, `expo-crypto`, `expo-secure-store` (token de sesión), `@expo/vector-icons` (íconos del menú) |
 | Pruebas | Jest + `jest-expo` y React Native Testing Library para los flujos completos. Comando: `npm test` (`jest --runInBand`). |
 | Build | EAS Build: perfil `development` (development build), `preview` (APK de distribución interna) y `demo` (igual a `preview`, acepta `http://` para un backend local). **El APK de EAS todavía no se generó**; un APK local del perfil `demo` se probó en un emulador Android 16. Push vía Expo Push Service + Firebase Cloud Messaging (FCM V1). |
@@ -143,7 +143,7 @@ Sin conexión, las solicitudes nuevas esperan en una cola local con una clave ú
 ### 2.5 Limitaciones conocidas
 
 - Sin conexión se ve la última copia y se pueden armar solicitudes nuevas, que se envían al volver la red. Todo lo demás (editar, cancelar, comprobantes, administración) exige conexión.
-- El backend todavía no está publicado. Cuando lo esté, el plan gratuito de Render tardará 30–60 s en despertar tras un rato sin uso.
+- El plan gratuito de Render se duerme tras 15 minutos sin uso y tarda 30–60 s en despertar; la app lo explica ("Despertando el servidor…").
 - La app no tiene recuperación de clave (sí permite cambiarla desde Cuenta conociendo la actual).
 - El calendario del sistema para la fecha de vencimiento solo existe en Android; en web (e iOS) se escribe DD/MM/AAAA.
 - El gráfico de Inicio no se guarda en la copia local: sin conexión ofrece Reintentar (o muestra lo último leído en la sesión).

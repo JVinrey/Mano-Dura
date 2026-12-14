@@ -1,19 +1,27 @@
-php artisan test (PHPUnit 12.5, PostgreSQL 17, base de pruebas propia), 13 de diciembre de 2026, rama feat/entrega-final del backend (d6d21b4)
+php artisan test (PHPUnit 12.5, PostgreSQL 17, base de pruebas propia), 14 de diciembre de 2026, rama main del backend (ca640bf)
 
 ArchivosTest                              23 pruebas    112 comprobaciones  fallas 0
-AuthTest                                  71 pruebas    451 comprobaciones  fallas 0
+AuthConcurrenciaTest                       4 pruebas     14 comprobaciones  fallas 0
+AuthTest                                  73 pruebas    467 comprobaciones  fallas 0
+AvisoProductosPorVencerTest               13 pruebas     60 comprobaciones  fallas 0
+AvisoReservaPorVencerTest                 20 pruebas     72 comprobaciones  fallas 0
+AvisosVencimientoConcurrenciaTest          4 pruebas     13 comprobaciones  fallas 0
+CambiarClaveTest                          21 pruebas     99 comprobaciones  fallas 0
 CodigoBarrasTest                          20 pruebas    117 comprobaciones  fallas 0
 CuentasTest                               71 pruebas    339 comprobaciones  fallas 0
-DemoSeederTest                            16 pruebas    209 comprobaciones  fallas 0
+DemoSeederTest                            17 pruebas    216 comprobaciones  fallas 0
 EntregasTest                              56 pruebas    364 comprobaciones  fallas 0
 ErroresBaseDatosTest                       7 pruebas     29 comprobaciones  fallas 0
 EsquemaTest                               19 pruebas     79 comprobaciones  fallas 0
+EstadisticasTest                          13 pruebas     39 comprobaciones  fallas 0
 InfraestructuraTest                       12 pruebas     47 comprobaciones  fallas 0
+LoginRendimientoTest                       7 pruebas     11 comprobaciones  fallas 0
 PagosConcurrenciaTest                      2 pruebas     12 comprobaciones  fallas 0
 PagosTest                                 87 pruebas    460 comprobaciones  fallas 0
-PostmanTest                                3 pruebas     63 comprobaciones  fallas 0
+PostmanTest                                4 pruebas     71 comprobaciones  fallas 0
 ProductosTest                             53 pruebas    342 comprobaciones  fallas 0
-PushTest                                  25 pruebas     71 comprobaciones  fallas 0
+ProductosVencimientoTest                  19 pruebas    133 comprobaciones  fallas 0
+PushTest                                  35 pruebas    102 comprobaciones  fallas 0
 ReglasReservaTest                          7 pruebas     74 comprobaciones  fallas 0
 ReservasConcurrenciaTest                   6 pruebas     36 comprobaciones  fallas 0
 ReservasIdempotentesConcurrenciaTest       2 pruebas      8 comprobaciones  fallas 0
@@ -21,4 +29,4 @@ ReservasIdempotentesTest                  18 pruebas     70 comprobaciones  fall
 ReservasTest                              75 pruebas    482 comprobaciones  fallas 0
 SoporteTest                                3 pruebas      8 comprobaciones  fallas 0
 
-Total: 576 pruebas, 3373 comprobaciones en 20 archivos, 0 fallas, 0 errores
+Total: 691 pruebas, 3876 comprobaciones en 28 archivos, 0 fallas, 0 errores

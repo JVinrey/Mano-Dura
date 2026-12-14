@@ -56,8 +56,8 @@
   <tr><th>Repositorio del backend</th><td>{{enlaces.repoBackend}}</td></tr>
 </table>
 <div class="recuadro aviso">
-  <p><strong>Estado al cerrar este informe.</strong> Backend publicado: {{estado.backendPublicado}} APK: {{estado.apk}} Pruebas en Android: {{estado.pruebaCelular}} Push: {{estado.push}}</p>
-  <p>Todas las correcciones de la revisión final están {{estado.correcciones}}. A lo largo del informe se distingue siempre dónde se comprobó cada cosa: <strong>Jest</strong> (pruebas automáticas de la app), <strong>navegador</strong> (versión web), <strong>emulador</strong> (APK en Android 16) o <strong>celular</strong> (pendiente).</p>
+  <p><strong>Estado al cerrar este informe.</strong> Backend publicado: {{estado.backendPublicado}} APK: {{estado.apk}} Pruebas en Android: {{estado.pruebaCelular}} Push: {{estado.push}} Prueba con el servidor publicado: {{estado.rondaRender}}</p>
+  <p>Las correcciones de la revisión final y las mejoras (vencimientos, gráfico de ventas, avisos de vencimiento, comprobantes en PDF y cambio de contraseña) están {{estado.correcciones}}. A lo largo del informe se distingue siempre dónde se comprobó cada cosa: <strong>Jest</strong> (pruebas automáticas de la app), <strong>navegador</strong> (versión web), <strong>emulador</strong> (APK en Android 16) o <strong>celular</strong> (pendiente).</p>
 </div>
 </section>
 
@@ -82,7 +82,7 @@
   <tr><td><strong>Administrador</strong></td><td>Dueño o empleado de la tienda</td><td>Prepara y entrega pedidos, administra productos y stock, registra clientes de mostrador, cargos y ajustes, y revisa comprobantes.</td></tr>
 </table>
 <h3>Alcance</h3>
-<p><strong>Incluye:</strong> registro e inicio de sesión con roles; pedidos con ciclo de vida completo (Pendiente, En preparación, Lista para retirar, Entregada, Cancelada y Vencida); entrega con código y cuatro formas de pago; CRUD de productos; crédito con límite por cliente; comprobantes; avisos push; funcionamiento sin conexión.</p>
+<p><strong>Incluye:</strong> registro e inicio de sesión con roles; pedidos con ciclo de vida completo (Pendiente, En preparación, Lista para retirar, Entregada, Cancelada y Vencida); entrega con código y cuatro formas de pago; CRUD de productos con fecha de vencimiento y stock mínimo; gráfico de los últimos 7 días; crédito con límite por cliente; comprobantes en imagen o PDF; avisos push (pedidos, comprobantes y vencimientos); cambio de contraseña; funcionamiento sin conexión.</p>
 <p><strong>No incluye:</strong> delivery, pagos en línea, varias tiendas, recuperación de clave ni borrado de la cuenta desde la app.</p>
 </section>
 
@@ -98,7 +98,7 @@
   <tr><td>Backend</td><td>PHP {{versiones.php}}, Laravel {{versiones.laravel}}, Laravel Sanctum {{versiones.sanctum}}</td><td>API REST, validación, tokens de acceso</td></tr>
   <tr><td>Base de datos</td><td>PostgreSQL {{versiones.postgresql}}</td><td>Datos, restricciones, índices parciales, disparador del libro de movimientos; también guarda fotos y comprobantes</td></tr>
   <tr><td>Servicios externos</td><td>Open Food Facts (API v3), Expo Push con Firebase Cloud Messaging</td><td>Sugerir nombre y foto por código de barras; entregar avisos</td></tr>
-  <tr><td>Publicación (prevista)</td><td>Docker en Render, PostgreSQL en Neon, EAS Build</td><td>Servidor, base y compilación del APK</td></tr>
+  <tr><td>Publicación</td><td>Docker en Render y PostgreSQL 17 en Neon (publicados); EAS Build (pendiente)</td><td>Servidor, base y compilación del APK</td></tr>
   <tr><td>Pruebas</td><td>Jest, React Native Testing Library, PHPUnit {{versiones.phpunit}}, Postman con Newman, emulador Android 16</td><td>Pruebas unitarias, de interfaz, de integración, de la API y del APK en Android</td></tr>
 </table>
 </section>
@@ -119,7 +119,7 @@
 </section>
 
 <!-- ======================= 5 ======================= -->
-<section class="nueva">
+<section>
 <h2 id="s5"><span class="num">5.</span>Modelo de datos, tablas, relaciones y migraciones</h2>
 <figure>
   {{svg:er}}
@@ -140,31 +140,32 @@
   <tr><td class="cod">…200001_add_codigo_barras_to_productos</td><td>Código de barras de 8 a 14 dígitos, único entre productos activos (índice parcial)</td></tr>
   <tr><td class="cod">…200002_add_clave_idempotencia_to_reservas</td><td>Clave UUID única por cliente, para no duplicar pedidos</td></tr>
 </table>
-<p class="nota">Además: <code>personal_access_tokens</code> (tokens de Sanctum, guardados como hash SHA-256) y <code>cache</code> (límite de intentos y bloqueo de tareas programadas).</p>
+<table class="datos"><tr><td class="cod" style="width:44%">…2026_12_14_100001_add_vencimiento_to_productos</td><td>Fecha de vencimiento y stock mínimo por producto</td></tr><tr><td class="cod">…100002_add_aviso_vencimiento_to_reservas</td><td>Cuándo se avisó al cliente que su pedido vence</td></tr><tr><td class="cod">…100003_create_avisos_diarios</td><td>Qué aviso diario ya salió, para no repetirlo</td></tr></table>
+<p class="nota">El diagrama no muestra estas tres migraciones de las mejoras. Además: <code>personal_access_tokens</code> (tokens de Sanctum, guardados como hash SHA-256) y <code>cache</code> (límite de intentos y bloqueo de tareas programadas).</p>
 </section>
 
 <!-- ======================= 6 ======================= -->
 <section>
 <h2 id="s6"><span class="num">6.</span>Pantallas y flujo de navegación</h2>
 <p>La navegación es propia, por rol: cada rol tiene un menú inferior y un historial que usa el botón Atrás de Android. Las capturas son del <strong>APK en un emulador Android 16</strong> (1080 × 2400), contra el backend Laravel y PostgreSQL locales con datos ficticios de demostración. Donde no hay equivalente en Android se usa la versión web y se indica "(navegador)". Las capturas en un celular físico están pendientes: {{evidencias.capturasCelular}}.</p>
-<figure>
-  {{svg:navegacion}}
-  <figcaption>Flujo de navegación por rol</figcaption>
-</figure>
 <table class="datos">
   <thead><tr><th style="width:20%">Pantalla</th><th style="width:12%">Rol</th><th>Qué hace</th></tr></thead>
   <tr><td>Login y registro</td><td>Ambos</td><td>Ingresar o crear una cuenta de cliente; valida cada campo y muestra el error del servidor.</td></tr>
-  <tr><td>Inicio (dashboard)</td><td>Admin</td><td>Pedidos en preparación y listos, entregados hoy, comprobantes por aprobar, valor del inventario, total por cobrar y stock bajo.</td></tr>
+  <tr><td>Inicio (dashboard)</td><td>Admin</td><td>Pedidos en preparación y listos, entregados hoy, gráfico de pedidos y lo vendido en 7 días, comprobantes por aprobar, por vencer, valor del inventario, total por cobrar y stock bajo.</td></tr>
   <tr><td>Solicitudes</td><td>Admin</td><td>Filtrar por estado, avanzar, entregar con código y forma de pago, cancelar.</td></tr>
-  <tr><td>Inventario</td><td>Admin</td><td>CRUD de productos con foto, código de barras, escáner y ubicación; stock con − y +; contar sacudiendo; sensores.</td></tr>
+  <tr><td>Inventario</td><td>Admin</td><td>CRUD de productos con foto, código de barras, escáner y ubicación; fecha de vencimiento y stock mínimo; filtros Por vencer y Por reponer; stock con − y +; contar sacudiendo.</td></tr>
   <tr><td>Clientes</td><td>Admin</td><td>Clientes con su deuda; registrar de mostrador; detalle con límite, cargos y ajustes; aprobar o rechazar comprobantes.</td></tr>
-  <tr><td>Avisos</td><td>Admin</td><td>Permiso y token de notificaciones, prueba local, último aviso recibido.</td></tr>
+  <tr><td>Avisos</td><td>Admin</td><td>Si los avisos están activos en este celular, qué se avisa y los recibidos; tocar uno abre su pantalla.</td></tr>
   <tr><td>Catálogo</td><td>Cliente</td><td>Buscar, filtrar por disponibilidad y agregar al pedido.</td></tr>
   <tr><td>Solicitud</td><td>Cliente</td><td>Carrito con cantidades y nota; enviar o guardar la edición.</td></tr>
   <tr><td>Mis solicitudes</td><td>Cliente</td><td>Estado y código de retiro; editar o cancelar; pedidos por enviar.</td></tr>
   <tr><td>Mi cuenta</td><td>Cliente</td><td>Deuda, límite, comprobantes y movimientos; subir un comprobante.</td></tr>
-  <tr><td>Cuenta</td><td>Ambos</td><td>Perfil guardado solo en el celular.</td></tr>
+  <tr><td>Cuenta</td><td>Ambos</td><td>Perfil guardado solo en el celular y cambio de contraseña.</td></tr>
 </table>
+<figure>
+  {{svg:navegacion}}
+  <figcaption>Flujo de navegación por rol</figcaption>
+</figure>
 
 <figure class="grupo"><div class="capturas">
   <figure><img src="../capturas/android/01-login.png" alt=""><div class="pie">a) Inicio de sesión</div></figure>
@@ -191,7 +192,7 @@
 </div><figcaption>Administrador en Android: resumen del día y pedidos</figcaption></figure>
 
 <figure class="grupo"><div class="capturas">
-  <figure><img src="../capturas/android/15-inventario.png" alt=""><div class="pie">a) Inventario</div></figure>
+  <figure><img src="../capturas/android/15-inventario.png" alt=""><div class="pie">a) Inventario, con el producto recién agregado</div></figure>
   <figure><img src="../capturas/android/16-producto-teclado.png" alt=""><div class="pie">b) Alta de producto con el teclado abierto</div></figure>
   <figure><img src="../capturas/android/17-eliminar-confirmacion.png" alt=""><div class="pie">c) Confirmación antes de eliminar</div></figure>
 </div><figcaption>Administrador en Android: CRUD de productos</figcaption></figure>
@@ -202,6 +203,21 @@
   <figure><img src="../capturas/android/23-admin-ve-comprobante.png" alt=""><div class="pie">c) Comprobante ficticio visto por el administrador</div></figure>
 </div><figcaption>Administrador en Android: clientes, crédito y comprobantes</figcaption></figure>
 
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/32-grafico-7-dias.png" alt=""><div class="pie">a) Inicio: gráfico de 7 días, "Vendido"</div></figure>
+  <figure><img src="../capturas/android/33-inicio-por-vencer.png" alt=""><div class="pie">b) Inicio: productos por vencer y stock bajo</div></figure>
+  <figure><img src="../capturas/android/29-avisos.png" alt=""><div class="pie">c) Avisos: estado y avisos recibidos</div></figure>
+</div><figcaption>Mejoras del administrador en Android: gráfico, vencimientos y Avisos</figcaption></figure>
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/34-producto-vencimiento.png" alt=""><div class="pie">a) Fecha de vencimiento y stock mínimo</div></figure>
+  <figure><img src="../capturas/android/35-filtro-por-vencer.png" alt=""><div class="pie">b) Filtro Por vencer</div></figure>
+  <figure><img src="../capturas/android/36-por-reponer.png" alt=""><div class="pie">c) Filtro Por reponer, según el stock mínimo</div></figure>
+</div><figcaption>Vencimientos y stock mínimo en Inventario</figcaption></figure>
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/40-comprobante-pdf.png" alt=""><div class="pie">a) Comprobante en PDF: Abrir PDF</div></figure>
+  <figure><img src="../capturas/android/41-pdf-en-visor.png" alt=""><div class="pie">b) El PDF en el visor del sistema</div></figure>
+  <figure><img src="../capturas/android/43-clave-cambiada.png" alt=""><div class="pie">c) Contraseña cambiada; se cierran las otras sesiones</div></figure>
+</div><figcaption>Comprobantes en PDF y cambio de contraseña</figcaption></figure>
 <figure class="grupo"><div class="capturas dos">
   <figure><img src="../capturas/36-tableta-catalogo.png" alt=""><div class="pie">a) Catálogo del cliente</div></figure>
   <figure><img src="../capturas/37-tableta-solicitudes.png" alt=""><div class="pie">b) Solicitudes del administrador</div></figure>
@@ -229,6 +245,7 @@
   <li>La app guarda el token cifrado con SecureStore y lo envía como <code>Authorization: Bearer</code>. Al abrir, entra con la sesión guardada y la confirma con <code>GET /auth/yo</code> cuando hay red.</li>
   <li>Un 401 cierra la sesión y vuelve al login con "Tu sesión expiró"; si el 401 es la respuesta tardía de una cuenta anterior, se ignora.</li>
   <li>Salir llama a <code>POST /auth/logout</code>, que borra el token en el servidor y da de baja el celular para los avisos; después la app borra el token, la copia local y el perfil de esa cuenta. Comprobado en PostgreSQL desde el emulador.</li>
+  <li>Cambiar la contraseña (<code>POST /auth/clave</code>) exige la actual, cierra las demás sesiones y quita los avisos de los otros celulares; este celular sigue conectado.</li>
   <li>Si se sale sin red, la revocación queda pendiente y la app la reenvía con ese token al volver la red, al abrirse o al entrar otra vez, hasta que el servidor responda 204 o 401 (como mucho 7 días, cuando el token vence). Estado: {{estado.cierrePendiente}}.</li>
 </ul>
 </section>
@@ -270,7 +287,7 @@
 <!-- ======================= 9 ======================= -->
 <section>
 <h2 id="s9"><span class="num">9.</span>Endpoints propios y pruebas en Postman</h2>
-<p>Base: <code>https://&lt;servidor&gt;/api/v1</code>, salvo <code>/salud</code>. Total: {{derivados.endpointsTotal}} endpoints, todos integrados en la rama <code>feat/entrega-final</code>. Contrato completo con ejemplos: <code>docs/API.md</code> del backend.</p>
+<p>Base: <code>{{enlaces.api}}/api/v1</code>, salvo <code>/salud</code>. Total: {{derivados.endpointsTotal}} endpoints, todos en la rama <code>main</code> y publicados. Contrato completo con ejemplos: <code>docs/API.md</code> del backend.</p>
 <table class="datos">
   <thead><tr><th class="num">N.º</th><th>Método</th><th>Ruta</th><th>Rol</th><th>Propósito</th></tr></thead>
   {{tabla:endpoints}}
@@ -278,7 +295,7 @@
 <h3>Evidencia de pruebas</h3>
 <p>La colección de Postman del backend es un recorrido completo y ejecutable: registra un cliente ficticio, crea un producto, hace pedidos (también repetidos con la misma clave), entrega, cobra, revisa comprobantes y limpia lo creado. Incluye errores esperados: 401, 403, 404 y 409. También cierra la sesión y comprueba que el token deja de servir. Se ejecutó con Newman el {{cifras.fechaCorridas}} contra un servidor local con base nueva y datos de demostración:</p>
 <pre class="newman">{{newman}}</pre>
-<p class="nota">Salida completa: <code>docs/entrega/evidencias/newman-2026-12-13.txt</code>. No se importó en la aplicación de escritorio de Postman. Una prueba de PHPUnit (<code>PostmanTest</code>) comprueba que la colección cubre las mismas rutas que <code>route:list</code>.</p>
+<p class="nota">Salida completa: <code>docs/entrega/evidencias/newman-2026-12-14.txt</code>. No se importó en la aplicación de escritorio de Postman. Una prueba de PHPUnit (<code>PostmanTest</code>) comprueba que la colección cubre las mismas rutas que <code>route:list</code>.</p>
 </section>
 
 <!-- ======================= 10 ======================= -->
@@ -302,14 +319,19 @@
   <tr><td>Cámara</td><td>Fotografiar productos y comprobantes; leer EAN-13, EAN-8, UPC-A y UPC-E</td><td>Se pide al usarla; si se bloquea: Abrir ajustes, galería o escribir el código</td></tr>
   <tr><td>GPS</td><td>Guardar en qué parte del depósito está un producto y abrirlo en el mapa</td><td>Solo con la app abierta; si se bloquea, Abrir ajustes</td></tr>
   <tr><td>Acelerómetro</td><td>Contar el stock sacudiendo el celular: una unidad por sacudida mayor a 1,8 g</td><td>En Android no necesita permiso; aviso si no hay sensor</td></tr>
-  <tr><td>Notificaciones</td><td>Pedido nuevo (tienda), pedido listo y comprobante revisado (cliente)</td><td>Se pide al iniciar sesión; nunca bloquea la entrada</td></tr>
+  <tr><td>Notificaciones</td><td>Pedido nuevo, comprobante nuevo y productos por vencer (tienda); pedido listo, pedido por vencer y comprobante revisado (cliente)</td><td>Se pide al iniciar sesión; nunca bloquea la entrada</td></tr>
 </table>
-<p>Las cuatro capacidades se probaron en el emulador con el APK: la cámara leyó un código real dentro de la escena virtual; el GPS y las sacudidas se simularon con las herramientas del emulador (3 sacudidas = 3 unidades, y el stock pasó de 10 a 3 en PostgreSQL). Las notificaciones push llegaron de punta a punta: Laravel, Expo, Firebase y el emulador, con la app abierta, en segundo plano y cerrada, al administrador y al cliente.</p>
+<p>Las cuatro capacidades se probaron en el emulador con el APK: la cámara leyó un código real dentro de la escena virtual; el GPS y las sacudidas se simularon con las herramientas del emulador (3 sacudidas = 3 unidades, y el stock pasó de 10 a 3 en PostgreSQL). Las notificaciones push llegaron de punta a punta: Laravel, Expo, Firebase y el emulador, con la app abierta, en segundo plano y cerrada, al administrador y al cliente. Con las mejoras se sumaron el aviso diario de productos por vencer y el aviso al cliente antes de que venza su pedido (rondas 6 y 7).</p>
 <figure class="grupo"><div class="capturas">
   <figure><img src="../capturas/android/21-contar.png" alt=""><div class="pie">a) Contar con el acelerómetro</div></figure>
-  <figure><img src="../capturas/android/22-sensores.png" alt=""><div class="pie">b) GPS y ejes del acelerómetro</div></figure>
+  <figure><img src="../capturas/android/22-ubicacion-producto.png" alt=""><div class="pie">b) GPS: ubicación del producto en el depósito</div></figure>
   <figure><img src="../capturas/android/24-push-segundo-plano.png" alt=""><div class="pie">c) Push "Nuevo pedido" con la app en segundo plano</div></figure>
-</div><figcaption>Sensores y avisos push en el emulador Android; falta el celular físico</figcaption></figure>
+</div><figcaption>Acelerómetro, GPS y push en el emulador Android; falta el celular físico</figcaption></figure>
+<figure class="grupo"><div class="capturas">
+  <figure><img src="../capturas/android/38-push-por-vencer.png" alt=""><div class="pie">a) "Productos por vencer" al primer ingreso del administrador</div></figure>
+  <figure><img src="../capturas/android/39-push-pedido-por-vencer.png" alt=""><div class="pie">b) "Tu pedido está por vencer" al cliente</div></figure>
+  <figure><img src="../capturas/android/44-login-despertando.png" alt=""><div class="pie">c) Servidor dormido: la app explica la espera</div></figure>
+</div><figcaption>Avisos de vencimiento y servidor dormido en el emulador</figcaption></figure>
 <figure class="grupo"><div class="capturas">
   <figure><img src="../capturas/android/30-admin-lista-se-actualiza-sola.png" alt=""><div class="pie">a) Administrador: llega "Nuevo pedido" y la solicitud #11 aparece sola</div></figure>
   <figure><img src="../capturas/android/31-cliente-lista-se-actualiza-sola.png" alt=""><div class="pie">b) Cliente: llega "Tu pedido está listo" y el estado cambia solo</div></figure>
@@ -327,14 +349,15 @@
 <!-- ======================= 11 ======================= -->
 <section>
 <h2 id="s11"><span class="num">11.</span>Plan de pruebas, resultados, errores y optimizaciones</h2>
-<p>Cuatro formas de comprobación: <strong>automática</strong> (Jest, PHPUnit, Newman), <strong>emulador</strong> (el APK en Android 16 contra Laravel y PostgreSQL locales, comprobando cada acción en la base), <strong>navegador</strong> (versión web, repetible con <code>scripts/capturas.js</code>) y <strong>celular</strong> (pendiente). Corridas del {{cifras.fechaCorridas}}:</p>
+<p>Cinco formas de comprobación: <strong>automática</strong> (Jest, PHPUnit, Newman), <strong>emulador</strong> (el APK en Android 16 contra Laravel y PostgreSQL locales, comprobando cada acción en la base), <strong>servidor publicado</strong> (el APK contra Render), <strong>navegador</strong> (versión web, repetible con <code>scripts/capturas.js</code>) y <strong>celular</strong> (pendiente). Corridas del {{cifras.fechaCorridas}}:</p>
 <table class="datos">
   <thead><tr><th>Conjunto</th><th>Resultado</th></tr></thead>
   <tr><td>App: Jest y React Native Testing Library</td><td>{{cifras.pruebasApp}} pruebas en {{cifras.suitesApp}} archivos, todas correctas; lint sin errores</td></tr>
   <tr><td>Backend: PHPUnit con PostgreSQL real</td><td>{{cifras.pruebasBackend}} pruebas y {{cifras.comprobacionesBackend}} comprobaciones, 0 fallas</td></tr>
   <tr><td>API: Newman</td><td>{{cifras.newmanPeticiones}} peticiones y {{cifras.newmanComprobaciones}} comprobaciones, {{cifras.newmanFallas}} fallas</td></tr>
   <tr><td>Concurrencia con 5 servidores</td><td>Última unidad: un 201 y cuatro 409, stock final 0. Misma clave cinco veces: un 201, cuatro 200, una sola reserva</td></tr>
-  <tr><td>Emulador Android 16 (API 36)</td><td>Cuatro rondas con el APK de prueba; {{cifras.capturasEmulador}} capturas; logcat sin cierres ni ANR de la app; catorce hallazgos que solo aparecieron en Android</td></tr>
+  <tr><td>Emulador Android 16 (API 36)</td><td>Siete rondas con el APK de prueba (la 5 contra el servidor publicado); {{cifras.capturasEmulador}} capturas; logcat sin cierres ni ANR de la app; veinte hallazgos que solo aparecieron en Android</td></tr>
+  <tr><td>Servidor publicado (Render y Neon)</td><td><code>/salud</code> responde; ronda 5 correcta (registro, validaciones, 401 y sin conexión). Con una cuenta demo: {{estado.rondaRender}}</td></tr>
   <tr><td>Recorrido en el navegador</td><td>{{cifras.capturas}} capturas sin errores de la página (antes de las correcciones de Android)</td></tr>
   <tr><td>Celular físico</td><td><span class="completar">Sin hacer: falta el APK de EAS contra el backend publicado</span></td></tr>
 </table>
@@ -355,6 +378,12 @@
   <tr><td>O1–O4</td><td>Pedir sin red, cerrar la app y reconectar</td><td>"Por enviar"; cola conservada; una sola reserva al volver la red</td><td>Emulador + base</td></tr>
   <tr><td>O5</td><td>Respuesta perdida</td><td>Una reserva aunque se envíe tres veces</td><td>Navegador con proxy, PHPUnit</td></tr>
   <tr><td>S7</td><td>Salir sin red</td><td>Antes del arreglo, el token seguía válido en el servidor. Con el arreglo se revoca ~1 s después de volver la red; también al reabrir la app o al entrar con otra cuenta</td><td>Jest; emulador + base</td></tr>
+  <tr><td>M1–M3</td><td>Vencimiento y stock mínimo</td><td>Fecha del calendario guardada; "Esa fecha no existe"; Por vencer y Por reponer correctos</td><td>Emulador + base</td></tr>
+  <tr><td>M4–M5</td><td>Avisos de vencimiento</td><td>"Productos por vencer" al primer ingreso del administrador y "Tu pedido está por vencer" al cliente, una sola vez</td><td>Emulador + base, PHPUnit</td></tr>
+  <tr><td>M6</td><td>Gráfico de 7 días</td><td>Vendido y pedidos por día; se relee tras entregar, avanzar o cancelar</td><td>Emulador</td></tr>
+  <tr><td>M8–M9</td><td>PDF y cambio de contraseña</td><td>PDF en el visor del sistema; contraseña cambiada, otras sesiones cerradas, la clave vieja da 401</td><td>Emulador + base</td></tr>
+  <tr><td>R5</td><td>APK contra el servidor publicado</td><td>Sin <code>http://</code>; validaciones, 401 y sin conexión correctos; primera petición tras 15 min sin uso ~9 s</td><td>Emulador + Render</td></tr>
+  <tr><td>R8</td><td>APK final contra Render con cuenta demo</td><td><span class="completar">Pendiente: en curso al cerrar el informe</span></td><td>Emulador + Render</td></tr>
   <tr><td>—</td><td>Lo mismo en un celular físico</td><td><span class="completar">Pendiente</span></td><td>Celular</td></tr>
 </table>
 <p class="nota">Plan completo, con pasos, el resultado obtenido de cada caso y la lista de comprobación para el celular: <code>docs/entrega/PLAN_DE_PRUEBAS.md</code>.</p>
@@ -369,6 +398,9 @@
   <tr><td>Avisos locales y push sin banner</td><td>Salían por canales de respaldo (<code>expo_notifications_fallback…</code>, <code>fcm_fallback…</code>): faltaba indicar el canal</td><td>Canal <code>default</code> en la app (<code>a845011</code>) y en Laravel (<code>d6d21b4</code>)</td></tr>
   <tr><td>Sin token push en el emulador</td><td>Un corte con <code>Device.isDevice</code></td><td>Se quitó <code>expo-device</code> (<code>4611a95</code>)</td></tr>
   <tr><td>Botón "Pasar a En prepara…" cortado; carrito vacío durante el envío</td><td>Texto largo; el carrito se vaciaba antes de terminar</td><td><code>825308a</code>, <code>61b57af</code></td></tr>
+  <tr><td><strong>Importante.</strong> El primer aviso "Productos por vencer" del día no llegaba (ronda 6)</td><td>La app consulta productos antes de registrar el token push; el servidor marcaba el día como avisado sin ningún destinatario (registro: día marcado 4 s antes que el token)</td><td>No marcar sin destinatarios ni si el envío falla; enviar lo pendiente al registrar el token (backend <code>f5023f0</code>, <code>822703e</code>, <code>d5cce19</code>)</td></tr>
+  <tr><td>El gráfico seguía en 0 tras entregar un pedido</td><td>Las estadísticas no se releían después de una escritura propia</td><td>Releer tras entregar, avanzar, cancelar y al volver a Inicio (<code>12144e6</code>)</td></tr>
+  <tr><td>"Vence mañana" no cambiaba a medianoche; "Sin fecha" desalineado</td><td>Las filas con <code>memo</code> no recibían la fecha del día; la etiqueta se pegaba arriba</td><td><code>6415389</code>, <code>f69565a</code></td></tr>
 </table>
 <figure class="grupo"><div class="capturas cuatro">
   <figure><img src="../capturas/android/incidencias/comprobante-antes.png" alt=""><div class="pie">a) Comprobante: antes</div></figure>
@@ -382,7 +414,13 @@
   <figure><img src="../capturas/android/incidencias/escaner-antes.png" alt=""><div class="pie">c) Escáner tras el teclado: antes</div></figure>
   <figure><img src="../capturas/android/incidencias/escaner-despues.png" alt=""><div class="pie">d) Escáner: después</div></figure>
 </div><figcaption>Antes y después en el emulador: teclado del login y cámara del escáner</figcaption></figure>
-<p class="nota">La ronda 4 verificó en el emulador la lista que se relee al llegar una push (<code>7be718e</code>), Avisos con el permiso ya concedido (<code>d6fbd72</code>) y el cierre de sesión sin red, que ahora queda pendiente y se completa al volver la red, al reabrir la app o al entrar con otra cuenta. Solo su último hallazgo, Avisos sin el token ya registrado (<code>d097b41</code>), está probado únicamente en Jest.</p>
+<figure class="grupo"><div class="capturas cuatro">
+  <figure><img src="../capturas/android/incidencias/grafico-antes.png" alt=""><div class="pie">a) Gráfico tras entregar: antes</div></figure>
+  <figure><img src="../capturas/android/incidencias/grafico-despues.png" alt=""><div class="pie">b) Gráfico tras entregar: después</div></figure>
+  <figure><img src="../capturas/android/incidencias/sin-fecha-antes.png" alt=""><div class="pie">c) "Sin fecha": antes</div></figure>
+  <figure><img src="../capturas/android/incidencias/sin-fecha-despues.png" alt=""><div class="pie">d) "Sin fecha": después</div></figure>
+</div><figcaption>Antes y después en el emulador: gráfico de 7 días y etiqueta de vencimiento</figcaption></figure>
+<p class="nota">La ronda 4 verificó en el emulador la lista que se relee al llegar una push (<code>7be718e</code>), Avisos con el permiso ya concedido (<code>d6fbd72</code>) y el cierre de sesión sin red, que ahora queda pendiente y se completa al volver la red, al reabrir la app o al entrar con otra cuenta. Su último hallazgo, Avisos sin el token ya registrado (<code>d097b41</code>), quedó sin efecto: la pantalla Avisos se rediseñó y ya no muestra el token. La ronda 7 verificó los arreglos de la ronda 6; el temporizador de medianoche no se puede probar con un salto del reloj del emulador y se comprobó en Jest.</p>
 <h3>Otros errores encontrados y corregidos</h3>
 <table class="datos">
   <thead><tr><th style="width:30%">Problema</th><th>Causa y corrección</th><th style="width:15%">Commit</th></tr></thead>
@@ -411,7 +449,16 @@
   <thead><tr><th>Medida</th><th>Resultado</th></tr></thead>
   <tr><td>Arranque en frío, 5 intentos</td><td>674, 825, 672, 710 y 922 ms: <strong>mediana 710 ms</strong></td></tr>
   <tr><td>Memoria (PSS) en el Catálogo</td><td>119.550 KB; 132.017 KB después de desplazar la lista</td></tr>
+  <tr><td>Arranque en frío del APK contra Render (ronda 5)</td><td>2,46 s, primer arranque tras instalar</td></tr>
 </table>
+<h3>Servidor publicado</h3>
+<table class="datos">
+  <thead><tr><th>Medida</th><th>Resultado</th></tr></thead>
+  <tr><td>Login con el servidor despierto</td><td>Unos 4 s en frío; un login inválido desde la PC, 4,9 s</td></tr>
+  <tr><td>Primera petición tras 15 minutos sin uso</td><td>~9 s hasta que la app muestra "Conectando…"; Render indica hasta un minuto</td></tr>
+  <tr><td>Login medido en Docker con 0,1 CPU y 50 ms hasta la base</td><td>5,1 s antes; 1,7 s después de bajar bcrypt a 10 rondas y hacer cada consulta en una sola ida y vuelta</td></tr>
+</table>
+<p class="nota">Render (Oregón) y Neon (Ohio) quedaron en regiones distintas: cada consulta suma la latencia entre las dos. El README del backend recomienda la misma región; moverlo es una decisión del equipo.</p>
 <p class="nota">Emulador x86_64 con GPU por software (SwiftShader) en una PC: las cifras sirven de referencia, no representan un celular. La fluidez de los cuadros no se informa porque con GPU por software no es representativa. Batería y tiempos en un celular físico: sin medir.</p>
 </section>
 
@@ -493,19 +540,20 @@ npx eas-cli@latest build \
 <ul>
   <li>Migrar el backend de Node.js a Laravel sin cambiar el contrato que ya usaba la app.</li>
   <li>Las diferencias del SDK 57 de Expo: subir archivos y detectar el tiempo agotado funcionan distinto que en versiones anteriores.</li>
+  <li>Los avisos programados dependen de que el celular ya esté registrado: el aviso diario se perdía en el primer ingreso y solo se vio en el emulador.</li>
   <li>Android se comporta distinto que la web y que Jest: el comprobante invisible, el GPS con la precisión de Google rechazada y los canales de notificación solo aparecieron al probar el APK en un emulador.</li>
 </ul>
 <h3>Limitaciones</h3>
 <ul>
-  <li>El backend no está publicado y el APK de EAS no existe al cerrar este informe: la app se probó con un APK local en un emulador, no en un celular físico. Sin ellos los criterios 9 y 10 quedan incompletos.</li>
+  <li>El APK de EAS no existe al cerrar este informe: la app se probó con APK locales en un emulador, también contra el servidor publicado, pero no en un celular físico. Sin eso el criterio del APK queda incompleto.</li>
+  <li>El plan gratuito de Render se duerme tras 15 minutos y el login tarda unos 4 s en frío: la app explica la espera.</li>
   <li>Salir sin red deja el token válido en el servidor hasta que la app vuelve a tener conexión, o hasta que vence (7 días) si no se vuelve a abrir.</li>
   <li>Con la app cerrada no se envía la cola; se envía al abrirla.</li>
   <li>No hay recuperación de clave ni borrado de la cuenta desde la app.</li>
-  <li>El plan gratuito de Render tarda cerca de un minuto en despertar.</li>
-</ul>
+  </ul>
 <h3>Mejoras futuras</h3>
 <ul>
-  <li>Código QR de retiro, hora de retiro elegida por el cliente y resumen de lo cobrado en el día.</li>
+  <li>Código QR de retiro, hora de retiro elegida por el cliente y separar en el gráfico lo cobrado de lo fiado.</li>
   <li>Envío de la cola en segundo plano y recordatorios de deuda.</li>
   <li>Recuperación de clave, borrado de la cuenta y más de un empleado por tienda.</li>
 </ul>

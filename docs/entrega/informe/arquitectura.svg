@@ -52,7 +52,7 @@
   <!-- Laravel -->
   <rect x="562" y="20" width="448" height="430" rx="18" class="g"/>
   <text x="786" y="54" text-anchor="middle" class="t">Laravel 13 · PHP 8.4</text>
-  <text x="786" y="74" text-anchor="middle" class="d">Contenedor Docker · Render (publicación pendiente)</text>
+  <text x="786" y="74" text-anchor="middle" class="d">Contenedor Docker · Render (publicado)</text>
   <rect x="590" y="94" width="392" height="58" rx="10" class="b"/>
   <text x="604" y="118" class="s" font-weight="700">Rutas y middleware</text>
   <text x="604" y="138" class="d">routes/api.php · auth:sanctum · rol:admin|cliente · límites</text>
@@ -74,7 +74,7 @@
   <text x="800" y="460" class="d">PDO · TLS verificado</text>
   <rect x="640" y="502" width="292" height="84" rx="18" class="b"/>
   <text x="786" y="536" text-anchor="middle" class="t">PostgreSQL 17</text>
-  <text x="786" y="558" text-anchor="middle" class="d">Neon (pendiente) · 10 tablas del negocio</text>
+  <text x="786" y="558" text-anchor="middle" class="d">Neon (publicado) · 11 tablas del negocio</text>
 
   <!-- Externos -->
   <rect x="380" y="400" width="200" height="62" rx="10" class="x"/>

@@ -23,7 +23,7 @@ python scripts/generar-informe.py --paginas <carpeta>   # además, cada página 
 | Endpoints (todos integrados) | `endpoints` |
 | Tabla de verificación de la guía (sección 7) | `verificacion` (`si`, `no`, `parcial` o `equipo`) |
 
-**Ya hecho (no repetir):** las correcciones de `fix/revision-final` están integradas en `feat/entrega-final`; las pruebas se volvieron a correr y sus salidas están en `evidencias/`; el APK de prueba se compiló y se probó en un emulador Android 16 (cuatro rondas) y sus capturas están en `capturas/android/`. Lo que sigue es lo que solo el equipo puede hacer.
+**Ya hecho (no repetir):** las correcciones y las mejoras están integradas en `main` (PR #2 y #3); las pruebas se volvieron a correr y sus salidas están en `evidencias/`; el APK de prueba se compiló y se probó en un emulador Android 16 (siete rondas) y sus capturas están en `capturas/android/`; el backend está publicado en Render y Neon con la demostración sembrada; los dos repositorios están en GitHub. Lo que sigue es lo que solo el equipo puede hacer.
 
 ## 2. Datos del equipo
 
@@ -38,8 +38,12 @@ python scripts/generar-informe.py --paginas <carpeta>   # además, cada página 
 
 ## 3. Publicación
 
-- [ ] Subir los dos repositorios, integrar en `main` y dar acceso al docente → `enlaces.repoApp`, `enlaces.repoBackend`.
-- [ ] Publicar el backend en Render con la base en Neon (README del backend) → `enlaces.api`, `estado.backendPublicado`.
+- [x] Subir los dos repositorios e integrar en `main`.
+- [ ] Dar acceso al docente al repositorio privado del backend.
+- [x] Publicar el backend en Render con la base en Neon.
+- [ ] Recorrer en el celular, con el APK de EAS y las cuentas demo y de administrador, la lista de PLAN_DE_PRUEBAS.md (sección del celular) y anotar el resultado en `estado.rondaRender` y `estado.pruebaCelular`.
+- [ ] Decidir si se mueve el servicio de Render a Ohio, la región de Neon, para bajar el tiempo del login (README del backend, "Velocidad del login").
+- [ ] Después de la entrega: cambiar la contraseña de Neon (y `DB_URL` en Render) y las claves demo y del administrador.
 - [ ] Comprobar desde dos redes que el límite de intentos cuenta por IP real (README del backend, "IP del cliente").
 - [ ] Restringir por paquete y SHA-1, o rotar, la clave de Firebase que quedó en el historial de Git, y decidir si se reescribe el historial.
 - [ ] Publicar la política de privacidad (`FICHA_TIENDA.md`, sección 6) en una dirección pública y completar sus campos: responsable, correo de contacto, región de Neon, plazo de respuesta y fecha.
@@ -59,7 +63,8 @@ python scripts/generar-informe.py --paginas <carpeta>   # además, cada página 
 ## 5. Sustentación
 
 - [ ] Dejar listo el respaldo: backend en la PC con opcache, `curl.cainfo`/`openssl.cafile` y las variables de sembrado (README del backend, "Plan B en una PC") y el emulador con el APK `demo`.
-- [ ] Sembrar la demostración dos o tres días antes (las solicitudes activas vencen a los 8 días).
+- [ ] Volver a sembrar si la presentación es después del 21/12 (la base publicada se sembró el 14/12 y las solicitudes activas vencen a los 8 días).
+- [ ] Abrir `/salud` un minuto antes de presentar: el plan gratuito de Render se duerme tras 15 minutos.
 - [ ] Consultar antes el producto de Open Food Facts que se va a escanear y llevarlo.
 - [ ] Ensayar con reloj; cada integrante responde las preguntas de su parte (`GUION_SUSTENTACION.md`, sección 4).
 - [ ] Actualizar `verificacion` con el estado final y regenerar el PDF antes de subirlo a Moodle.

@@ -6,16 +6,16 @@ Preparación, demostración paso a paso, plan B y preguntas probables. La demost
 
 ### Una semana antes
 
-- [ ] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.<!--/d-->
-- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d-->
+- [x] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.<!--/d-->
+- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.<!--/d-->
 - [ ] APK instalado en **dos celulares**: uno con la cuenta del administrador y otro con una cuenta de cliente (para mostrar las push).
-- [ ] Dejar listo el **respaldo en el emulador** (sección 3): el APK del perfil `demo` instalado en un emulador Android 16 de la PC, con el backend local sembrado. Ya se probó así en cuatro rondas.
+- [ ] Dejar listo el **respaldo en el emulador** (sección 3): el APK del perfil `demo` instalado en un emulador Android 16 de la PC, con el backend local sembrado. Ya se probó así en seis rondas.
 - [ ] Recorrer completa la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y guardar las capturas.
 - [ ] Repartir las partes entre los integrantes (sección 5) y ensayar una vez con reloj.
 
 ### Dos o tres días antes: sembrar la demostración
 
-Las solicitudes activas que crea `DemoSeeder` **vencen unos 8 días después de sembrar**. Si se siembra antes, el día de la presentación aparecerán como Vencidas.
+Las solicitudes activas que crea `DemoSeeder` **vencen unos 8 días después de sembrar**. Si se siembra antes, el día de la presentación aparecerán como Vencidas. La base publicada se sembró el 14/12/2026 (15 productos, tres clientas demo y productos con fecha de vencimiento): si la presentación es después del 21/12, volver a sembrar.
 
 ```bash
 # Desde una PC, con la cadena de conexión DIRECTA de Neon (el plan gratuito de Render no tiene consola)
@@ -36,11 +36,12 @@ php artisan db:seed --class=DemoSeeder --force
 
 ### 15 minutos antes
 
-- [ ] **Despertar Render:** abrir `https://<servicio>/salud` en el navegador. El plan gratuito se duerme tras 15 minutos sin uso y tarda cerca de un minuto en volver.
+- [ ] **Despertar Render:** abrir https://mano-dura-api-laravel.onrender.com/salud en el navegador **un minuto antes** de empezar, y otra vez si pasaron 15 minutos sin uso: el plan gratuito se duerme y tarda cerca de un minuto en volver. Si la app lo encuentra dormido dice "Despertando el servidor, puede tardar hasta un minuto…": no es un error. El primer login tarda unos 4 s.
+- [ ] Entrar primero con el **administrador**: el primer ingreso del día dispara el aviso "Productos por vencer" (paso 11).
 - [ ] Entrar en los dos celulares para que la primera carga ya esté hecha.
 - [ ] Wi-Fi o datos móviles funcionando; saber cómo activar el modo avión rápido.
 
-## 2. Demostración paso a paso (unos 15 minutos)
+## 2. Demostración paso a paso (unos 17 minutos)
 
 | # | Quién | Paso | Qué decir | Guía |
 |---|---|---|---|---|
@@ -54,24 +55,27 @@ php artisan db:seed --class=DemoSeeder --force
 | 8 | | Entregar con un código incorrecto (error), luego el correcto con pago Parcial | "La deuda no se guarda como número: se suman los movimientos" | G4, G8 |
 | 9 | [COMPLETAR] | Inventario > + Nuevo > Escanear la lata. Open Food Facts propone nombre y foto. Precio, stock, Registrar ubicación, Agregar | "Cámara y GPS con permisos en español. Si Open Food Facts falla, el alta sigue a mano" | G6, G8, G4 |
 | 10 | | Editar el precio; después Eliminar con confirmación. Mostrar `select nombre, precio, activo from productos order by id desc limit 1;` | "Es una baja lógica: las solicitudes viejas conservan el producto" | G4 |
-| 11 | | Inventario > Contar: sacudir el celular tres veces y Actualizar stock | "Acelerómetro: fuerza mayor a 1,8 g suma una unidad" | G6 |
-| 12 | [COMPLETAR] | Cliente: activar el modo avión. Banda "Sin conexión", armar un pedido: queda "Por enviar". Quitar el modo avión: se envía solo | "Se guarda en SQLite con una clave única; aunque se repita el envío, el servidor no lo duplica" | G7 |
-| 13 | | Mostrar en el navegador la dirección de un endpoint protegido sin token: 401 en JSON | "Rutas protegidas con Sanctum y por rol" | G5, G8 |
-| 14 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->38<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
-| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->389<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->576<!--/d--> en el backend" | G9 |
-| 16 | | Repositorio, README, informe PDF y ficha de la tienda | "Publicación simulada con permisos justificados y política de privacidad" | G10 |
+| 11 | [COMPLETAR] | Celular del administrador: el aviso "Productos por vencer" que llegó al entrar; tocarlo abre Inventario > Por vencer (Vencido, Vence mañana, Vence en 3 días). Editar un producto: fecha con el calendario y stock mínimo; mostrar Por reponer | "Una vez por día el servidor avisa al administrador; si todavía no hay un celular registrado, el aviso espera a que se registre. A cada cliente le avisa una vez antes de que venza su pedido" | G3, G6 |
+| 12 | | Inicio: gráfico de los últimos 7 días; tocar un día; entregar un pedido y volver a Inicio | "Vendido incluye lo fiado; el gráfico se relee después de cada cambio" | G3 |
+| 13 | | Inventario > Contar stock: sacudir el celular tres veces y Actualizar stock | "Acelerómetro: fuerza mayor a 1,8 g suma una unidad" | G6 |
+| 14 | [COMPLETAR] | Cliente: activar el modo avión. Banda "Sin conexión", armar un pedido: queda "Por enviar". Quitar el modo avión: se envía solo | "Se guarda en SQLite con una clave única; aunque se repita el envío, el servidor no lo duplica" | G7 |
+| 15 | | Mostrar en el navegador la dirección de un endpoint protegido sin token: 401 en JSON | "Rutas protegidas con Sanctum y por rol" | G5, G8 |
+| 16 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->40<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
+| 17 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->496<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->691<!--/d--> en el backend" | G9 |
+| 18 | | Repositorio, README, informe PDF y ficha de la tienda | "Publicación simulada con permisos justificados y política de privacidad" | G10 |
 
 ## 3. Plan B
 
 | Si falla | Hacer | Qué se pierde |
 |---|---|---|
-| Render no responde | Esperar un minuto tras abrir `/salud`. Si sigue caído: backend en la PC (ver abajo), en la misma red Wi-Fi, con el APK del perfil `demo` (acepta `http://`) ya instalado | Nada, si se preparó antes |
-| El APK no abre o no hay celular | **Emulador Android en la PC** con el APK del perfil `demo` y el backend local: es el entorno donde se hicieron las cuatro rondas de prueba. Proyectar la pantalla del emulador | El acelerómetro y el GPS se simulan; la cámara muestra una escena virtual |
+| Render no responde | Abrir `/salud` y esperar un minuto (el plan gratuito se duerme). Si sigue caído: backend en la PC (ver abajo), en la misma red Wi-Fi, con el APK del perfil `demo` (acepta `http://`) ya instalado | Nada, si se preparó antes |
+| El APK no abre o no hay celular | **Emulador Android en la PC** con el APK del perfil `demo` y el backend local: es el entorno donde se hicieron las rondas de prueba. Proyectar la pantalla del emulador | El acelerómetro y el GPS se simulan; la cámara muestra una escena virtual |
 | Tampoco hay emulador | Versión web en la PC contra el backend (`npx expo start --web`) y las capturas de Android del informe | Cámara, acelerómetro, push y criterio 9 |
 | Open Food Facts tarda o no tiene el producto | Mostrar que la app lo explica y completar el alta a mano. Tener la captura 20 de Android como respaldo | Solo la sugerencia |
 | La cámara no lee el código | Escribir el código en el campo "O escribe el código" | Nada: es el camino previsto |
-| No llega la push | Mostrar la notificación local (Avisos > Probar notificación local), la tabla `push_tokens` y las capturas 24 y 25 del emulador | El bono de push, si no se demuestra en vivo |
+| No llega la push | Mostrar el aviso local al enviar una solicitud, Avisos > Recibidos, la tabla `push_tokens` y las capturas 24, 38 y 39 del emulador | El bono de push, si no se demuestra en vivo |
 | No hay internet en el aula | Datos móviles de un celular como punto de acceso. Sin nada: el modo sin conexión es parte de la demostración | Todo lo que usa el servidor |
+| No llega "Productos por vencer" | Ya se envió ese día (llega una vez por día): mostrar Inicio > Por vencer y la captura 38 | Solo el aviso en vivo |
 | Los datos quedaron desordenados | Base de demostración nueva y `DemoSeeder` (2 minutos); nunca `migrate:fresh` sobre la base publicada | Unos minutos |
 | 429 "Demasiados intentos" | El límite es de 10 rechazos por correo e IP y 300 intentos por IP cada 15 minutos: probar con otra cuenta o esperar | Tiempo |
 
@@ -83,6 +87,12 @@ Probado en la PC con Windows durante las rondas en el emulador. Pasos completos 
 2. **Sembrar** con las variables en la misma terminal, sin escribirlas en archivos: `ADMIN_CORREO`, `ADMIN_CLAVE` y `DEMO_CLAVE` (`DemoSeeder` falla si falta `DEMO_CLAVE`).
 3. `php artisan config:cache` y `php artisan route:cache`; luego `php artisan serve --host 0.0.0.0`.
 4. En el celular o el emulador, el APK `demo` compilado con `EXPO_PUBLIC_API_URL=http://<IP-de-la-PC>:8000` (en el emulador, `10.0.2.2` es la PC).
+
+### Después de la entrega
+
+- [ ] **Cambiar la contraseña de la base de Neon** y actualizar `DB_URL` en Render (la cadena de conexión se usó en varias PC para sembrar).
+- [ ] **Cambiar la clave de las cuentas demo** (`DEMO_CLAVE`) y la del administrador, o dar de baja la base de demostración.
+- Ninguna de esas claves está en los documentos ni en los repositorios: compartirlas solo en persona con quien presenta.
 
 ## 4. Preguntas probables
 
@@ -197,13 +207,19 @@ Porque la app usa módulos nativos que Expo Go no trae y, desde el SDK 53, Expo 
 ### Pruebas
 
 **¿Cómo probaron?**
-App: <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
+App: <!--d:cifras.pruebasApp-->496<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->691<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->104<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
 
 **¿Qué fallos aparecieron solo en Android?**
-Catorce hallazgos que ni Jest ni el navegador mostraban ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2). El más grave: el administrador no veía ninguna captura de comprobante porque `Image` de React Native 0.86 en Android ignora los encabezados si la fuente no es una lista; la imagen se pedía sin token y el servidor respondía 404. Otro: el GPS fallaba si se rechazaba la precisión de Google. Por eso la prueba en un dispositivo es imprescindible.
+Veinte hallazgos que ni Jest ni el navegador mostraban ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2). El más grave: el administrador no veía ninguna captura de comprobante porque `Image` de React Native 0.86 en Android ignora los encabezados si la fuente no es una lista; la imagen se pedía sin token y el servidor respondía 404. Otro: el GPS fallaba si se rechazaba la precisión de Google. Por eso la prueba en un dispositivo es imprescindible.
 
 **¿Probaron en un celular?**
 En un emulador Android 16 con el APK, no en un celular físico: falta. Lo que el emulador simula (GPS, sacudidas, escena de la cámara) se dice así en el plan de pruebas.
+
+**¿Cómo funcionan los avisos de vencimiento?**
+Cada producto puede tener fecha de vencimiento y stock mínimo. Una vez por día el servidor avisa al administrador de lo que vence pronto o ya venció; se dispara al consultar productos y con una tarea programada. Si no hay ningún celular registrado no marca el día: el aviso sale cuando el celular se registra (era el fallo AN15, visto en el emulador). Al cliente le avisa una sola vez antes de que venza su pedido. Lo comprueban `AvisoProductosPorVencerTest`, `AvisoReservaPorVencerTest` y una prueba con dos conexiones a la vez.
+
+**¿Está publicado el backend?**
+Sí, en Render (plan gratuito) con PostgreSQL en Neon. El plan gratuito se duerme tras 15 minutos sin uso: por eso la app dice "Despertando el servidor…" y antes de presentar abrimos `/salud`. Render y Neon quedaron en regiones distintas, lo que suma tiempo al login (unos 4 s en frío).
 
 **¿Qué error les costó más?**
 [COMPLETAR: cada integrante elige uno de [INCIDENCIAS.md](INCIDENCIAS.md) que pueda explicar, por ejemplo A1 (fotos en Android), A3 (pedidos duplicados) o B4 (prueba de bloqueo que no probaba nada).]

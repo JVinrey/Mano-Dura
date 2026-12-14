@@ -58,8 +58,8 @@ Abrir la app ── ¿sesión guardada? ── no ──► Login ◄──► C
             │
    Admin:   Inicio · Solicitudes · Inventario · Clientes · Avisos
                           │             ├ Lista ─► Nuevo / Editar producto ─► Escáner
-                          │             ├ Contar (acelerómetro)
-                          │             └ Sensores (GPS y ejes)
+                          │             ├ Filtros Todos · Por vencer · Por reponer
+                          │             └ Contar stock (acelerómetro)
                           │                           Clientes ─► Detalle
                           │                           Comprobantes
    Ambos:   barra superior ─► Cuenta (perfil local) · Salir

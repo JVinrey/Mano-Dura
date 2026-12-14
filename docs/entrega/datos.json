@@ -378,13 +378,13 @@
       "n": 3,
       "punto": "El CRUD principal funciona completamente.",
       "estado": "si",
-      "detalle": "Productos (con fecha de vencimiento y stock mínimo): crear, leer, editar y eliminar contra PostgreSQL desde el APK en el emulador, con Newman y con PHPUnit. También solicitudes y clientes."
+      "detalle": "Productos (con vencimiento y stock mínimo): crear, leer, editar y eliminar contra PostgreSQL desde el APK en el emulador, Newman y PHPUnit."
     },
     {
       "n": 4,
       "punto": "React Native consume la API REST de Laravel.",
       "estado": "si",
-      "detalle": "El APK consume la API Laravel local (cada acción comprobada en PostgreSQL) y la publicada en Render: registro, validaciones, error de credenciales y sin conexión (ronda 5). Con una cuenta demo contra Render: {estado.rondaRender}"
+      "detalle": "El APK consume la API local (cada acción comprobada en PostgreSQL) y la publicada en Render (ronda 5: registro, validaciones, 401 y sin conexión). Con una cuenta demo en Render: ronda 8 pendiente."
     },
     {
       "n": 5,
@@ -432,7 +432,7 @@
       "n": 12,
       "punto": "El informe, repositorio, README y evidencias están completos.",
       "estado": "parcial",
-      "detalle": "Informe, README, evidencias y capturas de Android listos; backend publicado y repositorios en GitHub. Faltan el enlace del APK de EAS, las capturas del celular, los datos del equipo y dar acceso al docente al repositorio privado del backend."
+      "detalle": "Informe, README, evidencias y capturas listos; backend publicado y repositorios en GitHub. Faltan el APK de EAS, capturas del celular, datos del equipo y acceso del docente al repositorio privado del backend."
     },
     {
       "n": 13,
@@ -444,7 +444,7 @@
       "n": 14,
       "punto": "Las notificaciones se encuentran implementadas y demostrables.",
       "estado": "si",
-      "detalle": "Push real demostrada en el emulador: pedido nuevo, pedido listo, pedido por vencer y productos por vencer, con la app abierta, en segundo plano y cerrada. Falta desde el servidor publicado y en un celular físico."
+      "detalle": "Push real en el emulador: pedido nuevo, pedido listo y avisos de vencimiento, con la app abierta, en segundo plano y cerrada. Falta desde Render y en un celular físico."
     }
   ],
   "evidencias": {

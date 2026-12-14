@@ -48,6 +48,12 @@ Encontrados en el emulador Android 16 con el APK de prueba (rondas 1 a 4, ver [P
 | AN12 | Avisos decía "Todavía no se pidieron permisos" aunque el permiso ya se había concedido al entrar | El estado inicial de la pantalla no consultaba el permiso | Se consulta al abrir la pantalla | `d6fbd72` | Emulador, ronda 4 (captura 29) |
 | AN13 | Salir sin red cierra la sesión en el celular, pero el token sigue válido en el servidor | `POST /auth/logout` no llega y no se reintenta | La revocación queda pendiente en SecureStore y se reenvía con ese token al volver la red, al abrir la app y al entrar; 204 o 401 la resuelven; se descarta a los 7 días | `52054be`, `8d76ac8`, `52cbe97` | Jest y emulador, ronda 4 + consulta a la base: se revoca ~1 s después de volver la red, ~2 s después de reabrir la app, y al entrar con otra cuenta (la sesión nueva sigue) |
 | AN14 | Avisos decía "Aún no disponible" en el token push aunque ya se había registrado al entrar | La pantalla solo mostraba el token obtenido con su propio botón | Muestra, oculto, el token registrado al entrar | `d097b41` | **Solo Jest**: no se repitió en el emulador |
+| AN15 | **Importante (ronda 6).** El primer aviso "Productos por vencer" del día se perdía: el administrador entraba y no le llegaba nada | Al entrar, la app pide `GET /productos` antes de registrar el token push; el servidor marcaba el día como avisado aunque no hubiera ningún dispositivo. Pasaba en cada primer ingreso tras salir (salir borra el token) o en una instalación nueva. Si el envío a Expo fallaba, el día también quedaba marcado | No se marca el día si no hay destinatarios ni si el envío falla, y los avisos pendientes salen al registrar el token | backend `f5023f0`, `822703e`, `d5cce19` | Emulador (ronda 7): token registrado y aviso en el mismo ingreso, una sola vez; PHPUnit, también con dos conexiones |
+| AN16 | El mismo fallo en el aviso "Tu pedido está por vencer": sin token del cliente se marcaba como avisado | Misma causa que AN15 | Misma corrección | backend `f5023f0`, `822703e` | Emulador (ronda 7): no marca sin token y avisa al entrar la clienta |
+| AN17 | Tras entregar un pedido, "Entregadas hoy" subía pero el gráfico de 7 días seguía en 0 hasta deslizar | Las estadísticas solo se releían al reconectar, al llegar un push o al deslizar; una escritura propia no las pedía | Entregar, avanzar y cancelar las releen, y también volver a Inicio; nunca dos lecturas a la vez | `12144e6` | Emulador (ronda 7): el servidor registró cada relectura |
+| AN18 | El gráfico decía "Ventas" aunque sumaba lo fiado | Rótulo impreciso: el total incluye crédito y pagos parciales | "Vendido" en el chip, el total, el detalle y para lectores de pantalla | `dbd46c2` | Emulador (ronda 7) |
+| AN19 | Las etiquetas "Vence mañana" no cambiaban al pasar la medianoche con la app abierta | Las filas con `memo` no recibían la fecha del día | `useHoy` da la fecha y cambia a medianoche o al volver a primer plano | `6415389` | Emulador: correcto al volver a primer plano. Con un salto del reloj el temporizador no se dispara: límite de la prueba, verificado en Jest |
+| AN20 | Cosmético: el botón "Sin fecha" quedaba más abajo que la etiqueta de vencimiento | La etiqueta se pegaba arriba de la fila | Etiqueta centrada | `f69565a` | Emulador (ronda 7) |
 
 Además, tocar el **grupo** de avisos de Android solo abre la app (comportamiento del sistema); tocar un aviso individual abre su pantalla.
 
@@ -60,6 +66,8 @@ Además, tocar el **grupo** de avisos de Android solo abre la app (comportamient
 | AN3 Teclado en el login | `incidencias/i2-antes-login-teclado.png` | `incidencias/i2-despues-login-teclado.png` |
 | AN4 Escáner | `incidencias/escaner-antes.png` | `incidencias/escaner-despues.png` |
 | AN6 Canal de la push | `incidencias/push-canal-antes.png` (sin banner) | `24-push-segundo-plano.png` |
+| AN17 Gráfico tras entregar | `incidencias/grafico-antes.png` | `incidencias/grafico-despues.png` |
+| AN20 Sin fecha | `incidencias/sin-fecha-antes.png` | `incidencias/sin-fecha-despues.png` |
 
 ## 3. Backend
 
@@ -80,12 +88,23 @@ Además, tocar el **grupo** de avisos de Android solo abre la app (comportamient
 | B13 | Los decimales perdían cifras al convertirse a JSON en el contenedor | `serialize_precision` del `php.ini` | `precision` y `serialize_precision` en -1 | `ee5c2c6` | Docker |
 | B14 | El README decía que la app debía incluir `/api/v1` en la dirección | Error de documentación | Corregido | `30482ee` | — |
 
+### Revisiones de las mejoras (backend)
+
+| N.º | Problema | Causa | Corrección | Commit | Prueba |
+|---|---|---|---|---|---|
+| B15 | El login tardaba 5,1 s con la CPU del plan gratuito de Render | bcrypt con 12 rondas (2,0 s con 0,1 CPU) y varias idas y vueltas por consulta a PostgreSQL | `BCRYPT_ROUNDS=10` (mínimo aceptado; la clave se rehace al entrar) y cada consulta en una sola ida y vuelta: 1,7 s medido con 0,1 CPU y 50 ms de latencia | `096e0cd`, `94b74cd` | `LoginRendimientoTest`; medición con Docker |
+| B16 | Con el costo configurable, un correo inexistente podía tardar distinto que uno real; y un login simultáneo a un cambio de clave podía emitir una sesión con la clave vieja | Con un correo inexistente se calculaba un hash nuevo en lugar de comprobar uno del mismo costo; la sesión se emitía sin volver a mirar la clave guardada | Hash ficticio del mismo costo; no se emite la sesión si la clave cambió a la vez | `524a60b` | `AuthTest`, `AuthConcurrenciaTest` |
+| B17 | Al cambiar la contraseña, los otros celulares seguían recibiendo los avisos de esa cuenta | Se cerraban las sesiones pero no se borraban sus tokens push | Se borran los tokens push de los demás dispositivos; la app envía el de este celular | `b81971e`, app `c92152a` | `CambiarClaveTest`; emulador (ronda 7) |
+| B18 | Las rutas de avisos aceptaban como token push cualquier texto | Se validaba solo la longitud; el formato se miraba recién al enviar | Solo el formato `ExponentPushToken[…]` | `ca640bf` | `PushTest` |
+| B19 | Con la base lenta, el envío de los avisos de vencimiento podía demorarse | Avisos enviados de a uno y consultas sin tiempo máximo | Avisos enviados juntos y tiempos cortos en las consultas | `d5cce19` | `AvisosVencimientoConcurrenciaTest` |
+
 ## 4. Al preparar la entrega
 
 | N.º | Problema | Causa | Corrección | Prueba |
 |---|---|---|---|---|
 | E1 | La versión web exportada seguía apuntando a otro servidor | Metro reutilizó su caché con el valor anterior de `EXPO_PUBLIC_API_URL` | Exportar con una caché limpia (`--clear`); anotado en `scripts/capturas.js` | Se buscó la dirección en el paquete exportado |
-| E2 | La dirección por defecto de la app (`mano-dura-api-laravel.onrender.com`) responde 404 | El backend no está publicado | **Pendiente del equipo**: publicar en Render y Neon | Revisión final (C1) |
+| E2 | La dirección por defecto de la app (`mano-dura-api-laravel.onrender.com`) respondía 404 | El backend no estaba publicado | **Corregido**: publicado en Render y Neon el 14/12/2026 desde `ca640bf` | `/salud` responde; ronda 5 |
+| E6 | El primer login en el servidor publicado tarda ~4 s y la primera petición tras 15 minutos sin uso, ~9 s o más | Plan gratuito de Render (0,1 CPU, se duerme) y Render (Oregón) y Neon (Ohio) en regiones distintas | La app explica la espera ("Despertando el servidor…"); abrir `/salud` un minuto antes de la demostración. Mover Render a Ohio bajaría el tiempo: **decisión del equipo** | Ronda 5; medición desde la PC |
 | E3 | Con `php artisan serve` en Windows cada petición tardaba 2,5 s y un registro superó los 30 s de PHP (500 "Ocurrió un error inesperado") | Entorno: PHP sin opcache | Activar opcache y ejecutar `config:cache` y `route:cache`: unos 0,1 s por petición. Anotado en el README del backend (plan B en la PC) | Emulador |
 | E4 | En el backend local de Windows ninguna push salía ("cURL error 60") | Entorno: PHP sin `curl.cainfo` ni `openssl.cafile` | Indicar el archivo de autoridades en `php.ini` (README del backend). El pedido no se ve afectado | Emulador |
 | E5 | `DemoSeeder` falla si falta `DEMO_CLAVE` | Comportamiento previsto: no inventa claves | `ADMIN_CORREO`, `ADMIN_CLAVE` y `DEMO_CLAVE` se pasan como variables al sembrar (README del backend) | Emulador |
@@ -96,7 +115,7 @@ Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta
 
 | Hallazgo | Riesgo | Estado |
 |---|---|---|
-| C1. El backend no está publicado | Con el APK definitivo no se puede entrar | **Pendiente del equipo** |
+| C1. El backend no está publicado | Con el APK definitivo no se puede entrar | **Corregido**: publicado en Render y Neon. <!--d:estado.rondaRender-->Pendiente: la ronda 8 (APK final contra el servidor publicado con una cuenta demo) estaba en curso al cerrar este informe; su resultado no se incluye.<!--/d--> |
 | C2. No hay APK ni prueba en un celular | Criterio 9 en 0 y criterio 10 limitado | **Parcial**: APK de prueba compilado y probado en un emulador Android 16. Falta el APK de EAS y el celular físico |
 | I1. Contenido debajo de las barras del sistema en Android | Tocar una pestaña puede activar Atrás | **Corregido** y verificado con gestos y tres botones |
 | I2. El teclado tapa los campos en Android | Registro, código de retiro y nota ocultos | **Corregido** (AN3) |
@@ -104,7 +123,7 @@ Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta
 | I4. Push depende de pasos externos | Sin la variable de Firebase el APK sale sin push | **Parcial**: push de punta a punta en el emulador; falta cargar `GOOGLE_SERVICES_JSON` y la clave FCM V1 en EAS |
 | I5. Cerrar sesión no revoca el token ni borra el perfil local | Token válido hasta 7 días; datos personales en el celular | **Corregido:** `POST /auth/logout`, borrado del perfil y `allowBackup: false`. Sin red, la revocación queda pendiente y se completa al volver la red (AN13) |
 | I6. Credenciales en el historial de Git | Descuento por claves expuestas | **Pendiente del equipo**: restringir o rotar la clave de Firebase |
-| I7. Repositorios sin publicar | No se puede entregar el enlace | **Pendiente del equipo** |
+| I7. Repositorios sin publicar | No se puede entregar el enlace | **Corregido**: los dos en GitHub, en `main`. El del backend es privado: falta dar acceso al docente |
 | I8. 20 intentos de acceso por IP cada 15 minutos | En el aula todos comparten la IP | **Corregido**: 10 rechazos por correo e IP y 300 intentos por IP (backend `848cfa8`). Falta comprobar la IP real detrás de Render |
 | Menor 1. Restar stock lee y después fija | Una reserva simultánea podía perderse en el conteo | **Corregido**: `POST /productos/{id}/salida` |
 | Menor 9. Comentarios que dicen "JWT" | Pregunta probable en la sustentación | **Corregido**: el token es de Sanctum |

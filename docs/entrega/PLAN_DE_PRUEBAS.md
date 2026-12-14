@@ -7,29 +7,37 @@ Qué se probó, cómo y con qué resultado. Las cifras salen de [`datos.json`](d
 | Forma | Qué significa | Entorno |
 |---|---|---|
 | **Automática** | Prueba que corre sola y falla si algo cambia | Jest + React Native Testing Library (app); PHPUnit con PostgreSQL real (backend); Newman (colección de Postman) |
-| **Emulador** | El APK instalado en un emulador Android, contra Laravel y PostgreSQL locales, comprobando cada acción en la base | <!--d:estado.emulador-->emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)<!--/d-->. Tres rondas; la última con la app `4611a95` y el backend `d6d21b4` |
+| **Emulador** | El APK instalado en un emulador Android, contra Laravel y PostgreSQL locales (comprobando cada acción en la base) o contra el servidor publicado | <!--d:estado.emulador-->emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)<!--/d-->. Siete rondas; la última con la app `f69565a` y el backend `ca640bf`. La ronda 5 usó el servidor publicado |
 | **Navegador** | Recorrido real de la versión web contra Laravel y PostgreSQL, con los datos ficticios de `DemoSeeder` | Microsoft Edge sin ventana, 390 × 844. Repetible con `scripts/capturas.js`. Solo para lo que no se repitió en el emulador |
+| **Servidor publicado** | El APK o `curl` contra https://mano-dura-api-laravel.onrender.com (Render y Neon) | Ronda 5 sin credenciales. <!--d:estado.rondaRender-->Pendiente: la ronda 8 (APK final contra el servidor publicado con una cuenta demo) estaba en curso al cerrar este informe; su resultado no se incluye.<!--/d--> |
 | **Pendiente en celular** | Nada se probó todavía en un celular físico | Ver la [lista de comprobación](#8-lista-de-comprobación-en-el-celular) |
 
-**APK probado:** <!--d:estado.apkPrueba-->APK universal de 106.814.543 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 10 min 2 s desde f69565a (ronda 7). La ronda 5 usó uno de 106.012.071 bytes desde 698ac6c, apuntado al servidor publicado y sin tráfico http://<!--/d-->. Es el perfil `demo` (acepta `http://`) con firma de depuración: no es el APK de EAS que se entregará.
+**APK probado:** <!--d:estado.apkPrueba-->APK universal de 106.814.543 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 10 min 2 s desde f69565a (ronda 7). La ronda 5 usó uno de 106.012.071 bytes desde 698ac6c, apuntado al servidor publicado y sin tráfico http://<!--/d-->. Salvo el de la ronda 5, es el perfil `demo` (acepta `http://`); todos llevan firma de depuración: no es el APK de EAS que se entregará.
 
 **Lo que el emulador no reemplaza:** la cámara muestra una escena virtual (pero el escáner leyó un código real dentro de ella), el GPS y las sacudidas se simularon con las herramientas del emulador, y la red se cortó apagando Wi-Fi y datos. Rendimiento, batería y la recepción de push en un celular real quedan pendientes.
 
 **Ronda 4** (APK de `d45061e`): se verificaron en el emulador los commits integrados después de la ronda 3 (la lista se relee sola al llegar una push con la app abierta, `7be718e`; Avisos muestra el permiso ya concedido, `d6fbd72`) y el cierre de sesión sin red pendiente; además, la primera push al cliente, aprobar y rechazar comprobantes (uno en PDF) y una prueba de humo, con logcat sin `FATAL EXCEPTION` ni ANR. Su único hallazgo, que Avisos decía "Aún no disponible" con el token push ya registrado, se corrigió después (`d097b41`) y está probado en Jest, **no en el emulador**.
 
+**Ronda 5** (APK de `698ac6c` contra el servidor publicado, sin credenciales del equipo): el APK no admite `http://` y solo contiene la dirección de Render. Arranque en frío 2,46 s. Validaciones del registro, "Correo o contraseña incorrectos" con un 401 del servidor y "No hay conexión con el servidor" sin red (capturas 45 y 46). El primer pedido tras unos 15 minutos sin uso tardó ~9 s y mostró "Conectando… la primera vez puede tardar hasta un minuto"; un login inválido desde la PC tardó 4,9 s (lentitud del plan gratuito, no de la app). Logcat sin cierres, ANR ni errores de TLS.
+
+**Rondas 6 y 7** (mejoras: app `777822b` y luego `f69565a`; backend `da051a8` y luego `ca640bf`, servidor local): vencimientos, stock mínimo, gráfico de 7 días, avisos de vencimiento, PDF, cambio de contraseña, servidor dormido y la pantalla Avisos nueva (sección 4, "Mejoras"). La ronda 6 encontró dos fallos y un detalle visual; la 7 verificó sus arreglos ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2, AN15 a AN19).
+
+**Ronda 8** (APK final contra el servidor publicado con una cuenta demo): <!--d:estado.rondaRender-->Pendiente: la ronda 8 (APK final contra el servidor publicado con una cuenta demo) estaba en curso al cerrar este informe; su resultado no se incluye.<!--/d-->
+
 ## 2. Resumen de resultados
 
-Corridas del <!--d:cifras.fechaCorridas-->14 de diciembre de 2026<!--/d--> sobre la rama `feat/entrega-final` de los dos repositorios.
+Corridas del <!--d:cifras.fechaCorridas-->14 de diciembre de 2026<!--/d--> sobre la rama `main` de los dos repositorios (app `52ecb89`, backend `ca640bf`).
 
 | Conjunto | Resultado | Evidencia |
 |---|---|---|
 | App, `npm test` | <!--d:cifras.pruebasApp-->496<!--/d--> pruebas en <!--d:cifras.suitesApp-->35<!--/d--> archivos, todas correctas | [`jest-2026-12-14.txt`](evidencias/jest-2026-12-14.txt) |
 | App, `npm run lint` | Sin errores | Ídem |
 | Backend, `php artisan test` | <!--d:cifras.pruebasBackend-->691<!--/d--> pruebas y <!--d:cifras.comprobacionesBackend-->3876<!--/d--> comprobaciones en <!--d:cifras.archivosPruebaBackend-->28<!--/d--> archivos, 0 fallas | [`phpunit-2026-12-14.txt`](evidencias/phpunit-2026-12-14.txt) |
-| Postman con Newman | <!--d:cifras.newmanPeticiones-->57<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->104<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas (38 endpoints) | [`newman-2026-12-14.txt`](evidencias/newman-2026-12-14.txt) |
+| Postman con Newman | <!--d:cifras.newmanPeticiones-->57<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->104<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas (40 endpoints) | [`newman-2026-12-14.txt`](evidencias/newman-2026-12-14.txt) |
 | Concurrencia con 5 servidores | Los dos casos correctos | [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12-13.txt) |
-| Emulador Android | Cuatro rondas; <!--d:cifras.capturasEmulador-->119<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Catorce hallazgos que solo aparecieron en Android: trece corregidos y verificados en el emulador y uno corregido y probado solo en Jest ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->46<!--/d--> elegidas) |
+| Emulador Android | Siete rondas; <!--d:cifras.capturasEmulador-->119<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Diecinueve hallazgos que solo aparecieron en Android: dieciocho corregidos (diecisiete verificados en el emulador y uno solo en Jest) y uno que es un límite de la prueba ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->46<!--/d--> elegidas) |
 | Recorrido en el navegador | <!--d:cifras.capturas-->37<!--/d--> capturas sin errores de la página (antes de las correcciones de Android) | [`capturas/`](capturas/) |
+| Servidor publicado | `/salud` responde; ronda 5 correcta. Ronda 8: pendiente | Sección 1 |
 | Celular físico | **Sin hacer** | [Lista de la sección 8](#8-lista-de-comprobación-en-el-celular) |
 
 ## 3. Pruebas unitarias y de integración
@@ -48,6 +56,7 @@ Corridas del <!--d:cifras.fechaCorridas-->14 de diciembre de 2026<!--/d--> sobre
 | `src/pruebas/sinConexion.test.js` | Integración de la app completa | Pedir sin red, reconexión, respuesta perdida, cierre a mitad del envío, 401, dos cuentas en el mismo celular |
 | `App.test.js`, `src/pruebas/inventario.test.js`, `src/screens/LoginScreen.test.js` | Interfaz (React Native Testing Library) | Entrar y salir, enviar, editar, entregar, CRUD de productos, escáner con cada permiso, botón Atrás, deslizar para actualizar, doble toque, lista que se relee al llegar un aviso |
 | `src/pruebas/pantalla.test.js`, `src/components/permisosYReintentos.test.js` | Interfaz | Márgenes de las barras del sistema y del teclado; Abrir ajustes con permisos bloqueados; encabezados de la imagen de un comprobante |
+| `src/pruebas/vencimiento.test.js`, `estadisticas.test.js`, `clave.test.js`, `src/estado/useHoy.test.js`, `src/components/ui/CampoFecha.test.js`, `src/screens/AvisosScreen.test.js` | Interfaz y unitaria | Fecha de vencimiento y stock mínimo, Por vencer y Por reponer, cambio de día, gráfico de 7 días y su relectura, cambio de contraseña, pantalla Avisos; las de fechas corren fuera de UTC y con una fecha fija |
 | `app.config.test.js` | Configuración | Perfil `demo` con `http://`, aviso sin `google-services.json`, sin copia de seguridad |
 | `src/pruebas/rendimiento.test.js` | Rendimiento | Cuenta los redibujos de las filas (sección 7) |
 
@@ -67,6 +76,8 @@ Todas usan PostgreSQL real en una base aparte que se vacía en cada corrida. Des
 | `ArchivosTest`, `PagosTest` | Tipos y tamaños permitidos, archivos privados, aprobar y rechazar |
 | `PushTest` | Registro y baja de tokens, avisos por el canal `default` |
 | `ErroresBaseDatosTest`, `InfraestructuraTest`, `EsquemaTest` | Registros sin datos personales, CORS, restricciones de la base |
+| `ProductosVencimientoTest`, `AvisoProductosPorVencerTest`, `AvisoReservaPorVencerTest`, `AvisosVencimientoConcurrenciaTest` | Vencimientos, stock mínimo, aviso diario al administrador y aviso al cliente, sin repetir ni marcar avisos sin destinatarios, también con dos conexiones a la vez |
+| `CambiarClaveTest`, `AuthConcurrenciaTest`, `LoginRendimientoTest`, `EstadisticasTest` | Cambio de contraseña y cierre de las demás sesiones, login simultáneo con un cambio de clave, costo del login, estadísticas de 7 días |
 | `PostmanTest` | La colección cubre las mismas rutas que `route:list` |
 
 ## 4. Casos de prueba funcionales
@@ -124,14 +135,31 @@ Todas usan PostgreSQL real en una base aparte que se vacía en cada corrida. Des
 | N3 | Escribir el código a mano | Teclado abierto; cerrarlo con Atrás | Campo y botón visibles; al cerrar vuelve la cámara | Correcto tras la corrección (incidencia AN4) | Emulador |
 | N4 | Open Food Facts encuentra el producto | Código 3017620422003 | Propone nombre y foto | Correcto: "Nutella 400 g"; la primera vez la foto superó los 8 s y la app avisó sin romperse; al reintentar la trajo (captura 20) | Emulador, servicio real |
 | N5 | Open Food Facts sin el producto, sin red o lento | Código inexistente; sin red; más de 8 s | Mensaje claro; el alta sigue a mano | Correcto | Automática |
-| N6 | GPS | Registrar ubicación; Sensores > Obtener ubicación | Latitud, longitud y precisión | Correcto con una posición simulada de Quito (−0.1807, −78.4678, unos 12 m), también tras rechazar la precisión de Google (captura 22) | Emulador |
+| N6 | GPS | Producto > Registrar ubicación | Latitud, longitud y precisión | Correcto con una posición simulada de Quito (−0.1807, −78.4678, unos 12 m), también tras rechazar la precisión de Google (captura 22). El modo Sensores se quitó después (mejoras) | Emulador |
 | N7 | Permiso de ubicación bloqueado | Negar dos veces | Mensaje y Abrir ajustes | Correcto | Emulador |
 | N8 | Acelerómetro | Contar sacudiendo y Actualizar stock | Una unidad por sacudida | Correcto: 3 sacudidas simuladas = 3; el producto pasa de 10 a 3 en PostgreSQL, sin el permiso `ACTIVITY_RECOGNITION` (captura 21) | Emulador (sensor virtual) |
-| N9 | Notificación local | Avisos > Probar; enviar una solicitud | Aparece con banner | Correcto, en el canal `default` de la app (captura 07) | Emulador |
+| N9 | Notificación local | Enviar una solicitud | Aparece con banner | Correcto, en el canal `default` de la app (captura 07) | Emulador |
 | N10 | Push real | Un cliente pide; el administrador recibe "Nuevo pedido" | Llega con la app abierta, en segundo plano y cerrada; tocarla abre Solicitudes | Correcto en los tres casos, canal `default`, con banner (capturas 24 y 25) | Emulador (Laravel → Expo → Firebase) |
 | N11 | Push con la lista abierta | Llega un aviso con Solicitudes abierta | La lista se relee sola | Correcto: el pedido nuevo aparece solo en ~1 s (`7be718e`, ronda 4, captura 30) | Emulador + Jest |
-| N12 | Avisos con el permiso ya concedido | Abrir Avisos después de entrar | Muestra el permiso concedido | Correcto: "Activo · Los avisos están permitidos en este celular" (`d6fbd72`, ronda 4, captura 29). Mostrar el token ya registrado (`d097b41`): solo Jest | Emulador + Jest |
+| N12 | Avisos con el permiso ya concedido | Abrir Avisos después de entrar | Muestra el permiso concedido | Correcto en la ronda 4 (`d6fbd72`). La pantalla se rediseñó después: hoy dice "En este celular · Activos", sin token visible (ronda 6, captura 29) | Emulador + Jest |
 | N13 | Push al cliente | El administrador marca lista una solicitud con Mis solicitudes abierta | Llega "Tu pedido está listo" y el estado cambia solo | Correcto en ~1 s, canal `default` (ronda 4, captura 31) | Emulador (Laravel → Expo → Firebase) |
+
+### Mejoras (rondas 6 y 7)
+
+| ID | Caso | Pasos | Esperado | Obtenido | Cómo |
+|---|---|---|---|---|---|
+| M1 | Fecha de vencimiento y stock mínimo | Crear un producto con fecha del calendario de Android y stock mínimo 15 | Se guardan; la lista dice "Vence hoy" y "Quedan 12" | Correcto: `2026-12-13` y 15 en PostgreSQL; entra en Por vencer y Por reponer (captura 34) | Emulador + base |
+| M2 | Fecha inválida o pasada | Escribir 31/02/2027; luego 01/12/2026; luego "Sin fecha" | "Esa fecha no existe"; "Vencido" y se guarda; `null` | Correcto (captura 37) | Emulador + base |
+| M3 | Por reponer | Filtro Por reponer | Productos con stock menor o igual a su mínimo | Correcto: Panela (6 ≤ 8) y Papel (0) (captura 36) | Emulador |
+| M4 | Aviso diario al administrador | Primer ingreso del día de un administrador | Push "Productos por vencer"; tocarla abre Inventario con Por vencer | Correcto en el mismo ingreso, una sola vez (ronda 7, capturas 38 y 35). En la ronda 6 se perdía (AN15) | Emulador + base, PHPUnit |
+| M5 | Aviso al cliente antes de vencer | Reserva a 2 h de vencer; `reservas:vencer` | Push "Tu pedido está por vencer"; tocarla abre Mis solicitudes; no se repite | Correcto; sin token del cliente no marca y avisa al registrarlo (ronda 7, captura 39) | Emulador + base, PHPUnit |
+| M6 | Gráfico de 7 días | Inicio del administrador; tocar un día; entregar un pedido | Vendido y pedidos por día; se actualiza tras cada cambio | Correcto: "$27.60 vendido · 7 pedidos · 3 entregados"; se relee al entregar, avanzar y cancelar (ronda 7, captura 32). En la ronda 6 no se releía (AN16) | Emulador + registro del servidor |
+| M7 | Inicio sin conexión | Cortar la red en Inicio | Banda y el último gráfico leído | Correcto | Emulador |
+| M8 | Comprobante en PDF | Abrir PDF desde Comprobantes | Se abre en el visor del sistema; Atrás vuelve | Correcto con el visor de PDF de Google (capturas 40 y 41) | Emulador |
+| M9 | Cambiar contraseña | Campos vacíos; actual incorrecta; confirmación distinta; correcta | Error en cada campo; con éxito se cierran las demás sesiones | Correcto: queda solo el token de este celular, la clave vieja da 401 y otro dispositivo deja de recibir avisos (capturas 42 y 43) | Emulador + base |
+| M10 | Servidor dormido | Abrir la app con un servidor que no responde | "Conectando…" y luego "Despertando el servidor…" | Correcto (simulado con un puerto que no responde; captura 44). Con Render real: ronda 5, ~9 s | Emulador |
+| M11 | Pantalla Avisos | Abrirla y recibir avisos con ella abierta | Estado del permiso, qué se avisa y lo recibido; tocar abre su pantalla | Correcto (captura 29) | Emulador |
+| M12 | Cambio de día | Cruzar la medianoche con Por vencer abierto | Las etiquetas pasan al día siguiente | Al volver la app a primer plano, correcto. Con un salto del reloj del emulador el temporizador no se dispara (límite de la prueba; en Jest, correcto) | Emulador + Jest |
 
 ### Sin conexión y errores
 
@@ -181,7 +209,7 @@ Salida completa: [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12
 
 ## 6. Postman y Newman
 
-La colección `docs/postman/ManoDura.postman_collection.json` del backend recorre los 38 endpoints: registra un cliente ficticio, crea un producto, hace pedidos, entrega, cobra, cierra la sesión y limpia. Incluye errores esperados (401, 403, 404, 409).
+La colección `docs/postman/ManoDura.postman_collection.json` del backend recorre los 40 endpoints: registra un cliente ficticio, crea un producto con fecha de vencimiento y stock mínimo, hace pedidos, entrega, cobra, cambia la contraseña, cierra la sesión y limpia. Incluye errores esperados (401, 403, 404, 409).
 
 ```bash
 npx newman@6 run docs/postman/ManoDura.postman_collection.json --working-dir docs/postman \
@@ -213,12 +241,23 @@ Lo logran las filas con `memo`, las funciones estables y `mantenerIguales`, que 
 | Arranque en frío (5 veces) | 674, 825, 672, 710 y 922 ms; **mediana 710 ms** | Con `adb`, con la app cerrada a la fuerza antes de cada vez (ronda 3) |
 | Memoria (PSS) en el Catálogo | 119.550 KB | Con `adb` (ronda 3) |
 | Memoria tras desplazar el Catálogo | 132.017 KB | Ídem |
+| Arranque en frío del APK contra Render | 2,46 s (primer arranque tras instalar) | Ronda 5 |
+
+### Servidor publicado
+
+| Medida | Resultado |
+|---|---|
+| `/salud` despierto | ~0,7–1,2 s desde la PC |
+| Login con el servidor despierto | ~4 s en frío; un login inválido, 4,9 s (ronda 5) |
+| Primera petición tras 15 minutos sin uso | ~9 s hasta ver "Conectando…"; hasta un minuto según Render |
+
+El backend mide 1,7 s por login con 0,1 CPU y 50 ms de latencia hasta la base (antes 5,1 s), gracias a `BCRYPT_ROUNDS=10` y a consultas de una sola ida y vuelta (README del backend). Render (Oregón) y Neon (Ohio) están en regiones distintas: el README recomienda la misma región, que bajaría ese tiempo.
 
 Son cifras de un emulador x86_64 con GPU por software (SwiftShader) en una PC: sirven para comparar versiones, no representan un celular. No se informa la fluidez de los cuadros porque con GPU por software no es representativa. Batería y tiempos en un celular físico: **sin medir**.
 
 ## 8. Lista de comprobación en el celular
 
-Con el APK de EAS instalado y el backend publicado y sembrado. Marcar y guardar una captura de cada punto en `capturas/celular/`. Entre paréntesis, lo que ya se vio en el emulador: en el celular falta todo.
+Con el APK de EAS instalado y el backend publicado y sembrado (abrir `/salud` un minuto antes). Marcar y guardar una captura de cada punto en `capturas/celular/`. Entre paréntesis, lo que ya se vio en el emulador: en el celular falta todo.
 
 - [ ] El APK se instala, muestra el ícono "MP" y abre sin errores (emulador: sí).
 - [ ] Ajustes > Apps > Mano Poderosa muestra la versión <!--d:versiones.app-->1.0.0<!--/d-->.
@@ -234,6 +273,8 @@ Con el APK de EAS instalado y el backend publicado y sembrado. Marcar y guardar 
 - [ ] Registrar ubicación con GPS real y Ver en mapa (emulador: posición simulada).
 - [ ] Contar sacudiendo el celular de verdad (emulador: sacudidas simuladas).
 - [ ] Cliente: subir comprobante; el administrador lo ve y lo aprueba (emulador: sí).
+- [ ] Aviso de productos por vencer al primer ingreso del administrador y aviso de pedido por vencer al cliente (emulador: sí, con el servidor local).
+- [ ] Cambiar la contraseña y comprobar que otro celular con la misma cuenta deja de estar conectado (emulador: con una sesión por la API).
 - [ ] Push con dos celulares: "Nuevo pedido" al administrador y "Tu pedido está listo" al cliente (emulador: los dos avisos, de a una cuenta por vez en un solo emulador).
 - [ ] Con Solicitudes abierta, la lista se actualiza al llegar una push (emulador: sí).
 - [ ] Dos cuentas en el mismo celular: la segunda no ve los datos de la primera (solo Jest).

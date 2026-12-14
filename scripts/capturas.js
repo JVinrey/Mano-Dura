@@ -306,12 +306,9 @@ async function administrador(navegador, url) {
   await a.foto('29-producto-eliminado', { pausa: 900 });
   await a.escribir('Buscar por nombre o código', '');
 
-  await a.tocar('Contar');
+  await a.tocar('Contar stock sacudiendo el celular');
   await a.foto('30-contar');
-  await a.tocar('Sensores');
-  await a.tocar('Obtener ubicación');
-  await a.texto('-0.18');
-  await a.foto('31-sensores');
+  await a.tocar('Volver al inventario');
 
   await a.tocar('Clientes', { empiezaCon: true });
   await a.foto('32-clientes', { pausa: 900 });

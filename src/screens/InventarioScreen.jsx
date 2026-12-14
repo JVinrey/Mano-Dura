@@ -1,9 +1,9 @@
 /**
  * InventarioScreen — Productos de la tienda: buscar, ajustar stock y abrir su formulario.
  *
- * Tiene tres modos (Chips arriba): "Lista", "Contar" (conteo físico sacudiendo el
- * celular, ver ConteoSacudidas) y "Sensores" (lectura cruda de GPS y acelerómetro).
- * El alta y la edición reemplazan la lista por FormularioProducto.
+ * La lista filtra con Chips (Todos, Por vencer, Por reponer). "Contar stock" (sobre la
+ * lista) abre el conteo físico sacudiendo el celular (ver ConteoSacudidas); "‹ Inventario"
+ * o Atrás vuelven. El alta y la edición reemplazan la lista por FormularioProducto.
  *
  * Escanear: si el código ya es de un producto abre ese producto; si no, abre un alta
  * con el código puesto.
@@ -28,7 +28,6 @@ import ConteoSacudidas from '../components/ConteoSacudidas';
 import EscanerCodigo from '../components/EscanerCodigo';
 import FilaInventario from '../components/FilaInventario';
 import FormularioProducto from '../components/FormularioProducto';
-import LecturaSensores from '../components/LecturaSensores';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
 import CampoTexto from '../components/ui/CampoTexto';
@@ -36,18 +35,35 @@ import Chips from '../components/ui/Chips';
 import Encabezado from '../components/ui/Encabezado';
 import EstadoVacio from '../components/ui/EstadoVacio';
 import useFuncionEstable from '../estado/useFuncionEstable';
+import useBotonAtras from '../navegacion/useBotonAtras';
 import { CENTRADO, COLORES, ESPACIO, TIPO } from '../theme';
 import { buscarPorCodigo } from '../utils/codigoBarras';
 import { filtrarProductos } from '../utils/productos';
 import { hayQueReponer } from '../utils/stock';
 import { DIAS_AVISO_VENCIMIENTO, productosPorVencer } from '../utils/vencimiento';
 
-// Modos de la pantalla (los muestran los Chips)
-const MODOS = [
-  { clave: 'lista', texto: 'Lista' },
-  { clave: 'contar', texto: 'Contar' },
-  { clave: 'sensores', texto: 'Sensores' },
-];
+// Conteo físico: ocupa la pantalla; "‹ Inventario" y Atrás vuelven a la lista
+function ModoContar({ productos, onAjustarStock, mensaje, onCerrarMensaje, onVolver }) {
+  useBotonAtras(() => {
+    onVolver();
+    return true;
+  });
+  return (
+    <ScrollView contentContainerStyle={styles.lista}>
+      <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
+      <Boton
+        texto="‹ Inventario"
+        variante="fantasma"
+        compacto
+        onPress={onVolver}
+        style={styles.volver}
+        accessibilityLabel="Volver al inventario"
+      />
+      <Encabezado titulo="Contar stock" subtitulo="Sacude el celular una vez por cada unidad que cuentes" />
+      <ConteoSacudidas productos={productos} onAjustarStock={onAjustarStock} />
+    </ScrollView>
+  );
+}
 
 export default function InventarioScreen({
   productos,
@@ -66,7 +82,7 @@ export default function InventarioScreen({
   filtro = 'todos',
   onCambiarFiltro,
 }) {
-  const [modo, setModo] = useState('lista'); // 'lista' | 'contar' | 'sensores'
+  const [contando, setContando] = useState(false); // true = conteo por sacudidas
   const [busqueda, setBusqueda] = useState('');
   const [escaneando, setEscaneando] = useState(false);
   // null = se ve la lista. "producto" null = alta, con "codigo" si se escaneó uno
@@ -111,30 +127,17 @@ export default function InventarioScreen({
     );
   }
 
-  const chips = <Chips etiqueta="Modo de inventario" opciones={MODOS} seleccionada={modo} onCambiar={setModo} />;
-
-  // ---------- Modo Contar ----------
-  // El conteo no usa FlatList: va dentro de un ScrollView con el mismo encabezado.
-  if (modo === 'contar') {
+  // ---------- Contar stock ----------
+  // Al volver a la lista el conteo se desmonta y corta el acelerómetro.
+  if (contando) {
     return (
-      <ScrollView contentContainerStyle={styles.lista}>
-        <Aviso texto={mensaje} onCerrar={onCerrarMensaje} />
-        <Encabezado titulo="Inventario" subtitulo="Cuenta el stock sacudiendo el celular" />
-        {chips}
-        <ConteoSacudidas productos={productos} onAjustarStock={onAjustarStock} />
-      </ScrollView>
-    );
-  }
-
-  // ---------- Modo Sensores ----------
-  // Al salir de este chip el componente se desmonta y corta el acelerómetro.
-  if (modo === 'sensores') {
-    return (
-      <ScrollView contentContainerStyle={styles.lista}>
-        <Encabezado titulo="Inventario" subtitulo="Lectura de ubicación y acelerómetro" />
-        {chips}
-        <LecturaSensores activo />
-      </ScrollView>
+      <ModoContar
+        productos={productos}
+        onAjustarStock={onAjustarStock}
+        mensaje={mensaje}
+        onCerrarMensaje={onCerrarMensaje}
+        onVolver={() => setContando(false)}
+      />
     );
   }
 
@@ -160,8 +163,6 @@ export default function InventarioScreen({
           <Boton texto="+ Nuevo" onPress={() => abrir(null)} compacto accessibilityLabel="Agregar producto nuevo" />
         }
       />
-      {chips}
-
       {exito ? (
         <View style={styles.exito} accessibilityLiveRegion="polite">
           <Text style={styles.textoExito}>{exito}</Text>
@@ -192,9 +193,16 @@ export default function InventarioScreen({
 
       <View style={styles.tituloLista}>
         <Text style={styles.caption}>Productos · {visibles.length}</Text>
-        {filtro === 'todos' && porReponer.length > 0 ? (
-          <Text style={styles.textoAviso}>{porReponer.length} por reponer</Text>
-        ) : null}
+        <Boton
+          texto="Contar stock"
+          variante="fantasma"
+          compacto
+          onPress={() => {
+            setExito('');
+            setContando(true);
+          }}
+          accessibilityLabel="Contar stock sacudiendo el celular"
+        />
       </View>
     </View>
   );
@@ -286,9 +294,9 @@ const styles = StyleSheet.create({
   caption: {
     ...TIPO.caption,
   },
-  textoAviso: {
-    color: COLORES.aviso,
-    fontSize: 13,
-    fontWeight: '600',
+  volver: {
+    alignSelf: 'flex-start',
+    marginLeft: -ESPACIO.sm,
+    marginBottom: ESPACIO.sm,
   },
 });

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ANA, diferida } from '../pruebas/datos';
 import { ErrorNegocio } from '../services/errores';
-import { iniciarSesion, registrarCuenta } from '../services/sesion';
+import { despertarServidor, iniciarSesion, registrarCuenta, servidorDespierto } from '../services/sesion';
 import LoginScreen from './LoginScreen';
 
 jest.mock('../services/sesion');
@@ -15,6 +15,14 @@ const tocarDosVeces = (nombre) => {
   const elemento = boton(nombre);
   return act(async () => {
     elemento.props.onClick();
+    elemento.props.onClick();
+  });
+};
+
+// Toca sin esperar a que el servidor responda (la respuesta queda pendiente)
+const tocarSinEsperar = (nombre) => {
+  const elemento = boton(nombre);
+  return act(async () => {
     elemento.props.onClick();
   });
 };
@@ -60,9 +68,46 @@ describe('ingresar', () => {
     await tocarDosVeces('Ingresar');
     expect(iniciarSesion).toHaveBeenCalledTimes(1);
     expect(boton('Ingresar')).toBeDisabled();
-    expect(screen.getByText(/puede tardar hasta un minuto/)).toBeOnTheScreen();
+    expect(screen.getByText('Conectando con la tienda…')).toBeOnTheScreen();
     await act(async () => espera.resolver(ANA));
     expect(onLogin).toHaveBeenCalledWith(ANA, { clienteVinculado: false });
+  });
+
+  describe('servidor dormido', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('al abrir lo despierta en segundo plano', () => {
+      expect(despertarServidor).toHaveBeenCalledTimes(1);
+    });
+
+    it('si el ingreso tarda explica que el servidor está despertando, sin repetir el texto', async () => {
+      servidorDespierto.mockReturnValue(false);
+      iniciarSesion.mockReturnValue(diferida().promesa);
+      await llenar();
+      await tocarSinEsperar('Ingresar');
+      expect(screen.getByText('Conectando con la tienda…')).toBeOnTheScreen();
+      await act(async () => jest.advanceTimersByTime(3000));
+      expect(screen.getByText('Despertando el servidor, puede tardar hasta un minuto…')).toBeOnTheScreen();
+      expect(screen.queryByText('Conectando con la tienda…')).toBeNull();
+    });
+
+    it('con el servidor ya despierto, la demora es de la conexión', async () => {
+      servidorDespierto.mockReturnValue(true);
+      iniciarSesion.mockReturnValue(diferida().promesa);
+      await llenar();
+      await tocarSinEsperar('Ingresar');
+      await act(async () => jest.advanceTimersByTime(3000));
+      expect(screen.getByText('La conexión está lenta. Seguimos intentando…')).toBeOnTheScreen();
+    });
+
+    it('un nuevo intento vuelve a empezar por "Conectando"', async () => {
+      iniciarSesion.mockRejectedValueOnce(new ErrorNegocio('SIN_CONEXION', 'Sin red')).mockReturnValue(diferida().promesa);
+      await llenar();
+      await tocarSinEsperar('Ingresar');
+      await tocarSinEsperar('Ingresar');
+      expect(screen.getByText('Conectando con la tienda…')).toBeOnTheScreen();
+    });
   });
 
   it('muestra y oculta la contraseña', async () => {

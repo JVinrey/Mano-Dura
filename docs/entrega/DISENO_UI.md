@@ -100,7 +100,7 @@ Abrir la app ── ¿sesión guardada? ── no ──► Login ◄──► C
 
 ### Prototipos
 
-No hay bocetos en papel ni prototipos en Figma en el repositorio, y este documento no inventa ninguno. La interfaz se construyó directamente en código, con el sistema de tokens de `theme.js`, y se iteró mirando la app en el navegador. `docs/LOGICA_DE_NEGOCIO.md` menciona un lienzo de diseño privado con maquetas: no está en el repositorio y no se pudo revisar. [COMPLETAR: enlace al lienzo de diseño, si existe, o quitar esta mención]
+No hay bocetos en papel ni prototipos en Figma en el repositorio, y este documento no inventa ninguno. La interfaz se construyó directamente en código, con el sistema de tokens de `theme.js`, y se iteró mirando la app en el navegador. `docs/LOGICA_DE_NEGOCIO.md` menciona un lienzo de diseño privado con maquetas: no está en el repositorio y no se pudo revisar. Si el equipo conserva ese lienzo, puede mostrarlo en la sustentación.
 
 ### Cómo se usó la IA
 

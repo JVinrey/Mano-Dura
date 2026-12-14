@@ -111,7 +111,7 @@ Datos que **no salen del celular**: el perfil de la pantalla Cuenta (nombre, cor
 ## 6. Política de privacidad
 
 **Mano Poderosa — Política de privacidad**
-Vigente desde: [COMPLETAR: fecha de publicación]. Responsable: Grupo 7, Aplicaciones Móviles Híbridas (Uleam) — [COMPLETAR: correo de contacto].
+Vigente desde: 14 de diciembre de 2026. Responsable: Grupo 7, Aplicaciones Móviles Híbridas (Uleam) — [COMPLETAR: correo de contacto].
 
 **Qué datos usamos.** Para crear tu cuenta pedimos nombre, correo, teléfono y una clave. La clave se guarda en el servidor con un algoritmo de un solo sentido (bcrypt): nadie puede leerla. Con tu uso se registran tus pedidos, tu deuda, tus pagos y las fotos de comprobantes que subas. Si administras la tienda, también las fotos y la ubicación del depósito de los productos.
 

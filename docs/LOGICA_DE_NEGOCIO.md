@@ -43,6 +43,8 @@ Es el proyecto final de la materia Aplicaciones Móviles Híbridas, pero la inte
 
 El login es **real**: `LoginScreen` envía correo y clave a `POST /auth/login` (`src/services/sesion.js`). El servidor devuelve un **token opaco de Laravel Sanctum** (no es un JWT: no lleva datos y el servidor puede revocarlo) y el usuario (`rol` = `admin` o `cliente`). El token se guarda con `expo-secure-store` (en web, solo en memoria) y al abrir la app se recupera con `GET /auth/yo`. **Salir** llama a `POST /auth/logout` con `{ pushToken }` (revoca el token y da de baja el aviso push), borra el token y el perfil local de esa cuenta sin esperar al servidor; si el servidor no se entera (sin red, sin respuesta o error 5xx), invalida el registro push del celular y deja pendiente la revocación del token (en SecureStore; en web, en memoria). La app la reenvía con ese mismo token, nunca con el de la sesión actual, al volver la red, al abrirse y al entrar otra vez, hasta que el servidor responda 204 o 401 o pasen 7 días (el token ya venció). Estado: <!--d:estado.cierrePendiente-->probado en Jest y en el emulador (ronda 4)<!--/d-->. Si el servidor responde 401 (token vencido), la app vuelve al login con el aviso "Tu sesión expiró".
 
+Al abrir, el login despierta el servidor en segundo plano (`GET /salud`, fuera de `/api/v1`): el plan gratuito de Render lo duerme y la primera petición tarda 30–60 s. Si al ingresar la espera pasa de 3 s, debajo del botón se lee "Despertando el servidor, puede tardar hasta un minuto…" (o "La conexión está lenta. Seguimos intentando…" si el servidor ya respondió).
+
 Las cuentas las crea el backend (el administrador con `ADMIN_CORREO`/`ADMIN_CLAVE`; los clientes con `POST /auth/registro`). El login tiene un modo **Crear cuenta** (mismo `LoginScreen`, sin pantalla nueva): nombre, correo, teléfono, contraseña y confirmación; al crearla entra directamente. Si la tienda ya había registrado a esa persona por teléfono (cliente de mostrador), el servidor vincula la cuenta y conserva su historial; la pantalla lo explica y, al entrar, se avisa "Tu cuenta quedó vinculada…".
 
 El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones`, `actual`, `onCambiar`; los íconos son Ionicons de `@expo/vector-icons`).
@@ -51,17 +53,17 @@ El menú inferior depende del rol (`MenuInferior` es genérico: recibe `opciones
 
 | Pestaña | Archivo | Qué permite |
 |---|---|---|
-| Inicio | `src/screens/InicioScreen.jsx` | Contadores: En preparación, Lista para retirar y Entregadas hoy; **Comprobantes por aprobar** (botón Revisar abre Clientes > Comprobantes); lista de productos con stock bajo. |
+| Inicio | `src/screens/InicioScreen.jsx` | Contadores: En preparación, Lista para retirar y Entregadas hoy; **gráfico de los últimos 7 días** (`GET /estadisticas`, vendido o pedidos por día, dibujado con Views; "vendido" incluye fiado y pagos parciales); **Comprobantes por aprobar** (botón Revisar abre Clientes > Comprobantes); **Por vencer** (los 3 más urgentes y "Ver todos" → Inventario filtrado); lista de productos con stock bajo. |
 | Solicitudes | `src/screens/SolicitudesAdminScreen.jsx` | Solicitudes de **todos** los clientes (nombre del cliente y número de solicitud), filtro por estado, avanzar estado, escribir el código que dicta el cliente, elegir forma de pago (Efectivo / Transferencia / Crédito / **Parcial** con monto pagado) y Entregar, Cancelar con confirmación. El admin **no ve** el código: lo valida el servidor. El menú muestra el número de Pendientes. |
-| Inventario | `src/screens/InventarioScreen.jsx` | Chips **Lista / Contar / Sensores**. Lista: búsqueda por nombre o código, **crear, editar y eliminar** productos (foto, código de barras, ubicación GPS, "Ver en mapa"), **escáner** de códigos con sugerencias de Open Food Facts y stock con − / +. Contar: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`). Sensores: lectura cruda de GPS y acelerómetro (`src/components/LecturaSensores.jsx`); la suscripción se cancela al salir del chip. |
-| Clientes | `src/screens/ClientesAdminScreen.jsx` | Chips **Clientes / Comprobantes**. Clientes: lista (nombre, teléfono, deuda, "Usa la app" o "Mostrador", "Sobre el límite"), búsqueda por nombre o teléfono y **Registrar cliente** (nombre y teléfono = cliente de mostrador). Al tocar un cliente se abre su **detalle en la misma pestaña** (`src/components/DetalleCliente.jsx`, botón "‹ Clientes" para volver): deuda, límite de crédito editable (vacío = valor por defecto), **Anotar cargo** y **Ajuste** con confirmación en pantalla, e historial. Comprobantes (`src/components/RevisionComprobantes.jsx`): filtro Por aprobar / Aprobados / Rechazados, cliente, monto, fecha y captura privada (PDF = etiqueta "PDF"); **Aprobar** con confirmación y **Rechazar** con motivo obligatorio. El menú muestra el número de comprobantes Por aprobar. |
-| Avisos | `src/screens/NotificacionesPush.jsx` | Permisos, ExpoPushToken (oculto por defecto), notificación local de prueba, último aviso recibido/tocado. |
+| Inventario | `src/screens/InventarioScreen.jsx` | Búsqueda por nombre o código, filtros **Todos / Por vencer / Por reponer**, **crear, editar y eliminar** productos (foto, código de barras, **fecha de vencimiento**, **stock mínimo**, ubicación GPS, "Ver en mapa"), **escáner** de códigos con sugerencias de Open Food Facts y stock con − / +. Etiquetas "Vencido", "Vence hoy", "Vence en N días". **Contar stock**: conteo por sacudidas (`src/components/ConteoSacudidas.jsx`); la suscripción se cancela al volver a la lista. |
+| Clientes | `src/screens/ClientesAdminScreen.jsx` | Chips **Clientes / Comprobantes**. Clientes: lista (nombre, teléfono, deuda, "Usa la app" o "Mostrador", "Sobre el límite"), búsqueda por nombre o teléfono y **Registrar cliente** (nombre y teléfono = cliente de mostrador). Al tocar un cliente se abre su **detalle en la misma pestaña** (`src/components/DetalleCliente.jsx`, botón "‹ Clientes" para volver): deuda, límite de crédito editable (vacío = valor por defecto), **Anotar cargo** y **Ajuste** con confirmación en pantalla, e historial. Comprobantes (`src/components/RevisionComprobantes.jsx`): filtro Por aprobar / Aprobados / Rechazados, cliente, monto, fecha y captura privada (un PDF se abre con **Abrir PDF** en el visor del sistema); **Aprobar** con confirmación y **Rechazar** con motivo obligatorio. El menú muestra el número de comprobantes Por aprobar. |
+| Avisos | `src/screens/AvisosScreen.jsx` | Si los avisos están activos en este celular (**Activar avisos** / **Abrir ajustes**), qué avisos recibe el administrador (pedidos nuevos, comprobantes, productos por vencer) y los recibidos en la sesión; tocar uno lleva a su pantalla. Reemplaza a la pantalla de prueba del taller: no muestra el token. |
 
 **Cliente**
 
 | Pestaña | Archivo | Qué permite |
 |---|---|---|
-| Catálogo | `src/screens/CatalogoScreen.jsx` | Buscar, filtrar (Todos / Disponibles / Stock bajo) y **Agregar** al carrito. Agregar se deshabilita cuando lo que hay en el carrito iguala al stock. |
+| Catálogo | `src/screens/CatalogoScreen.jsx` | Buscar, filtrar (Todos / Disponibles / Stock bajo, según el stock mínimo de cada producto) y **Agregar** al carrito. Agregar se deshabilita cuando lo que hay en el carrito iguala al stock. |
 | Solicitud | `src/screens/CarritoScreen.jsx` | Productos del carrito con cantidad (− / +) y quitar, nota opcional, total y **Enviar solicitud**. Al editar muestra Guardar cambios / Cancelar edición. El menú muestra el total de unidades en el carrito. |
 | Mi cuenta | `src/screens/MiCuentaScreen.jsx` | Deuda actual, límite de crédito, crédito disponible y si las solicitudes están **bloqueadas** (deuda > límite). **Subir comprobante**: captura de la galería o de la cámara (`expo-image-picker`), monto y nota opcional (multipart `POST /pagos`). Lista de comprobantes propios con estado (Por aprobar / Aprobado / Rechazado + motivo) e historial de movimientos (cargo / pago / ajuste con fecha, origen, descripción y monto con signo). |
 | Mis solicitudes | `src/screens/SolicitudesLocales.jsx` | Solicitudes propias con estado, código de retiro, ítems y total; **Editar** solo mientras esté Pendiente; **Cancelar** (con confirmación) mientras esté Pendiente o En preparación. Subtítulo "N solicitudes en curso". |
@@ -74,6 +76,7 @@ La barra superior tiene, para los dos roles, el botón **Cuenta** (perfil local)
 
 | Sección | Archivo | Qué permite |
 |---|---|---|
+| Contraseña | `src/components/FormularioClave.jsx` | **Cambiar contraseña** (`POST /auth/clave`): actual, nueva (mismas reglas que el registro, distinta de la actual) y confirmación, Mostrar/Ocultar, errores por campo. El servidor cierra las sesiones de los otros dispositivos; esta sigue abierta. |
 | Perfil | `src/components/FormularioPerfil.jsx` | Nombre, correo, teléfono, dirección, cédula y foto (cámara o galería). Se guarda en SQLite **solo en este dispositivo** (el backend no tiene perfiles), un registro por cuenta. En web no hay cámara: se elige un archivo y el perfil se pierde al recargar. |
 
 ### 2.3 Arquitectura y convenciones
@@ -130,7 +133,8 @@ Sin conexión, las solicitudes nuevas esperan en una cola local con una clave ú
 **Inventario**
 
 - Stock entero ≥ 0. Precio > 0 (acepta coma o punto).
-- **Stock bajo** = 1 a 3 unidades (`STOCK_BAJO`); **agotado** = 0.
+- **Stock bajo** = 1 hasta el **stock mínimo** del producto (`stockMinimo`, 0 a 100000); si no tiene (o la copia es anterior al campo), 1 a 3 unidades (`STOCK_BAJO`). Con mínimo 0 solo se avisa al agotarse. **Agotado** = 0.
+- **Fecha de vencimiento** opcional (`fechaVencimiento`, `AAAA-MM-DD`; se acepta una fecha pasada). Los días se cuentan en el celular contra la fecha del calendario (no la hora UTC): negativo = "Vencido", 0 = "Vence hoy", 1 a 7 = "Vence mañana" / "Vence en N días" (ámbar), más = "Vence el DD/MM/AAAA". **Por vencer** = con stock y que vence en 7 días o menos (o ya venció), igual que el aviso diario del servidor (`DIAS_AVISO_VENCIMIENTO`).
 - El conteo por sacudida reemplaza el stock del producto elegido por las unidades contadas.
 - Sumar stock usa `POST /productos/:id/reposicion`, restar usa `POST /productos/:id/salida` (una sola operación, 409 si no alcanza) y el conteo usa `POST /productos/:id/conteo`.
 - Los ids de producto son enteros en el servidor; la app los maneja como texto y los convierte al enviar.
@@ -140,11 +144,13 @@ Sin conexión, las solicitudes nuevas esperan en una cola local con una clave ú
 
 - Sin conexión se ve la última copia y se pueden armar solicitudes nuevas, que se envían al volver la red. Todo lo demás (editar, cancelar, comprobantes, administración) exige conexión.
 - El backend todavía no está publicado. Cuando lo esté, el plan gratuito de Render tardará 30–60 s en despertar tras un rato sin uso.
-- La app no tiene recuperación de clave.
+- La app no tiene recuperación de clave (sí permite cambiarla desde Cuenta conociendo la actual).
+- El calendario del sistema para la fecha de vencimiento solo existe en Android; en web (e iOS) se escribe DD/MM/AAAA.
+- El gráfico de Inicio no se guarda en la copia local: sin conexión ofrece Reintentar (o muestra lo último leído en la sesión).
 - En **web** la sesión y el perfil viven en memoria: al recargar la página hay que entrar de nuevo. El backend Laravel acepta cualquier origen por CORS (`config/cors.php`).
 - Cerrar sesión sin red deja la revocación pendiente: el token sigue válido en el servidor hasta que la app vuelve a tener conexión, o hasta que vence (7 días) si no se vuelve a abrir.
 - Probar en un dispositivo el registro push y la sesión persistente requiere una development build o un APK, no Expo Go. Se comprobaron en un emulador Android 16 con servicios de Google; falta un celular físico.
-- El cliente sube comprobantes solo como imagen (galería o cámara); los PDF se muestran como "PDF" sin vista previa.
+- El cliente sube comprobantes solo como imagen (galería o cámara); un PDF no tiene vista previa: **Abrir PDF** lo descarga con la sesión y lo abre con el visor del sistema (Android: hace falta una app que lea PDF; web: otra pestaña).
 - No se puede vincular a mano una cuenta con un cliente de mostrador: la vinculación la hace el servidor al registrarse con el mismo teléfono.
 - No hay código QR.
 
@@ -287,7 +293,7 @@ Entidades orientativas: `usuarios` (rol), `clientes` (nombre, teléfono, límite
 | Administrador | Clientes | Lista con deuda de cada uno, registrar cliente, anotar cargo. | **Hecha** (`ClientesAdminScreen`, chip Clientes). |
 | Administrador | Detalle de cliente | Historial, límite de crédito, vincular cuenta. | **Hecha** dentro de la pestaña Clientes (`DetalleCliente`); vincular cuenta lo hace el servidor al registrarse. |
 | Administrador | Comprobantes por aprobar | Ver captura, aprobar o rechazar con motivo. | **Hecha** (chip Comprobantes, `RevisionComprobantes`). |
-| Administrador | Inicio / Resumen del día | Por entregar, cobrado, comprobantes pendientes, stock bajo. | **Parcial**: comprobantes pendientes agregado; falta "cobrado". |
+| Administrador | Inicio / Resumen del día | Por entregar, cobrado, comprobantes pendientes, stock bajo. | **Hecha**: comprobantes pendientes, por vencer y gráfico de 7 días con lo vendido por día. Falta "cobrado" (lo vendido incluye fiado y pagos parciales). |
 
 ---
 
@@ -298,7 +304,7 @@ Entidades orientativas: `usuarios` (rol), `clientes` (nombre, teléfono, límite
 | 1 | ~~Persistencia local~~ (hecho: SQLite con copia, cola y carrito) | Se perdía todo al cerrar | Crítica |
 | 2 | Cliente, teléfono y hora de retiro en la reserva | No se sabe a quién entregar | Crítica |
 | 3 | Varias unidades y productos por reserva (carrito) | Un pedido real tiene varios productos | Alta |
-| 4 | Vencimiento de reservas con aviso previo | Stock retenido por clientes que no vienen | Alta |
+| 4 | ~~Vencimiento de reservas con aviso previo~~ (hecho: aviso `reserva_por_vencer` del servidor) | Stock retenido por clientes que no vienen | Alta |
 | 5 | Notificación local de stock bajo | Reposición tardía | Alta |
 | 6 | ~~Editar y eliminar productos~~ (hecho) | Errores de carga sin corrección | Alta |
 | 7 | Historial de movimientos de stock | Sin trazabilidad ni control | Media |

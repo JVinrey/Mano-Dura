@@ -28,7 +28,7 @@ import useMontado from '../estado/useMontado';
 import useSugerencia from '../estado/useSugerencia';
 import useUbicacion from '../estado/useUbicacion';
 import useBotonAtras from '../navegacion/useBotonAtras';
-import { ANCHO_MAXIMO, CENTRADO, COLORES, ESPACIO, LINEA, RADIO, TIPO } from '../theme';
+import { ANCHO_MAXIMO, CENTRADO, COLORES, ESPACIO, LINEA, RADIO, STOCK_BAJO, TIPO } from '../theme';
 import { buscarPorCodigo, normalizarCodigo } from '../utils/codigoBarras';
 import { hayErrores } from '../utils/cuenta';
 import { abrirMapa } from '../utils/mapa';
@@ -37,13 +37,23 @@ import AtribucionOpenFoodFacts from './AtribucionOpenFoodFacts';
 import EscanerCodigo from './EscanerCodigo';
 import Boton from './ui/Boton';
 import BotonAjustes from './ui/BotonAjustes';
+import CampoFecha from './ui/CampoFecha';
 import CampoTexto from './ui/CampoTexto';
 import Confirmacion from './ui/Confirmacion';
 import Encabezado from './ui/Encabezado';
 import NotaConexion from './ui/NotaConexion';
 import Tarjeta from './ui/Tarjeta';
 
-const SIN_ERRORES = { nombre: '', precio: '', stock: '', codigo: '' };
+const SIN_ERRORES = { nombre: '', precio: '', stock: '', codigo: '', vencimiento: '', stockMinimo: '' };
+// Campo del servidor (detalles de VALIDACION) -> campo del formulario
+const CAMPOS_SERVIDOR = {
+  nombre: 'nombre',
+  precio: 'precio',
+  stock: 'stock',
+  codigoBarras: 'codigo',
+  fechaVencimiento: 'vencimiento',
+  stockMinimo: 'stockMinimo',
+};
 const SIN_PROPUESTA = { nombre: null, foto: null };
 
 export default function FormularioProducto({
@@ -202,9 +212,11 @@ export default function FormularioProducto({
     if (!montado.current) return;
     setEnCurso('');
     if (!resultado.ok) {
-      if (resultado.codigo === 'CODIGO_BARRAS_EN_USO') {
-        setErrores({ ...SIN_ERRORES, codigo: resultado.error });
-        irArriba();
+      const campo = resultado.codigo === 'CODIGO_BARRAS_EN_USO' ? 'codigo' : CAMPOS_SERVIDOR[resultado.campo];
+      if (campo) {
+        // El error va al lado del campo que lo causó
+        setErrores({ ...SIN_ERRORES, [campo]: resultado.error });
+        if (campo === 'codigo' || campo === 'nombre' || campo === 'precio') irArriba();
       } else {
         setError(resultado.error);
       }
@@ -402,6 +414,28 @@ export default function FormularioProducto({
           <Text style={[styles.detalle, styles.separado]}>El stock se cambia desde la lista, con − y +, o contando.</Text>
         )}
 
+        {/* ---------- Vencimiento y stock mínimo ---------- */}
+        <CampoFecha
+          etiqueta="Fecha de vencimiento · opcional"
+          valor={textos.vencimiento}
+          onCambiar={escribir('vencimiento')}
+          error={errores.vencimiento}
+          disabled={ocupado}
+        />
+        <CampoTexto
+          etiqueta="Stock mínimo · opcional"
+          placeholder={`${STOCK_BAJO} (el de la tienda)`}
+          value={textos.stockMinimo}
+          onChangeText={escribir('stockMinimo')}
+          keyboardType="number-pad"
+          maxLength={6}
+          error={errores.stockMinimo}
+          estilo={styles.campoMinimo}
+        />
+        <Text style={[styles.detalle, styles.separado]}>
+          Se marca “stock bajo” al llegar a esta cantidad. Vacío: {STOCK_BAJO} unidades.
+        </Text>
+
         {/* ---------- Foto ---------- */}
         <Text style={styles.etiqueta}>Foto · opcional</Text>
         <View style={styles.filaFoto}>
@@ -563,6 +597,9 @@ const styles = StyleSheet.create({
   },
   campoCodigo: {
     marginBottom: ESPACIO.sm,
+  },
+  campoMinimo: {
+    marginBottom: ESPACIO.xs,
   },
   acciones: {
     flexDirection: 'row',

@@ -2,6 +2,8 @@
 
 > **Documento del taller, anterior a la versión final.** Algunos nombres cambiaron: el aviso local hoy se llama "Solicitud registrada" (`notificarSolicitudRegistrada`, llamada desde `src/navegacion/NavegadorCliente.jsx`), la pestaña es Mis solicitudes y las push las envía el backend Laravel. Los pasos de EAS y Firebase (sección 2) siguen vigentes. Desde el commit `4611a95` ya no se exige un celular físico (se quitó `expo-device`): un emulador Android con servicios de Google también obtiene el token. Así se demostró la push de punta a punta en un emulador Android 16 ([`PLAN_DE_PRUEBAS.md`](entrega/PLAN_DE_PRUEBAS.md), caso N10); falta en un celular físico.
 
+> **La pantalla de prueba del taller se convirtió en la pantalla Avisos de la tienda** (`src/screens/AvisosScreen.jsx`, reemplaza a `NotificacionesPush.jsx`). Ya no muestra el token, ni "Mostrar completo", ni el botón de prueba local: dice si los avisos están activos en el celular ("Activar avisos" / "Abrir ajustes"), qué avisos recibe el administrador y los que llegaron en la sesión (tocarlos lleva a su pantalla). El registro del token sigue igual por debajo (`registrarParaPush` → `registrarTokenPush`). Por eso los pasos 9 a 11 y la lista de capturas de la sección 3 describen la pantalla anterior; para una prueba manual el token se obtiene del servidor (tabla de tokens push) y se envía con `scripts/enviar-push.js`.
+
 Aplicación: **Mano Poderosa**. En este proyecto, el equivalente a "registrar una solicitud" es **confirmar una reserva** en el Catálogo: al confirmarla con éxito se dispara una notificación local.
 
 ---

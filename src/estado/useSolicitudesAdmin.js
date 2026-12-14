@@ -1,7 +1,8 @@
 /**
  * useSolicitudesAdmin — Avanzar, cancelar y entregar solicitudes.
  *
- * Cada acción devuelve una promesa con true si se guardó. El error queda en
+ * Cada acción devuelve una promesa con true si se guardó; entonces llama a alCambiar
+ * (NavegadorAdmin relee el gráfico de Inicio). El error queda en
  * { solicitudId, texto } para mostrarlo en la tarjeta que corresponde.
  */
 import { useState } from 'react';
@@ -11,7 +12,7 @@ import { validarMontoPagado } from '../utils/cuenta';
 import { ESTADOS, ESTADOS_ACTIVOS, SIGUIENTE_ESTADO, totalSolicitud } from '../utils/solicitudes';
 import useFuncionEstable from './useFuncionEstable';
 
-export default function useSolicitudesAdmin({ escribir }) {
+export default function useSolicitudesAdmin({ escribir, alCambiar }) {
   const [error, setError] = useState(null);
 
   const fallar = (solicitud, texto) => {
@@ -28,6 +29,7 @@ export default function useSolicitudesAdmin({ escribir }) {
       { exito }
     );
     if (resultado.error && !resultado.ocupado) return fallar(solicitud, resultado.error);
+    if (resultado.ok) alCambiar?.();
     return resultado.ok;
   };
 

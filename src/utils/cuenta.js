@@ -127,6 +127,22 @@ export function validarRegistro({ nombre, correo, telefono, clave, confirmacion 
   return errores;
 }
 
+// Los mismos límites que el registro (el servidor vuelve a validar)
+export const CLAVE_MINIMA = 6;
+export const CLAVE_MAXIMA = 200;
+
+/** Cambiar contraseña: { actual, nueva, confirmacion } -> errores de cada campo. */
+export function validarCambioClave({ actual, nueva, confirmacion }) {
+  const errores = { actual: '', nueva: '', confirmacion: '' };
+  const textoNueva = String(nueva ?? '');
+  if (!String(actual ?? '')) errores.actual = 'Escribe tu contraseña actual';
+  if (textoNueva.length < CLAVE_MINIMA) errores.nueva = `Mínimo ${CLAVE_MINIMA} caracteres`;
+  else if (textoNueva.length > CLAVE_MAXIMA) errores.nueva = `Máximo ${CLAVE_MAXIMA} caracteres`;
+  else if (textoNueva === actual) errores.nueva = 'Debe ser distinta de la actual';
+  if (!errores.nueva && confirmacion !== textoNueva) errores.confirmacion = 'Las contraseñas no coinciden';
+  return errores;
+}
+
 // ¿Hay algún error en un objeto de errores por campo?
 export const hayErrores = (errores) => Object.values(errores).some((texto) => texto);
 

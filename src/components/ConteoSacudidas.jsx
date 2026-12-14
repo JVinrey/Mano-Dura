@@ -22,18 +22,14 @@ import Boton from './ui/Boton';
 import BotonAjustes from './ui/BotonAjustes';
 import Chips from './ui/Chips';
 import Tarjeta from './ui/Tarjeta';
-import { COLORES, ESPACIO, LINEA, TIPO } from '../theme';
+import { COLORES, ESPACIO, TIPO } from '../theme';
 
 // Si la fuerza total supera 1.8g lo tomamos como sacudida (en reposo vale ~1g por la gravedad)
 const UMBRAL_SACUDIDA = 1.8;
-// Tamaño del círculo del nivel y de la bolita que se mueve con la inclinación
-const NIVEL = 132;
-const BOLITA = 20;
 
 export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
   const [permiso, setPermiso] = useState(null); // null = todavía no se pidió
   const [bloqueado, setBloqueado] = useState(false); // Negado para siempre: solo en ajustes
-  const [datos, setDatos] = useState({ x: 0, y: 0, z: 0 });
   const [unidades, setUnidades] = useState(0);
   const [recienSumado, setRecienSumado] = useState(false); // Para pintar de verde un instante
   const [productoId, setProductoId] = useState(null); // Producto al que se aplicará el conteo
@@ -54,7 +50,6 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
     let temporizador = null;
     Accelerometer.setUpdateInterval(100); // 10 lecturas por segundo
     const suscripcion = Accelerometer.addListener((medicion) => {
-      setDatos(medicion);
       const fuerza = Math.sqrt(medicion.x ** 2 + medicion.y ** 2 + medicion.z ** 2);
       // Esperamos 1 segundo entre sacudidas para no contar la misma dos veces
       if (fuerza > UMBRAL_SACUDIDA && Date.now() - ultimaSacudida.current > 1000) {
@@ -73,12 +68,6 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
       clearTimeout(temporizador);
     };
   }, [permiso]);
-
-  // Posición de la bolita: la inclinación (-1g a 1g) se convierte en píxeles dentro del círculo
-  const limitar = (v) => Math.max(-1, Math.min(1, v));
-  const recorrido = (NIVEL - BOLITA) / 2;
-  const bolitaX = limitar(-datos.x) * recorrido;
-  const bolitaY = limitar(datos.y) * recorrido;
 
   const productoElegido = productos.find((p) => p.id === productoId);
 
@@ -194,27 +183,6 @@ export default function ConteoSacudidas({ productos = [], onAjustarStock }) {
 
             <Boton texto="Actualizar stock" onPress={aplicarConteo} disabled={!productoElegido} cargando={aplicando} />
           </Tarjeta>
-
-          {/* ---------- Lectura en vivo ---------- */}
-          <Tarjeta style={[styles.tarjeta, styles.centrado]}>
-            <Text style={[styles.caption, styles.separado]}>Lectura en vivo</Text>
-            <View style={styles.nivel} accessible={false}>
-              <View style={styles.cruzH} />
-              <View style={styles.cruzV} />
-              <View style={[styles.bolita, { transform: [{ translateX: bolitaX }, { translateY: bolitaY }] }]} />
-            </View>
-
-            {/* Tres columnas simples: eje arriba, valor abajo */}
-            <View style={styles.filaEjes}>
-              {['x', 'y', 'z'].map((eje) => (
-                <View key={eje} style={styles.eje}>
-                  <Text style={styles.caption}>{eje}</Text>
-                  <Text style={styles.valorEje}>{datos[eje].toFixed(2)}</Text>
-                </View>
-              ))}
-            </View>
-            <Text style={styles.nota}>Valores en g (1 g = 9,81 m/s²)</Text>
-          </Tarjeta>
         </>
       )}
     </View>
@@ -251,21 +219,4 @@ const styles = StyleSheet.create({
   numero: { ...TIPO.numeroGrande },
   numeroSuave: { color: COLORES.textoSuave },
   flecha: { fontSize: 22, color: COLORES.textoTenue },
-  nivel: {
-    width: NIVEL,
-    height: NIVEL,
-    borderRadius: NIVEL / 2,
-    borderWidth: LINEA,
-    borderColor: COLORES.textoTenue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: ESPACIO.xl,
-  },
-  cruzH: { position: 'absolute', width: NIVEL, height: LINEA, backgroundColor: COLORES.borde },
-  cruzV: { position: 'absolute', width: LINEA, height: NIVEL, backgroundColor: COLORES.borde },
-  bolita: { width: BOLITA, height: BOLITA, borderRadius: BOLITA / 2, backgroundColor: COLORES.primario },
-  filaEjes: { flexDirection: 'row', alignSelf: 'stretch' },
-  eje: { flex: 1, alignItems: 'center', gap: ESPACIO.xs },
-  valorEje: { ...TIPO.cuerpoFuerte, fontSize: 17, fontVariant: ['tabular-nums'] },
-  nota: { ...TIPO.detalle, fontSize: 12, marginTop: ESPACIO.lg },
 });

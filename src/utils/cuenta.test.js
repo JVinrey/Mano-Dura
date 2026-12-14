@@ -7,6 +7,7 @@ import {
   ordenarComprobantes,
   reservasBloqueadas,
   validarAjuste,
+  validarCambioClave,
   validarClienteMostrador,
   validarLimite,
   validarMonto,
@@ -98,6 +99,28 @@ describe('validarRegistro y validarClienteMostrador', () => {
       nombre: 'Escribe el nombre',
       telefono: 'Entre 7 y 15 dígitos',
     });
+  });
+});
+
+describe('validarCambioClave', () => {
+  const validar = (datos) => validarCambioClave({ actual: 'vieja1', nueva: 'nueva12', confirmacion: 'nueva12', ...datos });
+
+  it('sin errores con datos correctos', () => {
+    expect(hayErrores(validar())).toBe(false);
+  });
+
+  it.each([
+    [{ actual: '' }, 'actual', 'Escribe tu contraseña actual'],
+    [{ nueva: '12345', confirmacion: '12345' }, 'nueva', 'Mínimo 6 caracteres'],
+    [{ nueva: 'x'.repeat(201), confirmacion: 'x'.repeat(201) }, 'nueva', 'Máximo 200 caracteres'],
+    [{ nueva: 'vieja1', confirmacion: 'vieja1' }, 'nueva', 'Debe ser distinta de la actual'],
+    [{ confirmacion: 'nueva13' }, 'confirmacion', 'Las contraseñas no coinciden'],
+  ])('%o -> %s: %s', (datos, campo, error) => {
+    expect(validar(datos)[campo]).toBe(error);
+  });
+
+  it('con la nueva inválida no se marca también la confirmación', () => {
+    expect(validar({ nueva: '1', confirmacion: '' }).confirmacion).toBe('');
   });
 });
 

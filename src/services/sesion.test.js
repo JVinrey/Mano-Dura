@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { obtenerToken } from './api';
 import { olvidarRegistroPush, registrarParaPush } from './notificaciones';
 import {
+  cambiarClave,
   cerrarSesion,
   confirmarSesion,
   iniciarSesion,
@@ -48,6 +49,48 @@ describe('sesion', () => {
 
   afterAll(() => {
     Platform.OS = sistemaOriginal;
+  });
+
+  it('cambia la contraseña con el token actual y la sesión sigue abierta', async () => {
+    global.fetch.mockResolvedValueOnce(respuestaJson(200, { token: 'tok', usuario: USUARIO_SERVIDOR }));
+    await iniciarSesion('ana@mitienda.com', 'vieja1');
+    global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
+    await cambiarClave({ claveActual: 'vieja1', claveNueva: 'nueva12' });
+    const [url, opciones] = global.fetch.mock.calls.at(-1);
+    expect(url).toMatch(/\/api\/v1\/auth\/clave$/);
+    expect(opciones.method).toBe('POST');
+    expect(opciones.headers.Authorization).toBe('Bearer tok');
+    expect(JSON.parse(opciones.body)).toEqual({ claveActual: 'vieja1', claveNueva: 'nueva12' });
+    expect(obtenerToken()).toBe('tok');
+  });
+
+  it('al cambiar la contraseña envía el token push de este celular para que no lo borre', async () => {
+    registrarParaPush.mockResolvedValue({ ok: true, token: 'ExponentPushToken[abcdefghijkl]' });
+    global.fetch
+      .mockResolvedValueOnce(respuestaJson(200, { token: 'tok', usuario: USUARIO_SERVIDOR }))
+      .mockResolvedValueOnce(respuestaJson(201, { pushToken: { id: 1 } }))
+      .mockResolvedValueOnce({ ok: true, status: 204, json: async () => null });
+    await iniciarSesion('ana@mitienda.com', 'vieja1');
+    await new Promise((listo) => setTimeout(listo, 0)); // registro push en segundo plano
+    await cambiarClave({ claveActual: 'vieja1', claveNueva: 'nueva12' });
+    const [url, { body }] = global.fetch.mock.calls.at(-1);
+    expect(url).toMatch(/\/auth\/clave$/);
+    expect(JSON.parse(body)).toEqual({ claveActual: 'vieja1', claveNueva: 'nueva12', pushToken: 'ExponentPushToken[abcdefghijkl]' });
+  });
+
+  it('la contraseña actual incorrecta llega como error del campo claveActual', async () => {
+    global.fetch.mockResolvedValueOnce(respuestaJson(200, { token: 'tok', usuario: USUARIO_SERVIDOR }));
+    await iniciarSesion('ana@mitienda.com', 'vieja1');
+    global.fetch.mockResolvedValueOnce(
+      respuestaJson(400, {
+        error: { codigo: 'VALIDACION', mensaje: 'Datos inválidos', detalles: [{ campo: 'claveActual', mensaje: 'La contraseña actual no es correcta.' }] },
+      })
+    );
+    await expect(cambiarClave({ claveActual: 'otra', claveNueva: 'nueva12' })).rejects.toMatchObject({
+      codigo: 'VALIDACION',
+      detalles: [{ campo: 'claveActual', mensaje: 'La contraseña actual no es correcta.' }],
+    });
+    expect(obtenerToken()).toBe('tok'); // un 400 no cierra la sesión
   });
 
   it('inicia sesión, guarda el token en el almacén seguro y devuelve el usuario de la app', async () => {

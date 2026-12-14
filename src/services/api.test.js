@@ -203,3 +203,44 @@ describe('api', () => {
     fijarToken(null);
   });
 });
+
+describe('despertar el servidor', () => {
+  // Cada prueba con el módulo recién cargado: "despierto" empieza en false
+  const cargarApi = () => {
+    let modulo;
+    jest.isolateModules(() => {
+      modulo = require('./api');
+    });
+    return modulo;
+  };
+
+  it('pide /salud fuera de /api/v1, una sola vez aunque se llame dos veces', async () => {
+    const api = cargarApi();
+    global.fetch = jest.fn().mockResolvedValue(respuestaJson(200, { estado: 'ok' }));
+    expect(api.servidorDespierto()).toBe(false);
+    const [a, b] = await Promise.all([api.despertarServidor(), api.despertarServidor()]);
+    expect([a, b]).toEqual([true, true]);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][0]).toBe('https://mano-dura-api-laravel.onrender.com/salud');
+    expect(api.servidorDespierto()).toBe(true);
+    // Ya despierto: no vuelve a preguntar
+    await api.despertarServidor();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin red no lanza y queda dormido para reintentar después', async () => {
+    const api = cargarApi();
+    global.fetch = jest.fn().mockRejectedValueOnce(new TypeError('Network request failed'));
+    await expect(api.despertarServidor()).resolves.toBe(false);
+    expect(api.servidorDespierto()).toBe(false);
+    global.fetch.mockResolvedValueOnce(respuestaJson(503, { estado: 'error' }));
+    await expect(api.despertarServidor()).resolves.toBe(true); // respondió: ya despertó
+  });
+
+  it('cualquier respuesta de una petición normal también lo marca despierto', async () => {
+    const api = cargarApi();
+    global.fetch = jest.fn().mockResolvedValue(respuestaJson(400, { error: { codigo: 'VALIDACION', mensaje: 'x' } }));
+    await expect(api.pedir('/auth/login', { metodo: 'POST', cuerpo: {}, autenticado: false })).rejects.toBeInstanceOf(Error);
+    expect(api.servidorDespierto()).toBe(true);
+  });
+});

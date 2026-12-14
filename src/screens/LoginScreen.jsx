@@ -14,8 +14,12 @@
  *   { id, nombre, rol, correo, clienteId } cuando el servidor acepta las
  *   credenciales o crea la cuenta. useSesion guarda ese usuario y su rol.
  * - aviso: texto opcional para mostrar al abrir (por ejemplo, "Tu sesión expiró")
+ *
+ * Servidor dormido: al abrir se pide GET /salud en segundo plano (despertarServidor).
+ * Si al ingresar la espera pasa de unos segundos, el texto debajo del botón explica
+ * por qué: el servidor se está despertando (hasta un minuto) o la conexión está lenta.
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Boton from '../components/ui/Boton';
@@ -23,11 +27,25 @@ import CampoTexto from '../components/ui/CampoTexto';
 import ContenedorTeclado from '../components/ui/ContenedorTeclado';
 import ZonaSegura from '../components/ui/ZonaSegura';
 import { mensajeDeError } from '../services/errores';
-import { iniciarSesion as iniciarSesionServidor, registrarCuenta } from '../services/sesion';
+import {
+  despertarServidor,
+  iniciarSesion as iniciarSesionServidor,
+  registrarCuenta,
+  servidorDespierto,
+} from '../services/sesion';
 import { COLORES, ESPACIO, TIPO } from '../theme';
 import { hayErrores, validarRegistro } from '../utils/cuenta';
 
 const SIN_ERRORES_REGISTRO = { nombre: '', correo: '', telefono: '', clave: '', confirmacion: '' };
+// Después de esta espera se explica por qué tarda
+const ESPERA_LARGA = 3000; // milisegundos
+
+// Texto debajo del botón mientras se espera al servidor
+function textoEspera(larga) {
+  if (!larga) return 'Conectando con la tienda…';
+  if (!servidorDespierto()) return 'Despertando el servidor, puede tardar hasta un minuto…';
+  return 'La conexión está lenta. Seguimos intentando…';
+}
 
 export default function LoginScreen({ onLogin, aviso = '' }) {
   // Estado local: solo esta pantalla necesita estos valores
@@ -45,6 +63,25 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
   // useRef guarda una referencia al input de contraseña para pasarle el foco
   const campoClave = useRef(null);
   const ocupado = useRef(false); // Corta un segundo toque antes de que el botón se apague
+  const [esperaLarga, setEsperaLarga] = useState(false); // El servidor tarda más de lo normal
+
+  // Al abrir: despierta el servidor sin esperarlo (nunca falla)
+  useEffect(() => {
+    despertarServidor();
+  }, []);
+
+  // Mientras se espera la respuesta, a los pocos segundos se explica la demora
+  useEffect(() => {
+    if (!enviando) return undefined;
+    const temporizador = setTimeout(() => setEsperaLarga(true), ESPERA_LARGA);
+    return () => clearTimeout(temporizador);
+  }, [enviando]);
+
+  const empezarEspera = () => {
+    ocupado.current = true;
+    setEsperaLarga(false);
+    setEnviando(true);
+  };
 
   const iniciarSesion = async () => {
     if (ocupado.current) return;
@@ -54,8 +91,7 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
       return;
     }
     // 2. Preguntar al servidor (el correo no distingue mayúsculas)
-    ocupado.current = true;
-    setEnviando(true);
+    empezarEspera();
     setError('');
     try {
       const usuario = await iniciarSesionServidor(correo, clave);
@@ -74,8 +110,7 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
     setErroresRegistro(errores);
     setError('');
     if (hayErrores(errores)) return;
-    ocupado.current = true;
-    setEnviando(true);
+    empezarEspera();
     try {
       const { usuario, clienteVinculado } = await registrarCuenta({ nombre, correo, telefono, clave });
       onLogin(usuario, { clienteVinculado });
@@ -237,7 +272,9 @@ export default function LoginScreen({ onLogin, aviso = '' }) {
             style={styles.boton}
           />
           {enviando ? (
-            <Text style={styles.espera}>Conectando… la primera vez puede tardar hasta un minuto.</Text>
+            <Text style={styles.espera} accessibilityLiveRegion="polite">
+              {textoEspera(esperaLarga)}
+            </Text>
           ) : null}
 
           <Boton
@@ -325,7 +362,7 @@ const styles = StyleSheet.create({
     marginTop: ESPACIO.sm,
   },
   espera: {
-    ...TIPO.caption,
+    ...TIPO.detalle,
     textAlign: 'center',
     marginTop: ESPACIO.sm,
   },

@@ -2,6 +2,7 @@ import { mensajeDeError, ErrorNegocio } from './errores';
 import {
   clienteDesdeServidor,
   cuentaDesdeServidor,
+  estadisticasDesdeServidor,
   itemsParaServidor,
   movimientoDesdeServidor,
   pagoDesdeServidor,
@@ -41,6 +42,9 @@ describe('mapeos', () => {
       codigoBarras: '0012345678905',
       precio: 1.2,
       stock: 10,
+      fechaVencimiento: null,
+      stockMinimo: null,
+      diasParaVencer: null,
       imagen: 'https://mano-dura-api-laravel.onrender.com/api/v1/archivos/7',
       ubicacion: { latitud: -0.18, longitud: -78.47, precision: 12 },
     });
@@ -51,6 +55,46 @@ describe('mapeos', () => {
     expect(producto.imagen).toBeNull();
     expect(producto.codigoBarras).toBeNull();
     expect(producto.ubicacion).toBeNull();
+  });
+
+  it('lee la fecha de vencimiento, el stock mínimo y los días para vencer', () => {
+    const base = { id: 4, nombre: 'Yogur', precio: 1, stock: 5 };
+    expect(productoDesdeServidor({ ...base, fechaVencimiento: '2026-12-20', stockMinimo: 8, diasParaVencer: 7 })).toMatchObject({
+      fechaVencimiento: '2026-12-20',
+      stockMinimo: 8,
+      diasParaVencer: 7,
+    });
+    // Vencido: días negativos. Si llegara con hora se toma solo el día.
+    expect(
+      productoDesdeServidor({ ...base, fechaVencimiento: '2026-12-01T00:00:00.000000Z', diasParaVencer: -12 })
+    ).toMatchObject({ fechaVencimiento: '2026-12-01', diasParaVencer: -12 });
+    // Un servidor anterior no los manda; un valor dañado no pasa
+    expect(productoDesdeServidor(base)).toMatchObject({ fechaVencimiento: null, stockMinimo: null, diasParaVencer: null });
+    expect(productoDesdeServidor({ ...base, fechaVencimiento: '2026-02-31', stockMinimo: 'x' })).toMatchObject({
+      fechaVencimiento: null,
+      stockMinimo: null,
+    });
+    expect(productoDesdeServidor({ ...base, stockMinimo: 0 }).stockMinimo).toBe(0);
+  });
+
+  it('convierte las estadísticas: montos como número y días del más viejo al de hoy', () => {
+    expect(
+      estadisticasDesdeServidor({
+        dias: [
+          { fecha: '2026-12-13', pedidos: 2, entregados: 1, ventas: '4.50' },
+          { fecha: '2026-12-12', pedidos: 0, entregados: 0, ventas: 0 },
+          { fecha: 'basura', pedidos: 9, entregados: 9, ventas: 9 },
+        ],
+        totales: { pedidos: 2, entregados: 1, ventas: '4.50' },
+      })
+    ).toEqual({
+      dias: [
+        { fecha: '2026-12-12', pedidos: 0, entregados: 0, ventas: 0 },
+        { fecha: '2026-12-13', pedidos: 2, entregados: 1, ventas: 4.5 },
+      ],
+      totales: { pedidos: 2, entregados: 1, ventas: 4.5 },
+    });
+    expect(estadisticasDesdeServidor({})).toEqual({ dias: [], totales: { pedidos: 0, entregados: 0, ventas: 0 } });
   });
 
   it('convierte la reserva en solicitud con sus productos', () => {

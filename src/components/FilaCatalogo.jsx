@@ -23,7 +23,7 @@ import Tarjeta from './ui/Tarjeta';
 
 function FilaCatalogo({ producto, enCarrito, porEnviar = 0, tope, onAgregar }) {
   const hayStock = producto.stock > 0;
-  const estadoStock = describirStock(producto.stock);
+  const estadoStock = describirStock(producto.stock, producto.stockMinimo);
   return (
     <Tarjeta style={styles.tarjeta}>
       <Miniatura imagen={producto.imagen} nombre={producto.nombre} />

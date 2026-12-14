@@ -20,6 +20,11 @@ export const URL_SERVIDOR = (process.env.EXPO_PUBLIC_API_URL || URL_POR_DEFECTO)
 const PREFIJO = '/api/v1';
 export const TIEMPO_MAXIMO = 70000; // milisegundos
 
+// true cuando el servidor ya respondió algo en esta ejecución (no está dormido)
+let despierto = false;
+// Pedido a /salud en curso: si se pide otro mientras tanto, se espera el mismo
+let despertando = null;
+
 // Token de la sesión actual (solo en memoria; sesion.js lo persiste)
 let tokenActual = null;
 // Función que se llama cuando el servidor rechaza el token (401)
@@ -85,6 +90,35 @@ export async function pedirArchivo(url, { metodo = 'GET' } = {}) {
   }
 }
 
+/** ¿El servidor ya respondió en esta ejecución? (si no, puede estar dormido) */
+export const servidorDespierto = () => despierto;
+
+/**
+ * Despierta el servidor con GET /salud (fuera de /api/v1, sin sesión).
+ *
+ * El plan gratuito de Render lo duerme y la primera petición tarda 30–60 s. La app
+ * lo llama al abrir, en segundo plano, para que al tocar "Ingresar" ya esté listo.
+ * Nunca lanza: devuelve true si respondió.
+ */
+export function despertarServidor() {
+  if (despierto) return Promise.resolve(true);
+  if (despertando) return despertando;
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
+  despertando = fetch(`${URL_SERVIDOR}/salud`, { headers: { Accept: 'application/json' }, signal: control.signal })
+    .then((respuesta) => {
+      // Cualquier respuesta, aunque sea 503 (sin base de datos), dice que ya despertó
+      despierto = despierto || Boolean(respuesta);
+      return despierto;
+    })
+    .catch(() => false)
+    .finally(() => {
+      clearTimeout(temporizador);
+      despertando = null;
+    });
+  return despertando;
+}
+
 /**
  * Traduce una respuesta con error del servidor a un ErrorNegocio.
  * El backend responde { error: { codigo, mensaje, detalles } }.
@@ -148,6 +182,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, autentic
       body,
       signal: control.signal,
     });
+    despierto = true;
     datos = await leerCuerpo(respuesta); // dentro del tiempo máximo: el cuerpo también puede demorarse
   } catch (e) {
     // Un error propio (por ejemplo, no se pudo leer la foto que se sube) no es falta de red

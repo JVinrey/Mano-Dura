@@ -138,6 +138,8 @@ describe('crear', () => {
       precio: 0.25,
       stock: 12,
       codigoBarras: '0036000291452',
+      fechaVencimiento: null,
+      stockMinimo: null,
       imagen: 'file:///pan.jpg',
       ubicacion: UBICACION,
     });
@@ -514,5 +516,34 @@ describe('permisos del formulario', () => {
     await tocar('Tomar foto');
     expect(screen.getByText(/permiso para usar la cámara está bloqueado/)).toBeOnTheScreen();
     expect(boton('Abrir ajustes')).toBeOnTheScreen();
+  });
+});
+
+describe('contar stock', () => {
+  it('se abre desde la lista y vuelve con ‹ Inventario; no hay modo de sensores en crudo', async () => {
+    await abrirInventario();
+    expect(screen.queryByRole('radio', { name: 'Sensores' })).toBeNull();
+    await tocar('Contar stock sacudiendo el celular');
+    expect(titulo('Contar stock')).toBeOnTheScreen();
+    await tocar('Volver al inventario');
+    expect(titulo('Inventario')).toBeOnTheScreen();
+  });
+
+  it('Atrás de Android vuelve a la lista', async () => {
+    const sistema = Platform.OS;
+    const oyentes = [];
+    Platform.OS = 'android';
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_evento, oyente) => {
+      oyentes.push(oyente);
+      return { remove: () => oyentes.splice(oyentes.indexOf(oyente), 1) };
+    });
+    try {
+      await abrirInventario();
+      await tocar('Contar stock sacudiendo el celular');
+      await act(async () => [...oyentes].reverse().some((oyente) => oyente()));
+      expect(titulo('Inventario')).toBeOnTheScreen();
+    } finally {
+      Platform.OS = sistema;
+    }
   });
 });

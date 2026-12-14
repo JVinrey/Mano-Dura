@@ -9,8 +9,13 @@
  * con bytes(), como el File de expo-file-system.
  */
 import { File, Paths } from 'expo-file-system';
+import * as IntentLauncher from 'expo-intent-launcher';
+import { Platform } from 'react-native';
 
 import { ErrorNegocio } from './errores';
+
+// Intent.FLAG_GRANT_READ_URI_PERMISSION: el visor puede leer el archivo de la app
+const PERMISO_LECTURA = 1;
 
 const FOTO_ILEGIBLE = 'No se pudo leer la foto en el celular. Elígela o tómala de nuevo';
 const fotoIlegible = () => new ErrorNegocio('ARCHIVO_ILEGIBLE', FOTO_ILEGIBLE);
@@ -64,6 +69,39 @@ export function borrarArchivoPropio(uri) {
   const archivo = new File(uri);
   if (archivo.exists) archivo.delete();
   return true;
+}
+
+/**
+ * Descarga un PDF privado con la sesión (encabezados) y lo abre con el visor del sistema.
+ *
+ * Se guarda en la caché de la app (Android la limpia cuando hace falta) y se le pasa al
+ * visor una URI content:// con permiso de lectura: una file:// no se puede compartir.
+ * Lanza ErrorNegocio: DESCARGA_FALLIDA si no se pudo bajar (sin red, sesión vencida,
+ * ya no existe) o SIN_VISOR si no hay una app que abra PDF.
+ */
+export async function abrirPdf(url, { nombre, encabezados = {} }) {
+  let archivo;
+  try {
+    const destino = new File(Paths.cache, `${nombre}.pdf`);
+    archivo = await File.downloadFileAsync(url, destino, { headers: encabezados, idempotent: true });
+  } catch (e) {
+    console.log('No se pudo descargar el PDF:', e);
+    throw new ErrorNegocio('DESCARGA_FALLIDA', 'No se pudo descargar el PDF. Revisa tu conexión e intenta de nuevo');
+  }
+  if (Platform.OS !== 'android') {
+    throw new ErrorNegocio('SIN_VISOR', 'En este dispositivo no se puede abrir el PDF');
+  }
+  try {
+    // Se resuelve cuando la persona vuelve a la app
+    await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+      data: archivo.contentUri,
+      type: 'application/pdf',
+      flags: PERMISO_LECTURA,
+    });
+  } catch (e) {
+    console.log('No se pudo abrir el PDF:', e);
+    throw new ErrorNegocio('SIN_VISOR', 'No hay una app para ver PDF en este celular. Instala un lector de PDF e intenta de nuevo');
+  }
 }
 
 /**

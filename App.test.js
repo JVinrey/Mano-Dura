@@ -668,7 +668,7 @@ describe('avisos', () => {
         );
       });
     const lecturas = tienda.listarSolicitudes.mock.calls.length;
-    await recibir('prueba'); // Lo publicó la propia app: no hay nada que releer
+    await recibir('solicitud_registrada'); // Lo publicó la propia app: no hay nada que releer
     expect(tienda.listarSolicitudes).toHaveBeenCalledTimes(lecturas);
 
     tienda.listarSolicitudes.mockResolvedValue([crearSolicitud()]);

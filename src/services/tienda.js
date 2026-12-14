@@ -14,6 +14,7 @@ import { adjuntarArchivo } from './archivos';
 import {
   clienteDesdeServidor,
   cuentaDesdeServidor,
+  estadisticasDesdeServidor,
   itemsParaServidor,
   movimientoDesdeServidor,
   pagoDesdeServidor,
@@ -47,6 +48,8 @@ function cuerpoDeProducto(datos) {
   if ('nombre' in datos) cuerpo.nombre = datos.nombre;
   if ('precio' in datos) cuerpo.precio = datos.precio;
   if ('codigoBarras' in datos) cuerpo.codigoBarras = datos.codigoBarras || null;
+  if ('fechaVencimiento' in datos) cuerpo.fechaVencimiento = datos.fechaVencimiento ?? null;
+  if ('stockMinimo' in datos) cuerpo.stockMinimo = datos.stockMinimo ?? null;
   if ('ubicacion' in datos) {
     const { ubicacion } = datos;
     cuerpo.latitud = ubicacion ? ubicacion.latitud : null;
@@ -69,19 +72,22 @@ async function conFoto(producto, uri) {
 /**
  * Crea un producto y después sube su foto (imagen: URI local o null).
  * Devuelve { producto, errorFoto }: si la foto falla, el producto igual queda creado.
+ *
+ * fechaVencimiento y stockMinimo vacíos no se envían: null es lo mismo que no
+ * mandarlos, y así el alta sigue funcionando con un servidor que todavía no los conoce.
  */
 export async function agregarProducto({ stock, imagen = null, ...datos }) {
-  const respuesta = await pedir('/productos', {
-    metodo: 'POST',
-    cuerpo: { ...cuerpoDeProducto(datos), stock: Math.max(0, stock) },
-  });
+  const cuerpo = { ...cuerpoDeProducto(datos), stock: Math.max(0, stock) };
+  if (cuerpo.fechaVencimiento == null) delete cuerpo.fechaVencimiento;
+  if (cuerpo.stockMinimo == null) delete cuerpo.stockMinimo;
+  const respuesta = await pedir('/productos', { metodo: 'POST', cuerpo });
   const producto = productoDesdeServidor(respuesta.producto);
   return imagen ? conFoto(producto, imagen) : { producto, errorFoto: null };
 }
 
 /**
  * Cambia solo los campos que vienen en "cambios" (nombre, precio, codigoBarras,
- * ubicacion, imagen). null borra los opcionales. imagen con una URI local sube esa
+ * fechaVencimiento, stockMinimo, ubicacion, imagen). null borra los opcionales. imagen con una URI local sube esa
  * foto después de guardar lo demás. Devuelve lo mismo que agregarProducto.
  */
 export async function editarProducto(id, { imagen, ...cambios }) {
@@ -218,6 +224,18 @@ export async function aprobarPago(id) {
 // Admin: rechaza el comprobante con un motivo (no cambia la deuda)
 export async function rechazarPago(id, motivo) {
   await pedir(`/pagos/${id}/rechazar`, { metodo: 'POST', cuerpo: { motivo } });
+}
+
+// ---------------------------------------------------------------------------
+// Estadísticas (solo administrador)
+// ---------------------------------------------------------------------------
+
+/**
+ * Pedidos, entregas y ventas de los últimos "dias" días (1 a 31), en la fecha de la
+ * tienda: { dias: [{ fecha, pedidos, entregados, ventas }], totales }.
+ */
+export async function obtenerEstadisticas(dias = 7) {
+  return estadisticasDesdeServidor(await pedir(`/estadisticas?dias=${dias}`));
 }
 
 // ---------------------------------------------------------------------------

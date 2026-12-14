@@ -6,6 +6,8 @@
  *
  * Props:
  * - producto
+ * - hoy: fecha del día ("AAAA-MM-DD", useHoy). Va como prop para que memo redibuje la
+ *   fila al cambiar el día: si no, después de la medianoche seguiría la etiqueta de ayer
  * - mostrarCodigo: agrega el código de barras (solo al buscar por código)
  * - onSumar / onRestar / onEditar: función (producto). Deben ser siempre las mismas funciones.
  */
@@ -15,13 +17,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 import { abrirMapa } from '../utils/mapa';
 import { describirStock } from '../utils/stock';
+import { describirVencimiento, fechaParaCalendario } from '../utils/vencimiento';
 import Etiqueta from './ui/Etiqueta';
 import Miniatura from './ui/Miniatura';
 import SelectorCantidad from './ui/SelectorCantidad';
 import Tarjeta from './ui/Tarjeta';
 
-function FilaInventario({ producto, mostrarCodigo = false, onSumar, onRestar, onEditar }) {
-  const estadoStock = describirStock(producto.stock);
+function FilaInventario({ producto, hoy, mostrarCodigo = false, onSumar, onRestar, onEditar }) {
+  const estadoStock = describirStock(producto.stock, producto.stockMinimo);
+  // Sin fecha (o una copia guardada antes de que existiera) no hay etiqueta
+  const vencimiento = describirVencimiento(producto.fechaVencimiento, hoy ? fechaParaCalendario(hoy) : undefined);
+  const etiquetas = [estadoStock.tono ? estadoStock.texto : '', vencimiento?.texto].filter(Boolean);
   return (
     <Tarjeta>
       <View style={styles.filaProducto}>
@@ -30,7 +36,7 @@ function FilaInventario({ producto, mostrarCodigo = false, onSumar, onRestar, on
           style={({ pressed }) => [styles.producto, pressed && styles.presionado]}
           onPress={() => onEditar(producto)}
           accessibilityRole="button"
-          accessibilityLabel={`Editar ${producto.nombre}, ${formatearPrecio(producto.precio)}`}
+          accessibilityLabel={[`Editar ${producto.nombre}`, formatearPrecio(producto.precio), ...etiquetas].join(', ')}
         >
           <Miniatura imagen={producto.imagen} nombre={producto.nombre} tamano={48} />
           <View style={styles.info}>
@@ -41,7 +47,12 @@ function FilaInventario({ producto, mostrarCodigo = false, onSumar, onRestar, on
               {formatearPrecio(producto.precio)} · <Text style={styles.editar}>Editar</Text>
             </Text>
             {mostrarCodigo && producto.codigoBarras ? <Text style={styles.detalle}>{producto.codigoBarras}</Text> : null}
-            {estadoStock.tono ? <Etiqueta texto={estadoStock.texto} tono={estadoStock.tono} /> : null}
+            {estadoStock.tono || vencimiento ? (
+              <View style={styles.etiquetas}>
+                {estadoStock.tono ? <Etiqueta texto={estadoStock.texto} tono={estadoStock.tono} /> : null}
+                {vencimiento ? <Etiqueta texto={vencimiento.texto} tono={vencimiento.tono} /> : null}
+              </View>
+            ) : null}
           </View>
         </Pressable>
 
@@ -103,6 +114,11 @@ const styles = StyleSheet.create({
   },
   nombre: {
     ...TIPO.cuerpoFuerte,
+  },
+  etiquetas: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: ESPACIO.xs,
   },
   detalle: {
     ...TIPO.detalle,

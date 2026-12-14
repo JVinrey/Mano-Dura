@@ -27,6 +27,9 @@ import { fijarToken, obtenerToken, pedir } from './api';
 import { usuarioDesdeServidor } from './mapeos';
 import { olvidarRegistroPush, registrarParaPush } from './notificaciones';
 
+// El login los usa para despertar el servidor y elegir el texto de espera
+export { despertarServidor, servidorDespierto } from './api';
+
 const CLAVE_TOKEN = 'mano_dura_sesion_token';
 const CLAVE_USUARIO = 'mano_dura_sesion_usuario';
 // Último token push registrado a nombre de la sesión: sirve para darlo de baja al
@@ -293,6 +296,20 @@ export async function registrarCuenta({ nombre, correo, telefono, clave }) {
   registrarPushEnServidor();
   reintentarCierresPendientes();
   return { usuario, clienteVinculado: Boolean(datos.clienteVinculado) };
+}
+
+/**
+ * Cambia la contraseña de la cuenta en sesión (POST /auth/clave, responde 204).
+ * El servidor cierra las sesiones de los otros dispositivos; esta sigue abierta con
+ * el mismo token. Si la actual no coincide responde VALIDACION en "claveActual".
+ *
+ * También borra los tokens push de la cuenta salvo el que se le envía: va el de este
+ * celular (si tiene uno), para que los avisos sigan llegando aquí y no a los otros.
+ */
+export async function cambiarClave({ claveActual, claveNueva }) {
+  const pushToken = tokenPushActual();
+  const cuerpo = pushToken ? { claveActual, claveNueva, pushToken } : { claveActual, claveNueva };
+  await pedir('/auth/clave', { metodo: 'POST', cuerpo });
 }
 
 /**

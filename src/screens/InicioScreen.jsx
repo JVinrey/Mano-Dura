@@ -7,6 +7,8 @@
  * - clientes: clientes con su deuda (para el total por cobrar)
  * - comprobantesPorAprobar: cantidad de comprobantes de pago que esperan revisión
  * - onVerComprobantes: abre la pestaña Clientes en el chip "Comprobantes"
+ * - onVerPorVencer: abre Inventario con el filtro "Por vencer"
+ * - estadisticas: resultado de useEstadisticas (gráfico de los últimos 7 días)
  * - mensaje / onCerrarMensaje: aviso de la última acción
  * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  *
@@ -16,6 +18,7 @@
  */
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import GraficoSemana from '../components/GraficoSemana';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
 import Encabezado from '../components/ui/Encabezado';
@@ -24,7 +27,12 @@ import Tarjeta from '../components/ui/Tarjeta';
 import { CENTRADO, COLORES, ESPACIO, LINEA, TIPO, formatearPrecio } from '../theme';
 import { totalPorCobrar, valorInventario } from '../utils/productos';
 import { ESTADOS, esHoy } from '../utils/solicitudes';
-import { describirStock, esStockBajo } from '../utils/stock';
+import { describirStock, hayQueReponer } from '../utils/stock';
+import useHoy from '../estado/useHoy';
+import { DIAS_AVISO_VENCIMIENTO, describirVencimiento, fechaParaCalendario, productosPorVencer } from '../utils/vencimiento';
+
+// En Inicio se ven los más urgentes; el resto, en Inventario
+const MAXIMO_POR_VENCER = 3;
 
 export default function InicioScreen({
   solicitudes,
@@ -32,11 +40,14 @@ export default function InicioScreen({
   clientes = [],
   comprobantesPorAprobar = 0,
   onVerComprobantes,
+  onVerPorVencer,
+  estadisticas = null,
   mensaje,
   onCerrarMensaje,
   refrescando = false,
   onRefrescar,
 }) {
+  const ahora = fechaParaCalendario(useHoy()); // cambia a la medianoche
   // filter devuelve solo las solicitudes que cumplen la condición; length las cuenta
   const enPreparacion = solicitudes.filter((s) => s.estado === ESTADOS.EN_PREPARACION).length;
   const listas = solicitudes.filter((s) => s.estado === ESTADOS.LISTA).length;
@@ -47,8 +58,11 @@ export default function InicioScreen({
 
   // Productos agotados o con pocas unidades, los más urgentes primero
   const porReponer = productos
-    .filter((p) => p.stock === 0 || esStockBajo(p.stock))
+    .filter(hayQueReponer)
     .sort((a, b) => a.stock - b.stock);
+
+  // Con stock y que vencen pronto (o ya vencieron), el más urgente primero
+  const porVencer = productosPorVencer(productos, ahora);
 
   // Cada dato del resumen: número grande + rótulo chico
   const datos = [
@@ -80,6 +94,17 @@ export default function InicioScreen({
         ))}
       </Tarjeta>
 
+      {estadisticas ? (
+        <GraficoSemana
+          datos={estadisticas.datos}
+          estado={estadisticas.estado}
+          error={estadisticas.error}
+          sinConexion={estadisticas.sinConexion}
+          cargando={estadisticas.cargando}
+          onReintentar={estadisticas.cargar}
+        />
+      ) : null}
+
       {/* Comprobantes de pago que esperan aprobación */}
       <Tarjeta style={styles.filaComprobantes}>
         <Text
@@ -105,6 +130,42 @@ export default function InicioScreen({
         </View>
       </Tarjeta>
 
+      {/* Productos por vencer: los primeros y un acceso a la lista completa */}
+      <View style={[styles.tituloLista, styles.tituloConAccion]}>
+        <Text style={styles.caption}>Por vencer · {porVencer.length}</Text>
+        {porVencer.length > 0 && onVerPorVencer ? (
+          <Boton
+            texto="Ver todos"
+            variante="fantasma"
+            compacto
+            onPress={onVerPorVencer}
+            accessibilityLabel="Ver los productos por vencer en el inventario"
+          />
+        ) : null}
+      </View>
+      {porVencer.length === 0 ? (
+        <Tarjeta plana style={styles.seccion}>
+          <Text style={styles.detalle}>Ningún producto con stock vence en los próximos {DIAS_AVISO_VENCIMIENTO} días.</Text>
+        </Tarjeta>
+      ) : (
+        <View style={styles.seccion}>
+          {porVencer.slice(0, MAXIMO_POR_VENCER).map((producto) => {
+            const estado = describirVencimiento(producto.fechaVencimiento, ahora);
+            return (
+              <Tarjeta key={producto.id} style={styles.filaProducto}>
+                <Text style={styles.nombre} numberOfLines={2}>
+                  {producto.nombre}
+                </Text>
+                <Etiqueta texto={estado.texto} tono={estado.tono} />
+              </Tarjeta>
+            );
+          })}
+          {porVencer.length > MAXIMO_POR_VENCER ? (
+            <Text style={styles.detalle}>Y {porVencer.length - MAXIMO_POR_VENCER} más.</Text>
+          ) : null}
+        </View>
+      )}
+
       <View style={styles.tituloLista}>
         <Text style={styles.caption}>Stock bajo · {porReponer.length}</Text>
       </View>
@@ -115,7 +176,7 @@ export default function InicioScreen({
         </Tarjeta>
       ) : (
         porReponer.map((producto) => {
-          const estado = describirStock(producto.stock);
+          const estado = describirStock(producto.stock, producto.stockMinimo);
           return (
             <Tarjeta key={producto.id} style={styles.filaProducto}>
               <Text style={styles.nombre} numberOfLines={2}>
@@ -199,6 +260,15 @@ const styles = StyleSheet.create({
   },
   tituloLista: {
     marginBottom: ESPACIO.md,
+  },
+  tituloConAccion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: ESPACIO.sm,
+  },
+  seccion: {
+    marginBottom: ESPACIO.xl,
   },
   caption: {
     ...TIPO.caption,

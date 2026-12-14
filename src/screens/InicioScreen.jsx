@@ -8,6 +8,7 @@
  * - comprobantesPorAprobar: cantidad de comprobantes de pago que esperan revisión
  * - onVerComprobantes: abre la pestaña Clientes en el chip "Comprobantes"
  * - onVerPorVencer: abre Inventario con el filtro "Por vencer"
+ * - estadisticas: resultado de useEstadisticas (gráfico de los últimos 7 días)
  * - mensaje / onCerrarMensaje: aviso de la última acción
  * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  *
@@ -17,6 +18,7 @@
  */
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import GraficoSemana from '../components/GraficoSemana';
 import Aviso from '../components/ui/Aviso';
 import Boton from '../components/ui/Boton';
 import Encabezado from '../components/ui/Encabezado';
@@ -38,6 +40,7 @@ export default function InicioScreen({
   comprobantesPorAprobar = 0,
   onVerComprobantes,
   onVerPorVencer,
+  estadisticas = null,
   mensaje,
   onCerrarMensaje,
   refrescando = false,
@@ -88,6 +91,17 @@ export default function InicioScreen({
           </View>
         ))}
       </Tarjeta>
+
+      {estadisticas ? (
+        <GraficoSemana
+          datos={estadisticas.datos}
+          estado={estadisticas.estado}
+          error={estadisticas.error}
+          sinConexion={estadisticas.sinConexion}
+          cargando={estadisticas.cargando}
+          onReintentar={estadisticas.cargar}
+        />
+      ) : null}
 
       {/* Comprobantes de pago que esperan aprobación */}
       <Tarjeta style={styles.filaComprobantes}>

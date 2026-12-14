@@ -12,6 +12,7 @@ import BandaConexion from '../components/BandaConexion';
 import useCuentaClientes from '../estado/useCuentaClientes';
 import useDetalleCliente from '../estado/useDetalleCliente';
 import useEscritura from '../estado/useEscritura';
+import useEstadisticas from '../estado/useEstadisticas';
 import useInventario from '../estado/useInventario';
 import useMensaje from '../estado/useMensaje';
 import useReconexion from '../estado/useReconexion';
@@ -53,10 +54,13 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
   const solicitudesAdmin = useSolicitudesAdmin({ escribir });
   const inventario = useInventario({ recargar, mostrar });
   const cuentas = useCuentaClientes({ escribir, clienteId: cliente.abiertoId });
+  const estadisticas = useEstadisticas();
+  const cargarEstadisticas = estadisticas.cargar;
 
   // Sin avisar si falla: la banda ya dice que se ve la copia
   useReconexion(() => {
     recargar().catch(() => {});
+    cargarEstadisticas();
   });
   const sinConexion = datos.conexion.estado === 'sinConexion' || datos.conexion.estado === 'sinRespuesta';
 
@@ -98,7 +102,11 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     ir('inventario');
   };
 
-  useAvisoRecibido(recargar);
+  // Un pedido o una entrega nuevos también cambian el gráfico de Inicio
+  useAvisoRecibido(() => {
+    cargarEstadisticas();
+    return recargar();
+  });
   useToqueDeAviso(({ tipo }) => {
     if (tipo === 'reserva_nueva') salirHacia(() => ir('solicitudes'));
     else if (tipo === 'pago_nuevo') salirHacia(verComprobantes);
@@ -131,6 +139,12 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
         clientes={clientes}
         onVerComprobantes={verComprobantes}
         onVerPorVencer={() => salirHacia(verPorVencer)}
+        estadisticas={estadisticas}
+        // Deslizar hacia abajo también relee el gráfico
+        onRefrescar={() => {
+          cargarEstadisticas();
+          return refrescar();
+        }}
       />
     ),
     solicitudes: () => (

@@ -152,3 +152,4 @@ table.formulario tr { break-inside: avoid; }
 .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm 14mm; margin: 14mm 0 4mm; break-inside: avoid; }
 .firmas div { border-top: 0.8pt solid var(--tinta); padding-top: 1.5mm; font-size: 8.8pt; line-height: 1.35; }
 .plantilla-titulo { border: 1pt dashed var(--aviso); color: var(--aviso); background: var(--aviso-fondo); padding: 2mm 3mm; font-weight: 700; margin: 0 0 4mm; break-inside: avoid; }
+pre code { background: none; padding: 0; font-size: inherit; }

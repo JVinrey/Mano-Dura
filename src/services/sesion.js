@@ -24,11 +24,11 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import { fijarToken, obtenerToken, pedir } from './api';
+import { usuarioDesdeServidor } from './mapeos';
+import { olvidarRegistroPush, registrarParaPush } from './notificaciones';
 
 // El login los usa para despertar el servidor y elegir el texto de espera
 export { despertarServidor, servidorDespierto } from './api';
-import { usuarioDesdeServidor } from './mapeos';
-import { olvidarRegistroPush, registrarParaPush } from './notificaciones';
 
 const CLAVE_TOKEN = 'mano_dura_sesion_token';
 const CLAVE_USUARIO = 'mano_dura_sesion_usuario';

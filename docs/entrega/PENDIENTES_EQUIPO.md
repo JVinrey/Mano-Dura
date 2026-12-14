@@ -41,7 +41,7 @@ python scripts/generar-informe.py --paginas <carpeta>   # además, cada página 
 - [x] Subir los dos repositorios e integrar en `main`.
 - [ ] Dar acceso al docente al repositorio privado del backend.
 - [x] Publicar el backend en Render con la base en Neon.
-- [ ] Terminar la ronda 8 (APK final contra Render con una cuenta demo) y anotar el resultado → `estado.rondaRender`.
+- [ ] Recorrer en el celular, con el APK de EAS y las cuentas demo y de administrador, la lista de PLAN_DE_PRUEBAS.md (sección del celular) y anotar el resultado en `estado.rondaRender` y `estado.pruebaCelular`.
 - [ ] Decidir si se mueve el servicio de Render a Ohio, la región de Neon, para bajar el tiempo del login (README del backend, "Velocidad del login").
 - [ ] Después de la entrega: cambiar la contraseña de Neon (y `DB_URL` en Render) y las claves demo y del administrador.
 - [ ] Comprobar desde dos redes que el límite de intentos cuenta por IP real (README del backend, "IP del cliente").

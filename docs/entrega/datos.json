@@ -48,7 +48,7 @@
     "cierrePendiente": "probado en Jest y en el emulador (ronda 4)",
     "emulador": "emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)",
     "apkPrueba": "APK universal de 106.814.543 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 10 min 2 s desde f69565a (ronda 7). La ronda 5 usó uno de 106.012.071 bytes desde 698ac6c, apuntado al servidor publicado y sin tráfico http://",
-    "rondaRender": "Pendiente: la ronda 8 (APK final contra el servidor publicado con una cuenta demo) estaba en curso al cerrar este informe; su resultado no se incluye."
+    "rondaRender": "Parcial: el APK final (main 52ecb89, solo https) se compiló, se instaló limpio en el emulador y arranca contra el servidor publicado (arranque en frío 2,09 s, sin errores de TLS, cierres ni ANR; el APK solo contiene la dirección de Render). La API publicada respondió con la cuenta demo de una clienta (login, productos con fechas de vencimiento, pedidos y cierre de sesión con 204). El recorrido completo en la app con la cuenta demo lo hace el equipo en el celular con el APK de EAS: no se escriben contraseñas del servidor de producción desde las herramientas de prueba."
   },
   "cifras": {
     "fechaCorridas": "14 de diciembre de 2026",

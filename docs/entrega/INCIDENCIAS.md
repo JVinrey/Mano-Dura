@@ -115,7 +115,7 @@ Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta
 
 | Hallazgo | Riesgo | Estado |
 |---|---|---|
-| C1. El backend no está publicado | Con el APK definitivo no se puede entrar | **Corregido**: publicado en Render y Neon. <!--d:estado.rondaRender-->Pendiente: la ronda 8 (APK final contra el servidor publicado con una cuenta demo) estaba en curso al cerrar este informe; su resultado no se incluye.<!--/d--> |
+| C1. El backend no está publicado | Con el APK definitivo no se puede entrar | **Corregido**: publicado en Render y Neon. <!--d:estado.rondaRender-->Parcial: el APK final (main 52ecb89, solo https) se compiló, se instaló limpio en el emulador y arranca contra el servidor publicado (arranque en frío 2,09 s, sin errores de TLS, cierres ni ANR; el APK solo contiene la dirección de Render). La API publicada respondió con la cuenta demo de una clienta (login, productos con fechas de vencimiento, pedidos y cierre de sesión con 204). El recorrido completo en la app con la cuenta demo lo hace el equipo en el celular con el APK de EAS: no se escriben contraseñas del servidor de producción desde las herramientas de prueba.<!--/d--> |
 | C2. No hay APK ni prueba en un celular | Criterio 9 en 0 y criterio 10 limitado | **Parcial**: APK de prueba compilado y probado en un emulador Android 16. Falta el APK de EAS y el celular físico |
 | I1. Contenido debajo de las barras del sistema en Android | Tocar una pestaña puede activar Atrás | **Corregido** y verificado con gestos y tres botones |
 | I2. El teclado tapa los campos en Android | Registro, código de retiro y nota ocultos | **Corregido** (AN3) |

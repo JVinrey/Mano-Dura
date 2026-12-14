@@ -39,7 +39,8 @@ python scripts/generar-informe.py --paginas <carpeta>   # además, cada página 
 ## 3. Publicación
 
 - [x] Subir los dos repositorios e integrar en `main`.
-- [ ] Dar acceso al docente al repositorio privado del backend.
+- [x] Repositorio del backend público (14/12/2026).
+- [ ] Hacer público el repositorio de la app (solo puede su dueño, JVinrey).
 - [x] Publicar el backend en Render con la base en Neon.
 - [ ] Recorrer en el celular, con el APK de EAS y las cuentas demo y de administrador, la lista de PLAN_DE_PRUEBAS.md (sección del celular) y anotar el resultado en `estado.rondaRender` y `estado.pruebaCelular`.
 - [ ] Decidir si se mueve el servicio de Render a Ohio, la región de Neon, para bajar el tiempo del login (README del backend, "Velocidad del login").

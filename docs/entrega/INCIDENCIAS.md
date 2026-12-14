@@ -123,7 +123,7 @@ Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta
 | I4. Push depende de pasos externos | Sin la variable de Firebase el APK sale sin push | **Parcial**: push de punta a punta en el emulador; falta cargar `GOOGLE_SERVICES_JSON` y la clave FCM V1 en EAS |
 | I5. Cerrar sesión no revoca el token ni borra el perfil local | Token válido hasta 7 días; datos personales en el celular | **Corregido:** `POST /auth/logout`, borrado del perfil y `allowBackup: false`. Sin red, la revocación queda pendiente y se completa al volver la red (AN13) |
 | I6. Credenciales en el historial de Git | Descuento por claves expuestas | **Pendiente del equipo**: restringir o rotar la clave de Firebase |
-| I7. Repositorios sin publicar | No se puede entregar el enlace | **Corregido**: los dos en GitHub, en `main`. El del backend es privado: falta dar acceso al docente |
+| I7. Repositorios sin publicar | No se puede entregar el enlace | **Corregido**: los dos en GitHub, en `main`. El del backend es público desde el 14/12/2026 |
 | I8. 20 intentos de acceso por IP cada 15 minutos | En el aula todos comparten la IP | **Corregido**: 10 rechazos por correo e IP y 300 intentos por IP (backend `848cfa8`). Falta comprobar la IP real detrás de Render |
 | Menor 1. Restar stock lee y después fija | Una reserva simultánea podía perderse en el conteo | **Corregido**: `POST /productos/{id}/salida` |
 | Menor 9. Comentarios que dicen "JWT" | Pregunta probable en la sustentación | **Corregido**: el token es de Sanctum |

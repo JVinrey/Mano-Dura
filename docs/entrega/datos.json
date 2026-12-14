@@ -45,7 +45,7 @@
   },
   "enlaces": {
     "repoApp": "https://github.com/JVinrey/Mano-Dura (rama main)",
-    "repoBackend": "https://github.com/Johan2418/mano-poderosa-api (privado; rama main)",
+    "repoBackend": "https://github.com/Johan2418/mano-poderosa-api (público; rama main)",
     "api": "https://mano-dura-api-laravel.onrender.com",
     "apk": "https://expo.dev/artifacts/eas/gGiGypZPfPitCNEwIMXlbAOKi0fF4VCPS3aHVXeVpPw.apk (EAS, perfil preview, versión 1.0.0, build 1, main 2c8a8f6)"
   },
@@ -442,7 +442,7 @@
       "n": 12,
       "punto": "El informe, repositorio, README y evidencias están completos.",
       "estado": "parcial",
-      "detalle": "Informe, README, evidencias y capturas listos; backend publicado y repositorios en GitHub. APK de EAS publicado, datos del equipo completos y capturas del emulador. Falta confirmar el acceso del docente al repositorio privado del backend."
+      "detalle": "Informe, README, evidencias y capturas listos; backend publicado y repositorios en GitHub. APK de EAS publicado, datos del equipo completos y capturas del emulador. El repositorio del backend es público; el de la app debe hacerlo público su dueño (JVinrey)."
     },
     {
       "n": 13,

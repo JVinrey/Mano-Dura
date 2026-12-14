@@ -17,7 +17,7 @@ Publicación **simulada**: la app no se subió a Google Play ni a ninguna otra t
 | Plataforma | Android. El mismo código corre en iOS y web, pero solo se prepara el APK de Android |
 | Correo de contacto | [COMPLETAR: correo del equipo para la ficha] |
 | Política de privacidad | Sección 5 de este documento; dirección pública: [COMPLETAR: dirección donde se publique] |
-| APK | <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d--> |
+| APK | <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.<!--/d--> |
 
 ## 2. Descripción larga
 

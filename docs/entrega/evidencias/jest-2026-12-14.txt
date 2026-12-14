@@ -1,0 +1,46 @@
+npm test (jest --runInBand), 14 de diciembre de 2026, rama main de la app (52ecb89)
+
+App.test.js                                        41 correctas de 41
+app.config.test.js                                  6 correctas de 6
+src/components/ConteoSacudidas.test.js              2 correctas de 2
+src/components/EscanerCodigo.test.js                1 correctas de 1
+src/components/ImagenComprobante.test.js            2 correctas de 2
+src/components/permisosYReintentos.test.js          5 correctas de 5
+src/components/ui/CampoFecha.test.js                1 correctas de 1
+src/estado/useHoy.test.js                           3 correctas de 3
+src/pruebas/clave.test.js                           9 correctas de 9
+src/pruebas/estadisticas.test.js                   11 correctas de 11
+src/pruebas/inventario.test.js                     35 correctas de 35
+src/pruebas/pantalla.test.js                        6 correctas de 6
+src/pruebas/rendimiento.test.js                     4 correctas de 4
+src/pruebas/sinConexion.test.js                    29 correctas de 29
+src/pruebas/vencimiento.test.js                    13 correctas de 13
+src/screens/AvisosScreen.test.js                    8 correctas de 8
+src/screens/LoginScreen.test.js                    13 correctas de 13
+src/services/api.test.js                           21 correctas de 21
+src/services/archivos.test.js                       6 correctas de 6
+src/services/archivos.web.test.js                   2 correctas de 2
+src/services/baseDatos.test.js                     34 correctas de 34
+src/services/mapeos.test.js                        17 correctas de 17
+src/services/notificaciones.test.js                 1 correctas de 1
+src/services/openFoodFacts.test.js                 25 correctas de 25
+src/services/sesion.test.js                        37 correctas de 37
+src/services/sincronizacion.test.js                29 correctas de 29
+src/services/tienda.test.js                        30 correctas de 30
+src/services/ubicacion.test.js                      3 correctas de 3
+src/utils/codigoBarras.test.js                     23 correctas de 23
+src/utils/cuenta.test.js                           20 correctas de 20
+src/utils/listas.test.js                            3 correctas de 3
+src/utils/productos.test.js                        26 correctas de 26
+src/utils/solicitudes.test.js                       3 correctas de 3
+src/utils/stock.test.js                             5 correctas de 5
+src/utils/vencimiento.test.js                      22 correctas de 22
+
+Suites: 35 correctas de 35
+Pruebas: 496 correctas de 496, 0 fallidas
+npm run lint: sin errores
+
+Nota: en dos corridas anteriores del mismo día, con la PC ocupada por una compilación de Gradle,
+una prueba distinta en cada corrida superó el tiempo máximo de 5 s de Jest (App.test.js y
+LoginScreen.test.js). Cada archivo pasó completo al repetirlo solo, y la tercera corrida completa,
+la de este archivo, pasó entera.

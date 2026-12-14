@@ -11,7 +11,7 @@ Qué se probó, cómo y con qué resultado. Las cifras salen de [`datos.json`](d
 | **Navegador** | Recorrido real de la versión web contra Laravel y PostgreSQL, con los datos ficticios de `DemoSeeder` | Microsoft Edge sin ventana, 390 × 844. Repetible con `scripts/capturas.js`. Solo para lo que no se repitió en el emulador |
 | **Pendiente en celular** | Nada se probó todavía en un celular físico | Ver la [lista de comprobación](#8-lista-de-comprobación-en-el-celular) |
 
-**APK probado:** <!--d:estado.apkPrueba-->APK universal de 106.002.427 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 6 min 7 s desde el commit 4611a95 (rondas 1 a 3); la ronda 4 usó uno equivalente de 106.011.947 bytes desde d45061e<!--/d-->. Es el perfil `demo` (acepta `http://`) con firma de depuración: no es el APK de EAS que se entregará.
+**APK probado:** <!--d:estado.apkPrueba-->APK universal de 106.814.543 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 10 min 2 s desde f69565a (ronda 7). La ronda 5 usó uno de 106.012.071 bytes desde 698ac6c, apuntado al servidor publicado y sin tráfico http://<!--/d-->. Es el perfil `demo` (acepta `http://`) con firma de depuración: no es el APK de EAS que se entregará.
 
 **Lo que el emulador no reemplaza:** la cámara muestra una escena virtual (pero el escáner leyó un código real dentro de ella), el GPS y las sacudidas se simularon con las herramientas del emulador, y la red se cortó apagando Wi-Fi y datos. Rendimiento, batería y la recepción de push en un celular real quedan pendientes.
 
@@ -19,16 +19,16 @@ Qué se probó, cómo y con qué resultado. Las cifras salen de [`datos.json`](d
 
 ## 2. Resumen de resultados
 
-Corridas del <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d--> sobre la rama `feat/entrega-final` de los dos repositorios.
+Corridas del <!--d:cifras.fechaCorridas-->14 de diciembre de 2026<!--/d--> sobre la rama `feat/entrega-final` de los dos repositorios.
 
 | Conjunto | Resultado | Evidencia |
 |---|---|---|
-| App, `npm test` | <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en <!--d:cifras.suitesApp-->27<!--/d--> archivos, todas correctas | [`jest-2026-12-13.txt`](evidencias/jest-2026-12-13.txt) |
+| App, `npm test` | <!--d:cifras.pruebasApp-->496<!--/d--> pruebas en <!--d:cifras.suitesApp-->35<!--/d--> archivos, todas correctas | [`jest-2026-12-14.txt`](evidencias/jest-2026-12-14.txt) |
 | App, `npm run lint` | Sin errores | Ídem |
-| Backend, `php artisan test` | <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas y <!--d:cifras.comprobacionesBackend-->3373<!--/d--> comprobaciones en <!--d:cifras.archivosPruebaBackend-->20<!--/d--> archivos, 0 fallas | [`phpunit-2026-12-13.txt`](evidencias/phpunit-2026-12-13.txt) |
-| Postman con Newman | <!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas (38 endpoints) | [`newman-2026-12-13.txt`](evidencias/newman-2026-12-13.txt) |
+| Backend, `php artisan test` | <!--d:cifras.pruebasBackend-->691<!--/d--> pruebas y <!--d:cifras.comprobacionesBackend-->3876<!--/d--> comprobaciones en <!--d:cifras.archivosPruebaBackend-->28<!--/d--> archivos, 0 fallas | [`phpunit-2026-12-14.txt`](evidencias/phpunit-2026-12-14.txt) |
+| Postman con Newman | <!--d:cifras.newmanPeticiones-->57<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->104<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas (38 endpoints) | [`newman-2026-12-14.txt`](evidencias/newman-2026-12-14.txt) |
 | Concurrencia con 5 servidores | Los dos casos correctos | [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12-13.txt) |
-| Emulador Android | Cuatro rondas; <!--d:cifras.capturasEmulador-->80<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Catorce hallazgos que solo aparecieron en Android: trece corregidos y verificados en el emulador y uno corregido y probado solo en Jest ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->31<!--/d--> elegidas) |
+| Emulador Android | Cuatro rondas; <!--d:cifras.capturasEmulador-->119<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Catorce hallazgos que solo aparecieron en Android: trece corregidos y verificados en el emulador y uno corregido y probado solo en Jest ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->46<!--/d--> elegidas) |
 | Recorrido en el navegador | <!--d:cifras.capturas-->37<!--/d--> capturas sin errores de la página (antes de las correcciones de Android) | [`capturas/`](capturas/) |
 | Celular físico | **Sin hacer** | [Lista de la sección 8](#8-lista-de-comprobación-en-el-celular) |
 
@@ -162,7 +162,7 @@ Todas usan PostgreSQL real en una base aparte que se vacía en cada corrida. Des
 Dos usuarios que tocan lo mismo a la vez no deben dejar el stock negativo ni duplicar pedidos.
 
 - **PHPUnit:** `ReservasConcurrenciaTest`, `PagosConcurrenciaTest` y `ReservasIdempotentesConcurrenciaTest` abren transacciones simultáneas sobre PostgreSQL y comprueban el bloqueo de filas (`SELECT … FOR UPDATE`).
-- **Procesos reales:** `scripts/prueba-concurrencia.php` del backend, con cinco servidores de PHP sobre la misma base. Salida del <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->:
+- **Procesos reales:** `scripts/prueba-concurrencia.php` del backend, con cinco servidores de PHP sobre la misma base. Salida del <!--d:cifras.fechaCorridas-->14 de diciembre de 2026<!--/d-->:
 
 ```
 Caso 1: la última unidad, 5 clientes
@@ -189,7 +189,7 @@ npx newman@6 run docs/postman/ManoDura.postman_collection.json --working-dir doc
   --env-var "adminCorreo=$ADMIN_CORREO" --env-var "adminClave=$ADMIN_CLAVE"
 ```
 
-Resultado: <!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas. No se importó en la aplicación de escritorio de Postman: solo se ejecutó con Newman. Los reportes `json` y `html` de Newman incluyen tokens y no se usan como evidencia.
+Resultado: <!--d:cifras.newmanPeticiones-->57<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->104<!--/d--> comprobaciones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas. No se importó en la aplicación de escritorio de Postman: solo se ejecutó con Newman. Los reportes `json` y `html` de Newman incluyen tokens y no se usan como evidencia.
 
 ## 7. Rendimiento
 

@@ -34,35 +34,36 @@
     "fecha": "[COMPLETAR: fecha de entrega, por ejemplo 15 de diciembre de 2026]"
   },
   "enlaces": {
-    "repoApp": "https://github.com/JVinrey/Mano-Dura (rama feat/entrega-final)",
-    "repoBackend": "https://github.com/Johan2418/mano-poderosa-api (privado; rama feat/entrega-final)",
-    "api": "[COMPLETAR: dirección del backend publicado en Render]",
+    "repoApp": "https://github.com/JVinrey/Mano-Dura (rama main)",
+    "repoBackend": "https://github.com/Johan2418/mano-poderosa-api (privado; rama main)",
+    "api": "https://mano-dura-api-laravel.onrender.com",
     "apk": "[COMPLETAR: enlace de descarga del APK generado con EAS]"
   },
   "estado": {
-    "backendPublicado": "No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.",
-    "apk": "Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.",
-    "pruebaCelular": "Emulador sí: cuatro rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.",
-    "push": "Demostrada de punta a punta en el emulador: Laravel, Expo, Firebase y aviso con la app en primer plano, en segundo plano y cerrada, al administrador y al cliente. Falta en un celular físico.",
-    "correcciones": "integradas en la rama feat/entrega-final",
+    "backendPublicado": "Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.",
+    "apk": "Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.",
+    "pruebaCelular": "Emulador sí: siete rondas en un emulador Android 16 (API 36), seis contra Laravel y PostgreSQL locales y una contra el servidor publicado. Celular físico: no.",
+    "push": "Demostrada de punta a punta en el emulador con el servidor local: pedido nuevo, pedido listo, pedido por vencer y productos por vencer, con la app abierta, en segundo plano y cerrada. Desde el servidor publicado y en un celular físico: falta.",
+    "correcciones": "integradas en main (PR #2 y #3)",
     "cierrePendiente": "probado en Jest y en el emulador (ronda 4)",
     "emulador": "emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)",
-    "apkPrueba": "APK universal de 106.002.427 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 6 min 7 s desde el commit 4611a95 (rondas 1 a 3); la ronda 4 usó uno equivalente de 106.011.947 bytes desde d45061e"
+    "apkPrueba": "APK universal de 106.814.543 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 10 min 2 s desde f69565a (ronda 7). La ronda 5 usó uno de 106.012.071 bytes desde 698ac6c, apuntado al servidor publicado y sin tráfico http://",
+    "rondaRender": "Pendiente: la ronda 8 (APK final contra el servidor publicado con una cuenta demo) estaba en curso al cerrar este informe; su resultado no se incluye."
   },
   "cifras": {
-    "fechaCorridas": "13 de diciembre de 2026",
-    "pruebasApp": 389,
-    "suitesApp": 27,
-    "pruebasBackend": 576,
-    "comprobacionesBackend": 3373,
-    "archivosPruebaBackend": 20,
-    "newmanPeticiones": 51,
-    "newmanComprobaciones": 91,
+    "fechaCorridas": "14 de diciembre de 2026",
+    "pruebasApp": 496,
+    "suitesApp": 35,
+    "pruebasBackend": 691,
+    "comprobacionesBackend": 3876,
+    "archivosPruebaBackend": 28,
+    "newmanPeticiones": 57,
+    "newmanComprobaciones": 104,
     "newmanFallas": 0,
     "capturas": 37,
     "incidencias": 52,
-    "capturasAndroid": 31,
-    "capturasEmulador": 80
+    "capturasAndroid": 46,
+    "capturasEmulador": 119
   },
   "versiones": {
     "app": "1.0.0",
@@ -112,6 +113,13 @@
       "ruta": "/auth/yo",
       "rol": "Autenticado",
       "proposito": "Usuario de la sesión",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/clave",
+      "rol": "Autenticado",
+      "proposito": "Cambiar la contraseña y cerrar las demás sesiones",
       "estado": "integrado"
     },
     {
@@ -235,6 +243,13 @@
     },
     {
       "metodo": "GET",
+      "ruta": "/estadisticas",
+      "rol": "Admin",
+      "proposito": "Pedidos y lo vendido en los últimos 7 días",
+      "estado": "integrado"
+    },
+    {
+      "metodo": "GET",
       "ruta": "/cuenta",
       "rol": "Cliente",
       "proposito": "Deuda, límite y movimientos propios",
@@ -351,7 +366,7 @@
       "n": 1,
       "punto": "La aplicación se instala y abre sin errores críticos.",
       "estado": "parcial",
-      "detalle": "El APK de prueba (perfil demo) se instala y abre en un emulador Android 16 sin cierres ni ANR en logcat. Falta el APK de EAS en un celular físico."
+      "detalle": "El APK de prueba se instala y abre en un emulador Android 16 sin cierres ni ANR en logcat, también apuntado al servidor publicado (ronda 5). Falta el APK de EAS en un celular físico."
     },
     {
       "n": 2,
@@ -363,19 +378,19 @@
       "n": 3,
       "punto": "El CRUD principal funciona completamente.",
       "estado": "si",
-      "detalle": "Productos: crear, leer, editar y eliminar contra PostgreSQL desde el APK en el emulador, con Newman y con PHPUnit. También solicitudes y clientes."
+      "detalle": "Productos (con fecha de vencimiento y stock mínimo): crear, leer, editar y eliminar contra PostgreSQL desde el APK en el emulador, con Newman y con PHPUnit. También solicitudes y clientes."
     },
     {
       "n": 4,
       "punto": "React Native consume la API REST de Laravel.",
       "estado": "si",
-      "detalle": "El APK en el emulador consume la API Laravel local (cada acción comprobada en PostgreSQL). Falta repetirlo contra el backend publicado."
+      "detalle": "El APK consume la API Laravel local (cada acción comprobada en PostgreSQL) y la publicada en Render: registro, validaciones, error de credenciales y sin conexión (ronda 5). Con una cuenta demo contra Render: {estado.rondaRender}"
     },
     {
       "n": 5,
       "punto": "Laravel guarda y consulta información en PostgreSQL.",
       "estado": "si",
-      "detalle": "{cifras.pruebasBackend} pruebas contra PostgreSQL real; consultas a la base durante las rondas en el emulador."
+      "detalle": "{cifras.pruebasBackend} pruebas contra PostgreSQL real; consultas a la base en las rondas del emulador; base publicada en Neon."
     },
     {
       "n": 6,
@@ -411,13 +426,13 @@
       "n": 11,
       "punto": "Se generó y probó el APK/AAB.",
       "estado": "parcial",
-      "detalle": "APK compilado y probado en un emulador Android 16. Falta el APK de EAS (perfil preview) contra el backend publicado y la prueba en un celular físico."
+      "detalle": "APK de prueba compilado y probado en el emulador (siete rondas). Falta el APK de EAS (perfil preview), que el equipo está compilando, y la prueba en un celular físico."
     },
     {
       "n": 12,
       "punto": "El informe, repositorio, README y evidencias están completos.",
       "estado": "parcial",
-      "detalle": "Informe, README, evidencias y capturas de Android listos. Faltan enlaces públicos, APK definitivo, capturas del celular y los datos del equipo."
+      "detalle": "Informe, README, evidencias y capturas de Android listos; backend publicado y repositorios en GitHub. Faltan el enlace del APK de EAS, las capturas del celular, los datos del equipo y dar acceso al docente al repositorio privado del backend."
     },
     {
       "n": 13,
@@ -429,12 +444,12 @@
       "n": 14,
       "punto": "Las notificaciones se encuentran implementadas y demostrables.",
       "estado": "si",
-      "detalle": "Push real demostrada en el emulador: pedido nuevo al administrador y pedido listo al cliente, con la app abierta, en segundo plano y cerrada; el toque abre Solicitudes y la lista abierta se actualiza sola. Falta en un celular físico."
+      "detalle": "Push real demostrada en el emulador: pedido nuevo, pedido listo, pedido por vencer y productos por vencer, con la app abierta, en segundo plano y cerrada. Falta desde el servidor publicado y en un celular físico."
     }
   ],
   "evidencias": {
     "capturasCelular": "[COMPLETAR: capturas del celular en docs/entrega/capturas/celular/]",
-    "newman": "docs/entrega/evidencias/newman-2026-12-13.txt",
+    "newman": "docs/entrega/evidencias/newman-2026-12-14.txt",
     "capturasAndroid": "docs/entrega/capturas/android/"
   }
 }

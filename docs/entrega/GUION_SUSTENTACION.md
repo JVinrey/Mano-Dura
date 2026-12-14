@@ -6,8 +6,8 @@ Preparación, demostración paso a paso, plan B y preguntas probables. La demost
 
 ### Una semana antes
 
-- [ ] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.<!--/d-->
-- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d-->
+- [ ] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.<!--/d-->
+- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.<!--/d-->
 - [ ] APK instalado en **dos celulares**: uno con la cuenta del administrador y otro con una cuenta de cliente (para mostrar las push).
 - [ ] Dejar listo el **respaldo en el emulador** (sección 3): el APK del perfil `demo` instalado en un emulador Android 16 de la PC, con el backend local sembrado. Ya se probó así en cuatro rondas.
 - [ ] Recorrer completa la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y guardar las capturas.
@@ -57,8 +57,8 @@ php artisan db:seed --class=DemoSeeder --force
 | 11 | | Inventario > Contar: sacudir el celular tres veces y Actualizar stock | "Acelerómetro: fuerza mayor a 1,8 g suma una unidad" | G6 |
 | 12 | [COMPLETAR] | Cliente: activar el modo avión. Banda "Sin conexión", armar un pedido: queda "Por enviar". Quitar el modo avión: se envía solo | "Se guarda en SQLite con una clave única; aunque se repita el envío, el servidor no lo duplica" | G7 |
 | 13 | | Mostrar en el navegador la dirección de un endpoint protegido sin token: 401 en JSON | "Rutas protegidas con Sanctum y por rol" | G5, G8 |
-| 14 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->38<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
-| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->389<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->576<!--/d--> en el backend" | G9 |
+| 14 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->40<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
+| 15 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->496<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->691<!--/d--> en el backend" | G9 |
 | 16 | | Repositorio, README, informe PDF y ficha de la tienda | "Publicación simulada con permisos justificados y política de privacidad" | G10 |
 
 ## 3. Plan B
@@ -197,7 +197,7 @@ Porque la app usa módulos nativos que Expo Go no trae y, desde el SDK 53, Expo 
 ### Pruebas
 
 **¿Cómo probaron?**
-App: <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
+App: <!--d:cifras.pruebasApp-->496<!--/d--> pruebas en Jest, incluidas pruebas de interfaz con React Native Testing Library y la app sin conexión sobre un SQLite real. Backend: <!--d:cifras.pruebasBackend-->691<!--/d--> pruebas en PHPUnit contra PostgreSQL, con pruebas de concurrencia. API: Newman con <!--d:cifras.newmanComprobaciones-->104<!--/d--> comprobaciones. Además, tres rondas con el APK en un emulador Android 16 contra Laravel y PostgreSQL, comprobando cada acción en la base, y recorridos en el navegador. Detalle: [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md).
 
 **¿Qué fallos aparecieron solo en Android?**
 Catorce hallazgos que ni Jest ni el navegador mostraban ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2). El más grave: el administrador no veía ninguna captura de comprobante porque `Image` de React Native 0.86 en Android ignora los encabezados si la fuente no es una lista; la imagen se pedía sin token y el servidor respondía 404. Otro: el GPS fallaba si se rechazaba la precisión de Google. Por eso la prueba en un dispositivo es imprescindible.

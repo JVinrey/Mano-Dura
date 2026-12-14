@@ -3,19 +3,19 @@
 App móvil híbrida para una tienda de barrio. El cliente arma un pedido desde su celular y lo retira en el local con un código. La tienda prepara los pedidos, controla el inventario y lleva el crédito ("fiado") de cada cliente.
 
 - **App:** React Native con Expo SDK <!--d:versiones.expo-->57.0.34<!--/d--> (este repositorio).
-- **Backend:** API REST propia en Laravel <!--d:versiones.laravel-->13.46.0<!--/d--> con PostgreSQL <!--d:versiones.postgresql-->17<!--/d--> (repositorio aparte: <!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (privado; rama feat/entrega-final)<!--/d-->).
+- **Backend:** API REST propia en Laravel <!--d:versiones.laravel-->13.46.0<!--/d--> con PostgreSQL <!--d:versiones.postgresql-->17<!--/d--> (repositorio aparte: <!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (privado; rama main)<!--/d-->).
 - **Proyecto académico:** Aplicaciones Móviles Híbridas, Uleam, Séptimo "A".
 
 | Estado al cerrar esta documentación | |
 |---|---|
-| Backend publicado | <!--d:estado.backendPublicado-->No. El backend Laravel todavía no está publicado en Render y Neon: la dirección por defecto de la app no responde. Todas las pruebas se hicieron contra un servidor local.<!--/d--> |
-| APK | <!--d:estado.apk-->Parcial. Se compiló localmente con Gradle un APK de prueba (perfil demo, acepta http://, firma de depuración) y se probó en un emulador Android 16. Falta el APK definitivo de EAS (perfil preview) contra el backend publicado.<!--/d--> |
-| Pruebas en celular | <!--d:estado.pruebaCelular-->Emulador sí: cuatro rondas de prueba en un emulador Android 16 (API 36) con el APK contra Laravel y PostgreSQL locales. Celular físico: no.<!--/d--> |
-| Pruebas automáticas | App: <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->576<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->13 de diciembre de 2026<!--/d-->. |
+| Backend publicado | <!--d:estado.backendPublicado-->Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.<!--/d--> |
+| APK | <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.<!--/d--> |
+| Pruebas en celular | <!--d:estado.pruebaCelular-->Emulador sí: siete rondas en un emulador Android 16 (API 36), seis contra Laravel y PostgreSQL locales y una contra el servidor publicado. Celular físico: no.<!--/d--> |
+| Pruebas automáticas | App: <!--d:cifras.pruebasApp-->496<!--/d--> pruebas en Jest. Backend: <!--d:cifras.pruebasBackend-->691<!--/d--> pruebas en PHPUnit. Todas correctas el <!--d:cifras.fechaCorridas-->14 de diciembre de 2026<!--/d-->. |
 
 ## Capturas
 
-Tomadas con el APK en un emulador Android 16 (API 36) contra el backend Laravel y PostgreSQL locales, con datos ficticios de demostración. Las <!--d:cifras.capturasAndroid-->31<!--/d--> elegidas están en [`docs/entrega/capturas/android/`](docs/entrega/capturas/android/); las de los fallos corregidos, en [`incidencias/`](docs/entrega/capturas/android/incidencias/). Las de la versión web siguen en [`docs/entrega/capturas/`](docs/entrega/capturas/) para lo que no tiene equivalente en Android. Las capturas en un celular físico están pendientes.
+Tomadas con el APK en un emulador Android 16 (API 36) contra el backend Laravel y PostgreSQL locales, con datos ficticios de demostración. Las <!--d:cifras.capturasAndroid-->46<!--/d--> elegidas están en [`docs/entrega/capturas/android/`](docs/entrega/capturas/android/); las de los fallos corregidos, en [`incidencias/`](docs/entrega/capturas/android/incidencias/). Las de la versión web siguen en [`docs/entrega/capturas/`](docs/entrega/capturas/) para lo que no tiene equivalente en Android. Las capturas en un celular físico están pendientes.
 
 | Catálogo | Sin conexión | Escáner | Push |
 |---|---|---|---|
@@ -91,9 +91,9 @@ npm test          # Jest + React Native Testing Library
 npm run lint      # ESLint con la configuración de Expo
 ```
 
-`npm test` ejecuta <!--d:cifras.pruebasApp-->389<!--/d--> pruebas en <!--d:cifras.suitesApp-->27<!--/d--> archivos.
+`npm test` ejecuta <!--d:cifras.pruebasApp-->496<!--/d--> pruebas en <!--d:cifras.suitesApp-->35<!--/d--> archivos.
 
-En el backend: `php artisan test` (<!--d:cifras.pruebasBackend-->576<!--/d--> pruebas contra PostgreSQL real) y la colección de Postman con Newman (<!--d:cifras.newmanPeticiones-->51<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->91<!--/d--> comprobaciones). Plan, resultados y salidas: [`docs/entrega/PLAN_DE_PRUEBAS.md`](docs/entrega/PLAN_DE_PRUEBAS.md).
+En el backend: `php artisan test` (<!--d:cifras.pruebasBackend-->691<!--/d--> pruebas contra PostgreSQL real) y la colección de Postman con Newman (<!--d:cifras.newmanPeticiones-->57<!--/d--> peticiones, <!--d:cifras.newmanComprobaciones-->104<!--/d--> comprobaciones). Plan, resultados y salidas: [`docs/entrega/PLAN_DE_PRUEBAS.md`](docs/entrega/PLAN_DE_PRUEBAS.md).
 
 ## Estructura
 
@@ -157,8 +157,8 @@ La carpeta `android/` es generada (no se versiona). Ese APK lleva la firma de de
 
 ## Enlaces
 
-- Repositorio de la app: <!--d:enlaces.repoApp-->https://github.com/JVinrey/Mano-Dura (rama feat/entrega-final)<!--/d-->
-- Repositorio del backend: <!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (privado; rama feat/entrega-final)<!--/d-->
-- API publicada: <!--d:enlaces.api-->[COMPLETAR: dirección del backend publicado en Render]<!--/d-->
+- Repositorio de la app: <!--d:enlaces.repoApp-->https://github.com/JVinrey/Mano-Dura (rama main)<!--/d-->
+- Repositorio del backend: <!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (privado; rama main)<!--/d-->
+- API publicada: <!--d:enlaces.api-->https://mano-dura-api-laravel.onrender.com<!--/d-->
 - APK: <!--d:enlaces.apk-->[COMPLETAR: enlace de descarga del APK generado con EAS]<!--/d-->
 - Datos de productos: [Open Food Facts](https://world.openfoodfacts.org) (datos ODbL, fotos CC BY-SA)

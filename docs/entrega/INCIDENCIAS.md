@@ -92,7 +92,7 @@ Además, tocar el **grupo** de avisos de Android solo abre la app (comportamient
 
 ## 5. Revisión final independiente
 
-Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta documentación. Las correcciones están <!--d:estado.correcciones-->integradas en la rama feat/entrega-final<!--/d--> y se verificaron en el emulador salvo donde se indica.
+Hallazgos de la revisión del 13 de diciembre de 2026 y su estado al cerrar esta documentación. Las correcciones están <!--d:estado.correcciones-->integradas en main (PR #2 y #3)<!--/d--> y se verificaron en el emulador salvo donde se indica.
 
 | Hallazgo | Riesgo | Estado |
 |---|---|---|

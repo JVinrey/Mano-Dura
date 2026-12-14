@@ -90,8 +90,9 @@ export default function NavegadorCliente({ usuario, datos, mensajeInicial, onSal
 
   useAvisoRecibido(recargar);
   useToqueDeAviso(({ pantalla, tipo }) => {
-    if (pantalla === 'misSolicitudes' || tipo === 'reserva_lista') cuidado.salirHacia(() => ir('misSolicitudes'));
-    else if (tipo === 'pago_aprobado' || tipo === 'pago_rechazado') cuidado.salirHacia(() => ir('miCuenta'));
+    if (pantalla === 'misSolicitudes' || tipo === 'reserva_lista' || tipo === 'reserva_por_vencer') {
+      cuidado.salirHacia(() => ir('misSolicitudes'));
+    } else if (tipo === 'pago_aprobado' || tipo === 'pago_rechazado') cuidado.salirHacia(() => ir('miCuenta'));
     else return;
     recargar().catch(() => {}); // Sin conexión se ve lo último leído
   });

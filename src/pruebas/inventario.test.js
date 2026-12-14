@@ -138,6 +138,8 @@ describe('crear', () => {
       precio: 0.25,
       stock: 12,
       codigoBarras: '0036000291452',
+      fechaVencimiento: null,
+      stockMinimo: null,
       imagen: 'file:///pan.jpg',
       ubicacion: UBICACION,
     });

@@ -15,6 +15,8 @@
  * - onSumarStock: función que suma 1 al stock de un producto
  * - onRestarStock: función que resta 1 al stock de un producto (mínimo 0)
  * - onAjustarStock: función (productoId, nuevoStock) para aplicar un conteo físico
+ * - filtro / onCambiarFiltro: 'todos' | 'porVencer' | 'reponer' (lo guarda el navegador: el
+ *   toque del aviso "Productos por vencer" abre esta pantalla con ese filtro)
  * - refrescando / onRefrescar: deslizar hacia abajo para releer del servidor
  * - mensaje / onCerrarMensaje: aviso de la última acción (por ejemplo, un error del servidor)
  */
@@ -37,7 +39,8 @@ import useFuncionEstable from '../estado/useFuncionEstable';
 import { CENTRADO, COLORES, ESPACIO, TIPO } from '../theme';
 import { buscarPorCodigo } from '../utils/codigoBarras';
 import { filtrarProductos } from '../utils/productos';
-import { esStockBajo } from '../utils/stock';
+import { hayQueReponer } from '../utils/stock';
+import { DIAS_AVISO_VENCIMIENTO, productosPorVencer } from '../utils/vencimiento';
 
 // Modos de la pantalla (los muestran los Chips)
 const MODOS = [
@@ -60,6 +63,8 @@ export default function InventarioScreen({
   onCerrarMensaje,
   refrescando = false,
   onRefrescar,
+  filtro = 'todos',
+  onCambiarFiltro,
 }) {
   const [modo, setModo] = useState('lista'); // 'lista' | 'contar' | 'sensores'
   const [busqueda, setBusqueda] = useState('');
@@ -134,8 +139,15 @@ export default function InventarioScreen({
   }
 
   // ---------- Modo Lista ----------
-  const visibles = filtrarProductos(productos, busqueda);
-  const porReponer = productos.filter((p) => p.stock === 0 || esStockBajo(p.stock)).length;
+  const porVencer = productosPorVencer(productos);
+  const porReponer = productos.filter(hayQueReponer);
+  const delFiltro = { todos: productos, porVencer, reponer: porReponer }[filtro] || productos;
+  const visibles = filtrarProductos(delFiltro, busqueda);
+  const filtros = [
+    { clave: 'todos', texto: 'Todos', cantidad: productos.length },
+    { clave: 'porVencer', texto: 'Por vencer', cantidad: porVencer.length },
+    { clave: 'reponer', texto: 'Por reponer', cantidad: porReponer.length },
+  ];
   const buscaCodigo = /^\s*\d{3}/.test(busqueda);
 
   // Va como encabezado de la lista para que se desplace junto con los productos
@@ -176,9 +188,13 @@ export default function InventarioScreen({
         />
       </View>
 
+      <Chips etiqueta="Filtrar productos" opciones={filtros} seleccionada={filtro} onCambiar={onCambiarFiltro} />
+
       <View style={styles.tituloLista}>
         <Text style={styles.caption}>Productos · {visibles.length}</Text>
-        {porReponer > 0 ? <Text style={styles.textoAviso}>{porReponer} por reponer</Text> : null}
+        {filtro === 'todos' && porReponer.length > 0 ? (
+          <Text style={styles.textoAviso}>{porReponer.length} por reponer</Text>
+        ) : null}
       </View>
     </View>
   );
@@ -199,6 +215,17 @@ export default function InventarioScreen({
         ListEmptyComponent={
           productos.length === 0 ? (
             <EstadoVacio titulo="Todavía no hay productos" detalle="Agrega el primero con + Nuevo o escanea su código." />
+          ) : delFiltro.length === 0 ? (
+            <EstadoVacio
+              titulo={filtro === 'porVencer' ? 'Nada por vencer' : 'Nada por reponer'}
+              detalle={
+                filtro === 'porVencer'
+                  ? `Ningún producto con stock vence en los próximos ${DIAS_AVISO_VENCIMIENTO} días.`
+                  : 'Todos los productos tienen stock suficiente.'
+              }
+            >
+              <Boton texto="Ver todos" variante="fantasma" compacto onPress={() => onCambiarFiltro('todos')} />
+            </EstadoVacio>
           ) : (
             <EstadoVacio titulo="Sin resultados" detalle="Ningún producto coincide con la búsqueda.">
               <Boton texto="Limpiar búsqueda" variante="fantasma" compacto onPress={() => setBusqueda('')} />

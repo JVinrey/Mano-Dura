@@ -5,11 +5,13 @@
  */
 import { normalizarCodigo } from './codigoBarras';
 import { leerMonto } from './cuenta';
+import { formatearFecha, leerFecha } from './vencimiento';
 
 // Los mismos límites que aplica el servidor
 export const NOMBRE_MAXIMO = 120;
 const PRECIO_MAXIMO = 9999999999;
 const STOCK_MAXIMO = 2147483647;
+export const STOCK_MINIMO_MAXIMO = 100000;
 
 const redondear2 = (n) => Math.round(n * 100) / 100;
 
@@ -19,6 +21,9 @@ export const textosDeProducto = (producto) => ({
   precio: producto ? producto.precio.toFixed(2) : '',
   stock: '',
   codigo: producto?.codigoBarras ?? '',
+  // Una copia guardada antes de estos campos no los trae: quedan vacíos
+  vencimiento: formatearFecha(producto?.fechaVencimiento),
+  stockMinimo: producto?.stockMinimo == null ? '' : String(producto.stockMinimo),
 });
 
 /**
@@ -27,7 +32,7 @@ export const textosDeProducto = (producto) => ({
  * Un código que no se tocó no se revisa: pudo guardarse antes con otro formato.
  */
 export function validarProducto(textos, producto = null) {
-  const errores = { nombre: '', precio: '', stock: '', codigo: '' };
+  const errores = { nombre: '', precio: '', stock: '', codigo: '', vencimiento: '', stockMinimo: '' };
   const nombre = textos.nombre.trim();
   const precio = leerMonto(textos.precio);
   const stock = Number(textos.stock);
@@ -53,15 +58,36 @@ export function validarProducto(textos, producto = null) {
     codigoBarras = codigo || null;
   }
 
-  return { errores, valores: { nombre, precio: redondear2(precio), stock, codigoBarras } };
+  // Vacío = sin fecha. Una fecha pasada vale (registra lo que ya venció).
+  const { fecha: fechaVencimiento, error: errorFecha } = leerFecha(textos.vencimiento);
+  errores.vencimiento = errorFecha;
+
+  // Vacío = usar el umbral de la tienda
+  let stockMinimo = null;
+  const textoMinimo = String(textos.stockMinimo ?? '').trim();
+  if (textoMinimo) {
+    stockMinimo = Number(textoMinimo);
+    if (!/^\d+$/.test(textoMinimo)) errores.stockMinimo = 'Entero desde 0';
+    else if (stockMinimo > STOCK_MINIMO_MAXIMO) errores.stockMinimo = `Máximo ${STOCK_MINIMO_MAXIMO}`;
+  }
+
+  return {
+    errores,
+    valores: { nombre, precio: redondear2(precio), stock, codigoBarras, fechaVencimiento, stockMinimo },
+  };
 }
 
 const mismaUbicacion = (a, b) =>
   a === b || Boolean(a && b && a.latitud === b.latitud && a.longitud === b.longitud && a.precision === b.precision);
 
 /** Solo los campos distintos a los del producto guardado ({} = nada que enviar). */
-export function cambiosDeProducto(producto, { nombre, precio, codigoBarras, imagen, ubicacion }) {
+export function cambiosDeProducto(producto, datos) {
+  const { nombre, precio, codigoBarras, imagen, ubicacion } = datos;
   const cambios = {};
+  // Los opcionales nuevos solo cuentan si vienen; el producto puede no traerlos (copia vieja)
+  for (const campo of ['fechaVencimiento', 'stockMinimo']) {
+    if (campo in datos && (datos[campo] ?? null) !== (producto[campo] ?? null)) cambios[campo] = datos[campo] ?? null;
+  }
   if (nombre !== producto.nombre) cambios.nombre = nombre;
   if (precio !== producto.precio) cambios.precio = precio;
   if (codigoBarras !== (producto.codigoBarras ?? null)) cambios.codigoBarras = codigoBarras;

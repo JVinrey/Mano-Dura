@@ -38,6 +38,9 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
   const { productos, solicitudes, comprobantes, clientes, recargar: recargarDatos } = datos;
   const { actual, ir, volver } = useHistorial('inicio');
   const [vistaClientes, setVistaClientes] = useState('clientes'); // 'clientes' | 'comprobantes'
+  const [filtroInventario, setFiltroInventario] = useState('todos'); // ver InventarioScreen
+  // Cambia cuando se pide abrir Inventario con un filtro: la pantalla vuelve a la lista
+  const [aperturaInventario, setAperturaInventario] = useState(0);
   const cliente = useDetalleCliente();
   const releerCliente = cliente.releer;
 
@@ -88,10 +91,18 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     ir('clientes');
   };
 
+  // Inventario con el filtro "Por vencer" (tarjeta de Inicio y aviso del servidor)
+  const verPorVencer = () => {
+    setFiltroInventario('porVencer');
+    setAperturaInventario((n) => n + 1);
+    ir('inventario');
+  };
+
   useAvisoRecibido(recargar);
   useToqueDeAviso(({ tipo }) => {
     if (tipo === 'reserva_nueva') salirHacia(() => ir('solicitudes'));
     else if (tipo === 'pago_nuevo') salirHacia(verComprobantes);
+    else if (tipo === 'productos_por_vencer') salirHacia(verPorVencer);
     else return;
     recargar().catch(() => {}); // Sin conexión se ve lo último leído
   });
@@ -119,6 +130,7 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
         comprobantesPorAprobar={porAprobar}
         clientes={clientes}
         onVerComprobantes={verComprobantes}
+        onVerPorVencer={() => salirHacia(verPorVencer)}
       />
     ),
     solicitudes: () => (
@@ -134,7 +146,10 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     ),
     inventario: () => (
       <InventarioScreen
+        key={aperturaInventario}
         {...comunes}
+        filtro={filtroInventario}
+        onCambiarFiltro={setFiltroInventario}
         productos={productos}
         sinConexion={sinConexion}
         onAgregar={inventario.agregarProducto}

@@ -8,7 +8,7 @@
  * - sumarStock / restarStock / ajustarStock: promesa con true si el servidor guardó.
  *   El error sale en el aviso de arriba.
  * - agregarProducto / editarProducto / eliminarProducto: promesa con
- *   { ok, error, codigo, producto, errorFoto }. No muestran avisos: el formulario
+ *   { ok, error, codigo, campo, producto, errorFoto }. No muestran avisos: el formulario
  *   pone el error al lado del campo y conserva lo escrito.
  */
 import { useRef } from 'react';
@@ -63,7 +63,8 @@ export default function useInventario({ recargar, mostrar }) {
     } catch (e) {
       if (!montado.current) return { ok: false, error: '' };
       recargar().catch(() => {}); // El rechazo puede venir de una lista desactualizada
-      return { ok: false, error: mensajeDeEscritura(e), codigo: e.codigo };
+      // campo: el que rechazó el servidor (VALIDACION), para mostrar el error a su lado
+      return { ok: false, error: mensajeDeEscritura(e), codigo: e.codigo, campo: e.detalles?.[0]?.campo ?? null };
     }
     if (!montado.current) return { ok: false, error: '' };
     await releer();
@@ -71,7 +72,7 @@ export default function useInventario({ recargar, mostrar }) {
     return { ok: true, error: '', producto, errorFoto: errorFoto ? mensajeDeError(errorFoto) : '' };
   };
 
-  // datos: { nombre, precio, stock, codigoBarras, imagen (URI local o null), ubicacion }
+  // datos: { nombre, precio, stock, codigoBarras, fechaVencimiento, stockMinimo, imagen (URI local o null), ubicacion }
   const agregarProducto = (datos) => guardarProducto(() => tienda.agregarProducto(datos));
 
   // cambios: solo los campos que cambiaron

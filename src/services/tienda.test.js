@@ -18,6 +18,7 @@ import {
   listarPagos,
   listarSolicitudes,
   obtenerCliente,
+  obtenerEstadisticas,
   obtenerMiCuenta,
   rechazarPago,
   registrarAjuste,
@@ -336,5 +337,55 @@ describe('productos', () => {
     global.fetch.mockResolvedValue(respuestaJson(200, { producto }));
     await eliminarProducto('5');
     expect(llamadas()).toEqual(['DELETE /productos/5']);
+  });
+
+  it('crea con fecha de vencimiento y stock mínimo; vacíos no se envían', async () => {
+    global.fetch.mockResolvedValue(respuestaJson(201, { producto }));
+    await agregarProducto({ nombre: 'Yogur', precio: 1, stock: 4, fechaVencimiento: '2026-12-20', stockMinimo: 6 });
+    expect(cuerpoEnviado(0)).toEqual({ nombre: 'Yogur', precio: 1, stock: 4, fechaVencimiento: '2026-12-20', stockMinimo: 6 });
+
+    await agregarProducto({ nombre: 'Pan', precio: 1, stock: 4, fechaVencimiento: null, stockMinimo: null });
+    expect(cuerpoEnviado(1)).toEqual({ nombre: 'Pan', precio: 1, stock: 4 });
+  });
+
+  it('al editar, null quita la fecha y el stock mínimo', async () => {
+    global.fetch.mockResolvedValue(respuestaJson(200, { producto }));
+    await editarProducto('5', { fechaVencimiento: null, stockMinimo: null });
+    expect(cuerpoEnviado(0)).toEqual({ fechaVencimiento: null, stockMinimo: null });
+    await editarProducto('5', { fechaVencimiento: '2026-01-02', stockMinimo: 0 });
+    expect(cuerpoEnviado(1)).toEqual({ fechaVencimiento: '2026-01-02', stockMinimo: 0 });
+  });
+
+  it('un error de validación del servidor llega con su campo', async () => {
+    global.fetch.mockResolvedValue(
+      respuestaJson(400, {
+        error: { codigo: 'VALIDACION', mensaje: 'Datos inválidos', detalles: [{ campo: 'fechaVencimiento', mensaje: 'Fecha inválida.' }] },
+      })
+    );
+    await expect(editarProducto('5', { fechaVencimiento: '2026-01-02' })).rejects.toMatchObject({
+      codigo: 'VALIDACION',
+      detalles: [{ campo: 'fechaVencimiento', mensaje: 'Fecha inválida.' }],
+    });
+  });
+});
+
+describe('estadísticas', () => {
+  beforeEach(() => {
+    fijarToken('t');
+    global.fetch = jest.fn();
+  });
+
+  it('pide los últimos 7 días y devuelve montos como número', async () => {
+    global.fetch.mockResolvedValue(
+      respuestaJson(200, {
+        dias: [{ fecha: '2026-12-13', pedidos: 3, entregados: 2, ventas: '10.50' }],
+        totales: { pedidos: 3, entregados: 2, ventas: '10.50' },
+      })
+    );
+    await expect(obtenerEstadisticas()).resolves.toEqual({
+      dias: [{ fecha: '2026-12-13', pedidos: 3, entregados: 2, ventas: 10.5 }],
+      totales: { pedidos: 3, entregados: 2, ventas: 10.5 },
+    });
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/api\/v1\/estadisticas\?dias=7$/);
   });
 });

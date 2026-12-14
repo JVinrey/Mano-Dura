@@ -40,18 +40,18 @@
     "asignatura": "Aplicaciones Móviles Híbridas",
     "nivel": "Séptimo",
     "paralelo": "A",
-    "docente": "Ing. César Stalin Villavicencio Palacios, Mg.",
+    "docente": "Ing. Junior Zamora Mendoza",
     "fecha": "14 de diciembre de 2026"
   },
   "enlaces": {
     "repoApp": "https://github.com/JVinrey/Mano-Dura (rama main)",
     "repoBackend": "https://github.com/Johan2418/mano-poderosa-api (privado; rama main)",
     "api": "https://mano-dura-api-laravel.onrender.com",
-    "apk": "[COMPLETAR: enlace de descarga del APK generado con EAS]"
+    "apk": "https://expo.dev/artifacts/eas/gGiGypZPfPitCNEwIMXlbAOKi0fF4VCPS3aHVXeVpPw.apk (EAS, perfil preview, versión 1.0.0, build 1, main 2c8a8f6)"
   },
   "estado": {
     "backendPublicado": "Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.",
-    "apk": "Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.",
+    "apk": "Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase.",
     "pruebaCelular": "Emulador sí: siete rondas en un emulador Android 16 (API 36), seis contra Laravel y PostgreSQL locales y una contra el servidor publicado. Celular físico: no.",
     "push": "Demostrada de punta a punta en el emulador con el servidor local: pedido nuevo, pedido listo, pedido por vencer y productos por vencer, con la app abierta, en segundo plano y cerrada. Desde el servidor publicado y en un celular físico: falta.",
     "correcciones": "integradas en main (PR #2 y #3)",
@@ -436,13 +436,13 @@
       "n": 11,
       "punto": "Se generó y probó el APK/AAB.",
       "estado": "parcial",
-      "detalle": "APK de prueba compilado y probado en el emulador (siete rondas). Falta el APK de EAS (perfil preview), que el equipo está compilando, y la prueba en un celular físico."
+      "detalle": "APK de prueba compilado y probado en el emulador (siete rondas). APK de EAS (perfil preview) compilado desde main 2c8a8f6. Falta la prueba en un celular físico."
     },
     {
       "n": 12,
       "punto": "El informe, repositorio, README y evidencias están completos.",
       "estado": "parcial",
-      "detalle": "Informe, README, evidencias y capturas listos; backend publicado y repositorios en GitHub. Faltan el APK de EAS, capturas del celular, datos del equipo y acceso del docente al repositorio privado del backend."
+      "detalle": "Informe, README, evidencias y capturas listos; backend publicado y repositorios en GitHub. APK de EAS publicado, datos del equipo completos y capturas del emulador. Falta confirmar el acceso del docente al repositorio privado del backend."
     },
     {
       "n": 13,
@@ -458,7 +458,7 @@
     }
   ],
   "evidencias": {
-    "capturasCelular": "[COMPLETAR: capturas del celular en docs/entrega/capturas/celular/]",
+    "capturasCelular": "docs/entrega/capturas/android/ (emulador Android 16; se usan en lugar de capturas de un celular físico)",
     "newman": "docs/entrega/evidencias/newman-2026-12-14.txt",
     "capturasAndroid": "docs/entrega/capturas/android/"
   }

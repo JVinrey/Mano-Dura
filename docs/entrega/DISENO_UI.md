@@ -88,7 +88,15 @@ Abrir la app ── ¿sesión guardada? ── no ──► Login ◄──► C
 - **Contraste AA:** el texto secundario quedó en 4,85:1 (antes 4,31:1 sobre relleno y 2,29:1 en los placeholders).
 - **Lectores de pantalla:** botones con `accessibilityLabel` que dicen la acción completa ("Agregar Arroz flor 2 kg a la solicitud"), filtros como `radiogroup` con su opción seleccionada, títulos con `accessibilityRole="header"` y mensajes con `accessibilityLiveRegion` para que se lean al aparecer. Las capturas automáticas usan esas mismas etiquetas para tocar los controles.
 - **No depende solo del color:** cada estado lleva texto ("Agotado", "No aceptada", "Sin conexión").
-- **Sin probar:** TalkBack (ni en el emulador ni en un celular) y tamaños de letra grandes del sistema. [COMPLETAR: resultado de la prueba con TalkBack, si se hace]
+- **Prueba con TalkBack y letra grande (14/12/2026, emulador Android 16):**
+  - **Etiquetas:** las ocho pantallas revisadas pasan (login, registro, catálogo, carrito, Mis solicitudes, Inicio del administrador, inventario y formulario de producto). Ningún botón ni ícono tocable quedó sin etiqueta, y el orden de foco va de arriba abajo y de izquierda a derecha.
+  - **Limitación:** en el emulador TalkBack se activa, pero los gestos enviados por adb no mueven el foco. Por eso el orden se revisó con volcados de uiautomator, y la voz no se escuchó.
+  - **Pendiente de mejora:**
+    - Varios controles miden 44 dp de alto, por debajo de los 48 dp que recomienda Android (por ejemplo − y +, Agregar, Salir y los chips de filtro).
+    - En productos sin foto se lee una letra suelta.
+    - En el carrito se lee "$2.40 · $2.40" sin decir qué es cada precio.
+    - Las tarjetas no agrupan su contenido.
+  - **Letra al 130 %:** el login no se corta. En el catálogo, el chip "Stock bajo" queda cortado en el borde derecho. Los nombres largos pasan a dos líneas sin cortarse.
 
 ## 6. Responsividad
 
@@ -113,7 +121,19 @@ Se usó un asistente de programación con IA (Claude Code) en buena parte del pr
 | Revisión | Revisión independiente de cada tarea y una revisión final del conjunto |
 | Documentación | Esta documentación, el informe en PDF, las capturas automáticas y los gráficos de la tienda |
 
-[COMPLETAR: qué partes hizo el equipo sin IA, por ejemplo la idea del negocio, las prácticas previas o el diseño inicial, y quién tomó cada decisión]
+Según el historial de commits, el equipo hizo sin el asistente la base del proyecto y las decisiones de producto:
+
+| Parte | Quién | Cuándo |
+|---|---|---|
+| Idea del negocio (una tienda de barrio con pedidos para retirar y fiado) y la lógica de negocio v2, con la decisión de usar un backend propio (`docs/LOGICA_DE_NEGOCIO.md`) | Vinces Reyes Josué | 12/11/2026 |
+| Prácticas previas: taller y guía de notificaciones push, práctica de Expo con Firebase y práctica 3.3 (`docs/TALLER_NOTIFICACIONES.md`, `docs/practica-*`) | Vinces Reyes Josué | 25/10 al 04/12/2026 |
+| Primera app con notificaciones push, roles de administrador y clienta, carrito con SQLite y pantalla de API pública | Vinces Reyes Josué | 25/10 al 04/12/2026 |
+| Unificación de la app (PR #1), perfil local, integración con la API de publicaciones y sus pruebas | Alonzo Vinces Joustin | 10/12/2026 |
+| Nombre «Mano Poderosa» e ícono de la app | Alonzo Vinces Joustin | 11/12/2026 |
+| Elección de Laravel y PostgreSQL, publicación en Render con Neon y revisión y aprobación de cada cambio antes de unirlo a `main` | Choez Suárez Johan | 10/12 al 14/12/2026 |
+| Pruebas en el emulador, revisión de la interfaz y preparación de la sustentación | Cobeña Naranjo Alan y Pico Quijije Ruddy | 13/12 al 14/12/2026 |
+
+El asistente trabajó sobre esa base: migró la app al backend Laravel y escribió el código, las pruebas y la documentación descritos en la tabla anterior, siempre a pedido del equipo, que decidió qué se integraba.
 
 ### Controles que se aplicaron
 
@@ -121,7 +141,7 @@ Se usó un asistente de programación con IA (Claude Code) en buena parte del pr
 - **Pruebas antes del código** en las partes críticas (base local, cola, sesión, código de barras, idempotencia): primero fallaban y después pasaban.
 - **Revisión independiente** de cada tarea del backend y una revisión final de app y backend, con hallazgos registrados en [`INCIDENCIAS.md`](INCIDENCIAS.md).
 - **Verificación con ejecución real**, no solo lectura: suites completas, Newman, concurrencia con varios procesos, recorridos en el navegador y cuatro rondas con el APK en un emulador Android, comprobando cada acción en PostgreSQL. Esas rondas encontraron fallos que las pruebas automáticas no veían ([`INCIDENCIAS.md`](INCIDENCIAS.md), sección 2).
-- **Honestidad en la documentación:** lo que no se probó (celular físico, APK de EAS, publicación) se dice así, y lo que solo el equipo sabe queda marcado como [COMPLETAR].
+- **Honestidad en la documentación:** lo que no se probó (celular físico, publicación en Google Play) se dice así, y los datos del equipo se tomaron del historial de commits y de lo que el equipo informó.
 
 ### Lo que debe revisar el equipo
 

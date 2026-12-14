@@ -7,7 +7,7 @@ Preparación, demostración paso a paso, plan B y preguntas probables. La demost
 ### Una semana antes
 
 - [x] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.<!--/d-->
-- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). El APK de EAS (perfil preview) lo está compilando el equipo.<!--/d-->
+- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase.<!--/d-->
 - [ ] APK instalado en **dos celulares**: uno con la cuenta del administrador y otro con una cuenta de cliente (para mostrar las push).
 - [ ] Dejar listo el **respaldo en el emulador** (sección 3): el APK del perfil `demo` instalado en un emulador Android 16 de la PC, con el backend local sembrado. Ya se probó así en seis rondas.
 - [ ] Recorrer completa la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y guardar las capturas.
@@ -45,22 +45,22 @@ php artisan db:seed --class=DemoSeeder --force
 
 | # | Quién | Paso | Qué decir | Guía |
 |---|---|---|---|---|
-| 1 | [COMPLETAR] | Mostrar el APK instalado (ícono "MP") y abrirlo. Ajustes > Apps > Mano Poderosa: versión y permisos | "Es un APK de EAS, perfil preview. Los permisos se piden solo al usarlos" | G1, G10 |
-| 2 | [COMPLETAR] | En el celular del cliente: Crear cuenta con un correo nuevo; mostrar un error de validación primero (correo sin @) | "La app valida antes de enviar, y Laravel vuelve a validar con Form Requests" | G2, G8 |
+| 1 | Vinces Reyes Josué | Mostrar el APK instalado (ícono "MP") y abrirlo. Ajustes > Apps > Mano Poderosa: versión y permisos | "Es un APK de EAS, perfil preview. Los permisos se piden solo al usarlos" | G1, G10 |
+| 2 | Alonzo Vinces Joustin | En el celular del cliente: Crear cuenta con un correo nuevo; mostrar un error de validación primero (correo sin @) | "La app valida antes de enviar, y Laravel vuelve a validar con Form Requests" | G2, G8 |
 | 3 | | Salir y volver a entrar con la cuenta demo de María | "El token se guarda cifrado con SecureStore. Salir lo borra" | G2 |
-| 4 | [COMPLETAR] | Cliente: Catálogo, agregar productos, nota, Enviar. Ver Mis solicitudes con el código de 4 dígitos | "Al enviar, el servidor aparta el stock en una transacción" | G3, G4 |
+| 4 | Pico Quijije Ruddy | Cliente: Catálogo, agregar productos, nota, Enviar. Ver Mis solicitudes con el código de 4 dígitos | "Al enviar, el servidor aparta el stock en una transacción" | G3, G4 |
 | 5 | | En PostgreSQL: `select id, estado, codigo is not null from reservas order by id desc limit 3;` | "Esto es la base real, no datos en la app" | G4, G5 |
-| 6 | [COMPLETAR] | Celular del administrador: llega el aviso push "Nuevo pedido"; tocarlo abre Solicitudes | "Laravel lo envía con la API de Expo, que lo entrega por Firebase. Ya lo demostramos de punta a punta en un emulador" | Bono |
+| 6 | Vinces Reyes Josué | Celular del administrador: llega el aviso push "Nuevo pedido"; tocarlo abre Solicitudes | "Laravel lo envía con la API de Expo, que lo entrega por Firebase. Ya lo demostramos de punta a punta en un emulador" | Bono |
 | 7 | | Inicio (dashboard), Solicitudes: avanzar a En preparación y a Lista. El cliente recibe "Tu pedido está listo" | "El administrador no ve el código: se lo dicta el cliente" | G3 |
 | 8 | | Entregar con un código incorrecto (error), luego el correcto con pago Parcial | "La deuda no se guarda como número: se suman los movimientos" | G4, G8 |
-| 9 | [COMPLETAR] | Inventario > + Nuevo > Escanear la lata. Open Food Facts propone nombre y foto. Precio, stock, Registrar ubicación, Agregar | "Cámara y GPS con permisos en español. Si Open Food Facts falla, el alta sigue a mano" | G6, G8, G4 |
+| 9 | Alonzo Vinces Joustin | Inventario > + Nuevo > Escanear la lata. Open Food Facts propone nombre y foto. Precio, stock, Registrar ubicación, Agregar | "Cámara y GPS con permisos en español. Si Open Food Facts falla, el alta sigue a mano" | G6, G8, G4 |
 | 10 | | Editar el precio; después Eliminar con confirmación. Mostrar `select nombre, precio, activo from productos order by id desc limit 1;` | "Es una baja lógica: las solicitudes viejas conservan el producto" | G4 |
-| 11 | [COMPLETAR] | Celular del administrador: el aviso "Productos por vencer" que llegó al entrar; tocarlo abre Inventario > Por vencer (Vencido, Vence mañana, Vence en 3 días). Editar un producto: fecha con el calendario y stock mínimo; mostrar Por reponer | "Una vez por día el servidor avisa al administrador; si todavía no hay un celular registrado, el aviso espera a que se registre. A cada cliente le avisa una vez antes de que venza su pedido" | G3, G6 |
+| 11 | Choez Suárez Johan | Celular del administrador: el aviso "Productos por vencer" que llegó al entrar; tocarlo abre Inventario > Por vencer (Vencido, Vence mañana, Vence en 3 días). Editar un producto: fecha con el calendario y stock mínimo; mostrar Por reponer | "Una vez por día el servidor avisa al administrador; si todavía no hay un celular registrado, el aviso espera a que se registre. A cada cliente le avisa una vez antes de que venza su pedido" | G3, G6 |
 | 12 | | Inicio: gráfico de los últimos 7 días; tocar un día; entregar un pedido y volver a Inicio | "Vendido incluye lo fiado; el gráfico se relee después de cada cambio" | G3 |
 | 13 | | Inventario > Contar stock: sacudir el celular tres veces y Actualizar stock | "Acelerómetro: fuerza mayor a 1,8 g suma una unidad" | G6 |
-| 14 | [COMPLETAR] | Cliente: activar el modo avión. Banda "Sin conexión", armar un pedido: queda "Por enviar". Quitar el modo avión: se envía solo | "Se guarda en SQLite con una clave única; aunque se repita el envío, el servidor no lo duplica" | G7 |
+| 14 | Cobeña Naranjo Alan | Cliente: activar el modo avión. Banda "Sin conexión", armar un pedido: queda "Por enviar". Quitar el modo avión: se envía solo | "Se guarda en SQLite con una clave única; aunque se repita el envío, el servidor no lo duplica" | G7 |
 | 15 | | Mostrar en el navegador la dirección de un endpoint protegido sin token: 401 en JSON | "Rutas protegidas con Sanctum y por rol" | G5, G8 |
-| 16 | [COMPLETAR] | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->40<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
+| 16 | Choez Suárez Johan | Mostrar la colección de Postman o la salida de Newman y la tabla de endpoints del informe | "<!--d:derivados.endpointsIntegrados-->40<!--/d--> endpoints, cada uno con su comprobación" | G5, G9 |
 | 17 | | Mostrar las pruebas: `npm test` y `php artisan test` (o su salida guardada) y una incidencia corregida | "<!--d:cifras.pruebasApp-->496<!--/d--> pruebas en la app y <!--d:cifras.pruebasBackend-->691<!--/d--> en el backend" | G9 |
 | 18 | | Repositorio, README, informe PDF y ficha de la tienda | "Publicación simulada con permisos justificados y política de privacidad" | G10 |
 
@@ -222,7 +222,13 @@ Cada producto puede tener fecha de vencimiento y stock mínimo. Una vez por día
 Sí, en Render (plan gratuito) con PostgreSQL en Neon. El plan gratuito se duerme tras 15 minutos sin uso: por eso la app dice "Despertando el servidor…" y antes de presentar abrimos `/salud`. Render y Neon quedaron en regiones distintas, lo que suma tiempo al login (unos 4 s en frío).
 
 **¿Qué error les costó más?**
-[COMPLETAR: cada integrante elige uno de [INCIDENCIAS.md](INCIDENCIAS.md) que pueda explicar, por ejemplo A1 (fotos en Android), A3 (pedidos duplicados) o B4 (prueba de bloqueo que no probaba nada).]
+Cada integrante explica uno de [INCIDENCIAS.md](INCIDENCIAS.md):
+
+- Choez Suárez Johan: B4, la prueba de bloqueo que no probaba nada.
+- Vinces Reyes Josué: A1, las fotos que no subían en Android, y AN1, el comprobante que el administrador no veía.
+- Alonzo Vinces Joustin: A13, la respuesta 2xx que no era JSON (por ejemplo, la página de un Wi-Fi público).
+- Cobeña Naranjo Alan: A3, los pedidos duplicados al reintentar.
+- Pico Quijije Ruddy: A16, el contraste bajo de textos y placeholders.
 
 ## 5. Reparto entre integrantes
 

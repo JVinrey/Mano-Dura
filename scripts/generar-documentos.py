@@ -75,6 +75,12 @@ def cuerpo_html(nombre):
     fuente = re.sub(r"\A#\s.*\n", "", fuente)  # el título va en la portada
     cuerpo = markdown.markdown(fuente, extensions=["tables", "fenced_code", "md_in_html", "sane_lists"])
     cuerpo = re.sub(r"<table>", '<table class="datos">', cuerpo)
+    # Los diagramas del informe se insertan en línea, como en el informe, para que usen sus fuentes
+    cuerpo = re.sub(
+        r'<img src="informe/([\w-]+)\.svg"[^>]*>',
+        lambda m: (ENTREGA / "informe" / f"{m.group(1)}.svg").read_text(encoding="utf-8"),
+        cuerpo,
+    )
     # Enlaces a otros Markdown de la entrega: en el PDF se citan por su nombre de archivo
     cuerpo = re.sub(r'<a href="(?!https?:)[^"]*">(.*?)</a>', r"\1", cuerpo)
     titulos = []

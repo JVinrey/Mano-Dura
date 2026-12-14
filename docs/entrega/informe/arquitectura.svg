@@ -47,7 +47,7 @@
   <!-- API -->
   <text x="446" y="182" text-anchor="middle" class="s" font-weight="700">API REST /api/v1</text>
   <text x="446" y="202" text-anchor="middle" class="d">HTTPS · JSON · Bearer</text>
-  <text x="446" y="222" text-anchor="middle" class="d">endpoints: sección 9</text>
+  <text x="446" y="222" text-anchor="middle" class="d">40 endpoints</text>
 
   <!-- Laravel -->
   <rect x="562" y="20" width="448" height="430" rx="18" class="g"/>

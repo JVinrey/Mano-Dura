@@ -49,3 +49,6 @@ service-account*.json
 # En EAS llega por la variable de entorno GOOGLE_SERVICES_JSON (ver app.config.js)
 google-services.json
 GoogleService-Info.plist
+
+# Python
+__pycache__/

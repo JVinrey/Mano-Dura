@@ -11,7 +11,7 @@ import { useEffect } from 'react';
 import useFuncionEstable from '../estado/useFuncionEstable';
 import { ES_WEB } from '../services/notificaciones';
 
-const TIPOS_LOCALES = ['solicitud_registrada', 'prueba'];
+const TIPOS_LOCALES = ['solicitud_registrada'];
 
 export default function useAvisoRecibido(recargar) {
   const releer = useFuncionEstable(recargar);

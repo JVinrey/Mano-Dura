@@ -13,16 +13,17 @@ import useCuentaClientes from '../estado/useCuentaClientes';
 import useDetalleCliente from '../estado/useDetalleCliente';
 import useEscritura from '../estado/useEscritura';
 import useEstadisticas from '../estado/useEstadisticas';
+import useHistorialAvisos from '../estado/useHistorialAvisos';
 import useInventario from '../estado/useInventario';
 import useMensaje from '../estado/useMensaje';
 import useReconexion from '../estado/useReconexion';
 import useRefresco from '../estado/useRefresco';
 import useSolicitudesAdmin from '../estado/useSolicitudesAdmin';
+import AvisosScreen from '../screens/AvisosScreen';
 import ClientesAdminScreen from '../screens/ClientesAdminScreen';
 import CuentaScreen from '../screens/CuentaScreen';
 import InicioScreen from '../screens/InicioScreen';
 import InventarioScreen from '../screens/InventarioScreen';
-import NotificacionesPush from '../screens/NotificacionesPush';
 import SolicitudesAdminScreen from '../screens/SolicitudesAdminScreen';
 import { registrarTokenPush, tokenPushActual } from '../services/sesion';
 import { ESTADOS_PAGO } from '../utils/cuenta';
@@ -107,13 +108,17 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
     cargarEstadisticas();
     return recargar();
   });
-  useToqueDeAviso(({ tipo }) => {
+  // Lleva a la pantalla de un aviso: al tocarlo en la barra del sistema o en Avisos
+  const atenderAviso = ({ tipo } = {}) => {
     if (tipo === 'reserva_nueva') salirHacia(() => ir('solicitudes'));
     else if (tipo === 'pago_nuevo') salirHacia(verComprobantes);
     else if (tipo === 'productos_por_vencer') salirHacia(verPorVencer);
     else return;
     recargar().catch(() => {}); // Sin conexión se ve lo último leído
-  });
+  };
+  // Antes que useToqueDeAviso: el historial lee el aviso tocado con la app cerrada
+  const avisos = useHistorialAvisos();
+  useToqueDeAviso(atenderAviso);
 
   const pendientes = solicitudes.filter((s) => s.estado === ESTADOS.PENDIENTE).length;
   const porAprobar = comprobantes.filter((p) => p.estado === ESTADOS_PAGO.POR_APROBAR).length;
@@ -198,7 +203,14 @@ export default function NavegadorAdmin({ usuario, datos, mensajeInicial, onSalir
         onRechazarComprobante={cuentas.rechazarComprobante}
       />
     ),
-    avisos: () => <NotificacionesPush tokenInicial={tokenPushActual()} onTokenObtenido={registrarTokenPush} />,
+    avisos: () => (
+      <AvisosScreen
+        tokenInicial={tokenPushActual()}
+        onTokenObtenido={registrarTokenPush}
+        avisos={avisos}
+        onAbrirAviso={atenderAviso}
+      />
+    ),
     cuenta: () => <CuentaScreen usuarioId={usuario.id} nombreSesion={usuario.nombre} sinConexion={sinConexion} />,
   };
 

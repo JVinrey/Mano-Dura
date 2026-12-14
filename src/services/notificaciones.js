@@ -157,15 +157,3 @@ export async function notificarSolicitudRegistrada(codigo) {
   }
 }
 
-/**
- * Oculta la parte central del token para poder sacar capturas sin exponerlo.
- * "ExponentPushToken[abcdefghijklmnop]" → "ExponentPushToken[abcd…mnop]"
- */
-export function ocultarToken(token) {
-  if (!token) return '';
-  const coincide = token.match(/^(.*\[)(.*)(\])$/);
-  if (!coincide) return `${token.slice(0, 6)}…${token.slice(-4)}`;
-  const [, inicio, valor, fin] = coincide;
-  if (valor.length <= 8) return `${inicio}…${fin}`;
-  return `${inicio}${valor.slice(0, 4)}…${valor.slice(-4)}${fin}`;
-}

@@ -42,6 +42,7 @@ function nombreDelDia(fecha) {
   return { corto: DIAS_CORTOS[semana], largo: DIAS_LARGOS[semana], diaMes: `${dia}/${mes}` };
 }
 
+const mayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const textoDia = (d) =>
   `${plural(d.pedidos, 'pedido', 'pedidos')}, ${plural(d.entregados, 'entregado', 'entregados')}, ${formatearPrecio(d.ventas)} en ventas`;
@@ -131,7 +132,7 @@ export default function GraficoSemana({ datos, estado, error = '', sinConexion =
       {seleccionado ? (
         <Text style={styles.detalleDia} accessibilityLiveRegion="polite">
           <Text style={styles.fuerte}>
-            {nombreDelDia(seleccionado.fecha).largo} {nombreDelDia(seleccionado.fecha).diaMes}:
+            {mayuscula(nombreDelDia(seleccionado.fecha).largo)} {nombreDelDia(seleccionado.fecha).diaMes}:
           </Text>{' '}
           {textoDia(seleccionado)}
         </Text>

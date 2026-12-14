@@ -156,9 +156,9 @@ export default function AvisosScreen({ tokenInicial = '', onTokenObtenido, aviso
         ))}
       </Tarjeta>
 
-      {/* ---------- Recibidos en esta sesión ---------- */}
-      <Text style={styles.caption}>Recibidos · {avisos.length}</Text>
-      {avisos.length === 0 ? (
+      {/* ---------- Recibidos en esta sesión (en el navegador no llegan) ---------- */}
+      {ES_WEB ? null : <Text style={styles.caption}>Recibidos · {avisos.length}</Text>}
+      {ES_WEB ? null : avisos.length === 0 ? (
         <Tarjeta plana>
           <Text style={styles.detalle}>Todavía no llegaron avisos desde que abriste la sesión.</Text>
         </Tarjeta>

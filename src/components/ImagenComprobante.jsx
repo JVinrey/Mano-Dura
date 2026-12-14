@@ -100,7 +100,7 @@ export default function ImagenComprobante({ url, tamano = 180 }) {
           <Text style={styles.texto}>Documento PDF (sin vista previa)</Text>
           <Boton
             texto="Abrir PDF"
-            variante="secundario"
+            variante="primario"
             compacto
             onPress={() => {
               pdf.abrir(url, `comprobante-${url.split('/').pop().replace(/[^\w-]/g, '')}`);

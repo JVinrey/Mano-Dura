@@ -4,6 +4,7 @@
  * Props:
  * - texto: lo que dice la etiqueta
  * - tono: 'neutro' | 'exito' | 'aviso' | 'peligro' | 'fuerte' (negro, para lo que requiere atención)
+ * - style: estilos extra (por ejemplo, centrarla en una fila con un botón)
  */
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -18,10 +19,10 @@ const TONOS = {
   peligro: { fondo: COLORES.peligroFondo, texto: COLORES.peligro },
 };
 
-export default function Etiqueta({ texto, tono = 'neutro' }) {
+export default function Etiqueta({ texto, tono = 'neutro', style }) {
   const colores = TONOS[tono] || TONOS.neutro;
   return (
-    <View style={[styles.etiqueta, { backgroundColor: colores.fondo }]}>
+    <View style={[styles.etiqueta, { backgroundColor: colores.fondo }, style]}>
       <Text style={[styles.texto, { color: colores.texto }]}>{texto}</Text>
     </View>
   );

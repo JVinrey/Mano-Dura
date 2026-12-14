@@ -68,7 +68,8 @@ export default function CampoFecha({ etiqueta, valor, onCambiar, error = '', dis
       <View style={styles.pie}>
         {valor ? (
           <>
-            {estado ? <Etiqueta texto={estado.texto} tono={estado.tono} /> : null}
+            {/* centrada: por defecto la etiqueta se pega arriba y quedaba más alta que el botón */}
+            {estado ? <Etiqueta texto={estado.texto} tono={estado.tono} style={styles.centrada} /> : null}
             <Boton
               texto="Sin fecha"
               variante="fantasma"
@@ -116,5 +117,8 @@ const styles = StyleSheet.create({
   },
   detalle: {
     ...TIPO.detalle,
+  },
+  centrada: {
+    alignSelf: 'center',
   },
 });

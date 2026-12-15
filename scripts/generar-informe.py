@@ -174,7 +174,7 @@ def ubicar(pdf, titulos, figuras):
         for numero, pagina in enumerate(doc, 1):
             lineas = [re.sub(r"\s+", " ", l).strip() for l in pagina.get_text().splitlines()]
             for titulo in titulos:
-                if any(l == titulo or re.fullmatch(r"[\dA-B]+\.\s?" + re.escape(titulo), l) for l in lineas):
+                if any(l == titulo or re.fullmatch(r"[\dA-Z]+\.\s?" + re.escape(titulo), l) for l in lineas):
                     paginas[f"h:{titulo}"] = numero
             for i, _ in enumerate(figuras, 1):
                 if any(l.startswith(f"Figura {i}. ") or l == f"Figura {i}." for l in lineas):

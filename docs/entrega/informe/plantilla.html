@@ -30,6 +30,7 @@
     <tr><th>Integrantes</th><td><ul>{{lista:equipo.integrantes}}</ul></td></tr>
     <tr><th>Grupo</th><td>{{equipo.grupo}}</td></tr>
     <tr><th>Nivel y paralelo</th><td>{{curso.nivel}} "{{curso.paralelo}}"</td></tr>
+    <tr><th>Periodo</th><td>{{curso.periodo}}</td></tr>
     <tr><th>Docente</th><td>{{curso.docente}}</td></tr>
     <tr><th>Fecha</th><td>{{curso.fecha}}</td></tr>
   </table>
@@ -63,7 +64,22 @@
 
 <!-- ======================= 2 ======================= -->
 <section>
-<h2 id="s2"><span class="num">2.</span>Problema, objetivo, usuarios y alcance</h2>
+<h2 id="s2"><span class="num">2.</span>Introducción</h2>
+<p>Mano Poderosa es una aplicación móvil híbrida para una tienda de barrio: los clientes piden productos para retirar en el local y la tienda prepara los pedidos, controla el inventario y lleva el crédito ("fiado") con un historial que no se puede alterar. La app está hecha con React Native y Expo y se conecta a un backend propio en Laravel con PostgreSQL, publicado en Render y Neon.</p>
+<p>Este informe sigue la estructura del punto 6.1 de la planificación del proyecto final. Las secciones 3 a 6 explican el contexto, el problema, el levantamiento de la necesidad y la solución; las secciones 7 a 14, la parte técnica (tecnologías, arquitectura, datos, pantallas, estado, persistencia sin conexión, endpoints y seguridad); las secciones 15 a 17, las pruebas, el APK y los repositorios; la sección 18, la validación con el usuario; y las secciones 19 y 20, las conclusiones, recomendaciones y referencias. Los anexos contienen la lista de verificación de la guía, los aportes de cada integrante y los documentos que acompañan a este informe.</p>
+</section>
+
+<!-- ======================= 3 ======================= -->
+<section>
+<h2 id="s3"><span class="num">3.</span>Contexto y beneficiario</h2>
+<p>El beneficiario es una tienda pequeña de barrio: según el equipo, la tienda del integrante <strong>Alonzo Vinces Joustin Joshue</strong>, que planteó los requerimientos que la app implementa. En este tipo de tiendas es habitual vender fiado a los vecinos de confianza, recibir pedidos por llamada o mensaje y controlar el stock a ojo.</p>
+<p>El equipo registró la necesidad y las decisiones del negocio en <code>docs/LOGICA_DE_NEGOCIO.md</code> del repositorio de la app. Las decisiones tomadas con el dueño fueron: el cliente pide y retira en el local, sin delivery; la deuda nace al entregar, no al reservar; el administrador no crea pedidos (los fiados de mostrador son cargos directos); puede registrar clientes sin cuenta, que se vinculan después por su teléfono; y no se exige pago por adelantado.</p>
+<p class="nota">El repositorio no guarda fotos de la tienda, su razón social ni su dirección, y este informe no los inventa.</p>
+</section>
+
+<!-- ======================= 4 ======================= -->
+<section>
+<h2 id="s4"><span class="num">4.</span>Problema, objetivo, usuarios y alcance</h2>
 <h3>Problema</h3>
 <p>En una tienda de barrio los pedidos llegan por llamada o mensaje, el stock se cuenta a ojo y el "fiado" se anota en un cuaderno. El cliente no sabe cuánto debe ni si su pedido está listo, y la tienda no tiene historial confiable: un error de anotación no deja rastro.</p>
 <h3>Objetivo general</h3>
@@ -84,11 +100,53 @@
 <h3>Alcance</h3>
 <p><strong>Incluye:</strong> registro e inicio de sesión con roles; pedidos con ciclo de vida completo (Pendiente, En preparación, Lista para retirar, Entregada, Cancelada y Vencida); entrega con código y cuatro formas de pago; CRUD de productos con fecha de vencimiento y stock mínimo; gráfico de los últimos 7 días; crédito con límite por cliente; comprobantes en imagen o PDF; avisos push (pedidos, comprobantes y vencimientos); cambio de contraseña; funcionamiento sin conexión.</p>
 <p><strong>No incluye:</strong> delivery, pagos en línea, varias tiendas, recuperación de clave ni borrado de la cuenta desde la app.</p>
+<h3>Limitaciones</h3>
+<ul>
+  <li>Una sola tienda con un solo rol de administrador; no hay perfiles de empleado con permisos distintos.</li>
+  <li>El servidor usa el plan gratuito de Render, que se duerme tras 15 minutos sin uso: la primera petición tarda más y la app lo explica ("Despertando el servidor…").</li>
+  <li>La app se probó en un emulador Android 16, también contra el servidor publicado; la prueba en un celular físico queda a cargo del equipo (sección 15).</li>
+  <li>El pago se registra en la tienda: la app no cobra en línea, solo recibe comprobantes de transferencia que la tienda aprueba o rechaza.</li>
+</ul>
 </section>
 
-<!-- ======================= 3 ======================= -->
+<!-- ======================= 5 ======================= -->
 <section>
-<h2 id="s3"><span class="num">3.</span>Tecnologías y librerías principales</h2>
+<h2 id="s5"><span class="num">5.</span>Levantamiento y análisis de requerimientos</h2>
+<p>La necesidad se levantó con el dueño de la tienda y se registró en <code>docs/LOGICA_DE_NEGOCIO.md</code> (12/11/2026), que fija el modelo de "pedir y retirar", el libro de movimientos para la deuda y las decisiones resueltas y pendientes. A partir de ese documento el equipo reconstruyó la entrevista de levantamiento (14 preguntas) y la tabla de trazabilidad entre necesidad, requisito e implementación; ambas están en <code>docs/entrega/EVIDENCIAS_PROCESO.md</code> (sección 3). La entrevista es una reconstrucción del equipo y debe ser revisada y firmada por el dueño.</p>
+<h3>Requerimientos funcionales</h3>
+<table class="datos compacta">
+  <thead><tr><th style="width:30%">Necesidad del dueño</th><th>Requisito</th><th style="width:30%">Dónde se implementa</th></tr></thead>
+  <tr><td>Pedidos para retirar</td><td>Solicitud con carrito, nota y ciclo de vida; stock apartado al pedir</td><td>Catálogo, Mis solicitudes; <code>POST /reservas</code></td></tr>
+  <tr><td>Entrega segura</td><td>Código de 4 dígitos validado por el servidor</td><td><code>POST /reservas/{id}/entregar</code></td></tr>
+  <tr><td>Fiado y pagos</td><td>Libro de cargos, pagos y ajustes; límite de crédito por cliente; comprobantes que se aprueban o rechazan con motivo</td><td>Clientes, Mi cuenta; <code>movimientos</code>, <code>/pagos</code></td></tr>
+  <tr><td>Clientes de mostrador</td><td>Registrar clientes sin cuenta y vincularlos por teléfono</td><td><code>POST /clientes</code>, <code>POST /auth/registro</code></td></tr>
+  <tr><td>Inventario</td><td>CRUD con foto, escáner, Open Food Facts, stock mínimo y vencimientos</td><td>Inventario; <code>/productos</code></td></tr>
+  <tr><td>Avisos y resumen</td><td>Push a la tienda y al cliente; inicio con contadores y gráfico de 7 días</td><td>Avisos, Inicio; <code>GET /estadisticas</code></td></tr>
+</table>
+<h3>Requerimientos no funcionales</h3>
+<ul>
+  <li><strong>Funcionar con red inestable:</strong> copia local, cola de pedidos y clave de idempotencia para no duplicar.</li>
+  <li><strong>Seguridad:</strong> roles comprobados en el servidor; cada cliente ve solo lo suyo; comprobantes con acceso restringido.</li>
+  <li><strong>Integridad:</strong> stock que nunca queda negativo y deuda que no se puede editar, solo corregir con un ajuste.</li>
+  <li><strong>Uso sencillo:</strong> textos claros en español y mensajes que explican qué pasó y qué hacer.</li>
+</ul>
+</section>
+
+<!-- ======================= 6 ======================= -->
+<section>
+<h2 id="s6"><span class="num">6.</span>Descripción de la solución</h2>
+<p>Mano Poderosa tiene una sola app con dos roles. El servidor decide qué ve cada persona según su rol.</p>
+<ul>
+  <li><strong>Cliente.</strong> Ve el catálogo, arma su pedido y lo envía; el stock queda apartado y recibe un código de retiro. Sigue el estado del pedido (Pendiente, En preparación, Lista para retirar), recibe un aviso cuando está listo y lo retira diciendo el código. En Mi cuenta ve su deuda y sus movimientos y sube comprobantes de transferencia.</li>
+  <li><strong>Tienda (administrador).</strong> Recibe un aviso por cada pedido nuevo, lo prepara, lo marca como listo y lo entrega comprobando el código; cobra en efectivo, por transferencia, a crédito o en parte, y la diferencia queda como deuda. Administra productos con la cámara, el escáner y Open Food Facts, controla vencimientos y stock mínimo, registra clientes de mostrador, anota cargos y ajustes y revisa comprobantes.</li>
+  <li><strong>Sin conexión.</strong> La app muestra la última copia del catálogo y de los pedidos, guarda los pedidos nuevos en una cola y los envía al volver la red, sin duplicarlos.</li>
+</ul>
+<p>El detalle de cada pantalla está en la sección 10 y en el manual de usuario (Anexo C).</p>
+</section>
+
+<!-- ======================= 7 ======================= -->
+<section>
+<h2 id="s7"><span class="num">7.</span>Tecnologías y librerías principales</h2>
 <table class="datos">
   <thead><tr><th style="width:26%">Capa</th><th style="width:30%">Tecnología</th><th>Uso</th></tr></thead>
   <tr><td>App</td><td>React Native {{versiones.reactNative}}, React {{versiones.react}}, Expo SDK {{versiones.expo}}</td><td>Una base de código para Android, iOS y web; JavaScript sin TypeScript</td></tr>
@@ -98,14 +156,14 @@
   <tr><td>Backend</td><td>PHP {{versiones.php}}, Laravel {{versiones.laravel}}, Laravel Sanctum {{versiones.sanctum}}</td><td>API REST, validación, tokens de acceso</td></tr>
   <tr><td>Base de datos</td><td>PostgreSQL {{versiones.postgresql}}</td><td>Datos, restricciones, índices parciales, disparador del libro de movimientos; también guarda fotos y comprobantes</td></tr>
   <tr><td>Servicios externos</td><td>Open Food Facts (API v3), Expo Push con Firebase Cloud Messaging</td><td>Sugerir nombre y foto por código de barras; entregar avisos</td></tr>
-  <tr><td>Publicación</td><td>Docker en Render y PostgreSQL 17 en Neon (publicados); EAS Build (pendiente)</td><td>Servidor, base y compilación del APK</td></tr>
+  <tr><td>Publicación</td><td>Docker en Render y PostgreSQL 17 en Neon; EAS Build (perfil preview)</td><td>Servidor, base y compilación del APK</td></tr>
   <tr><td>Pruebas</td><td>Jest, React Native Testing Library, PHPUnit {{versiones.phpunit}}, Postman con Newman, emulador Android 16</td><td>Pruebas unitarias, de interfaz, de integración, de la API y del APK en Android</td></tr>
 </table>
 </section>
 
-<!-- ======================= 4 ======================= -->
+<!-- ======================= 8 ======================= -->
 <section>
-<h2 id="s4"><span class="num">4.</span>Diagrama de arquitectura</h2>
+<h2 id="s8"><span class="num">8.</span>Arquitectura y decisiones de diseño</h2>
 <p>La app sigue el camino que pide la guía: React Native con Expo, API REST, Laravel y PostgreSQL. Cada capa tiene una responsabilidad:</p>
 <figure>
   {{svg:arquitectura}}
@@ -116,11 +174,22 @@
   <li><strong>API.</strong> Cada petición pasa por la ruta, el middleware de autenticación y de rol, la validación (Form Request), el controlador y un servicio, que aplica las reglas dentro de una transacción. La respuesta tiene siempre la misma forma; los errores también: <code>{ error: { codigo, mensaje, detalles } }</code>.</li>
   <li><strong>Base.</strong> PostgreSQL aplica las reglas que no deben depender del código: stock no negativo, precios positivos, códigos únicos y un libro de movimientos que no se puede modificar.</li>
 </ul>
+<h3>Decisiones de diseño</h3>
+<table class="datos compacta">
+  <thead><tr><th style="width:28%">Decisión</th><th>Motivo</th></tr></thead>
+  <tr><td>Backend propio en Laravel y PostgreSQL</td><td>Lo exige la guía y los dos roles usan celulares distintos con los mismos datos. Reemplazó a una primera versión en Node.js con el mismo contrato HTTP, para no reescribir la app.</td></tr>
+  <tr><td>Deuda como libro de movimientos</td><td>Un número que se sobrescribe no deja rastro. Cargos, pagos y ajustes se suman; un disparador impide editarlos o borrarlos.</td></tr>
+  <tr><td>Clave de idempotencia por pedido</td><td>Con red inestable un pedido puede enviarse dos veces; el índice único en PostgreSQL garantiza que se registre una sola vez.</td></tr>
+  <tr><td>Stock apartado con un <code>UPDATE</code> condicional</td><td>Dos clientes no pueden llevarse la última unidad: el stock solo baja si alcanza, dentro de una transacción.</td></tr>
+  <tr><td>Copia local en SQLite y token en SecureStore</td><td>La app sigue siendo útil sin red y el token no queda en texto plano.</td></tr>
+  <tr><td>Archivos en PostgreSQL con acceso controlado</td><td>Los comprobantes son datos personales: no van a una carpeta pública, solo los descarga su propietario o un administrador, y el servidor comprueba el tipo real del archivo por sus primeros bytes.</td></tr>
+  <tr><td>Navegación propia por rol</td><td>Cada rol tiene su menú inferior y su historial con el botón Atrás de Android, sin una librería de navegación.</td></tr>
+</table>
 </section>
 
-<!-- ======================= 5 ======================= -->
+<!-- ======================= 9 ======================= -->
 <section>
-<h2 id="s5"><span class="num">5.</span>Modelo de datos, tablas, relaciones y migraciones</h2>
+<h2 id="s9"><span class="num">9.</span>Modelo de datos, tablas, relaciones y migraciones</h2>
 <figure>
   {{svg:er}}
   <figcaption>Modelo entidad-relación, a partir de las migraciones de Laravel</figcaption>
@@ -144,9 +213,9 @@
 <p class="nota">El diagrama no muestra estas tres migraciones de las mejoras. Además: <code>personal_access_tokens</code> (tokens de Sanctum, guardados como hash SHA-256) y <code>cache</code> (límite de intentos y bloqueo de tareas programadas).</p>
 </section>
 
-<!-- ======================= 6 ======================= -->
+<!-- ======================= 10 ======================= -->
 <section>
-<h2 id="s6"><span class="num">6.</span>Pantallas y flujo de navegación</h2>
+<h2 id="s10"><span class="num">10.</span>Pantallas y flujo de navegación</h2>
 <p>La navegación es propia, por rol: cada rol tiene un menú inferior y un historial que usa el botón Atrás de Android. Las capturas son del <strong>APK en un emulador Android 16</strong> (1080 × 2400), contra el backend Laravel y PostgreSQL locales con datos ficticios de demostración. Donde no hay equivalente en Android se usa la versión web y se indica "(navegador)". Las capturas en un celular físico están pendientes: {{evidencias.capturasCelular}}.</p>
 <table class="datos">
   <thead><tr><th style="width:20%">Pantalla</th><th style="width:12%">Rol</th><th>Qué hace</th></tr></thead>
@@ -224,9 +293,9 @@
 </div><figcaption>Ancho de tableta (820 px, navegador): contenido en una columna centrada de 680 px</figcaption></figure>
 </section>
 
-<!-- ======================= 7 ======================= -->
+<!-- ======================= 11 ======================= -->
 <section>
-<h2 id="s7"><span class="num">7.</span>Gestión de estado, validaciones y manejo de sesión</h2>
+<h2 id="s11"><span class="num">11.</span>Gestión de estado, validaciones y manejo de sesión</h2>
 <h3>Gestión de estado</h3>
 <p>El estado vive en hooks propios, uno por tema, en <code>src/estado</code>. Los navegadores de cada rol los unen con las pantallas, que reciben datos y funciones por props. No se usa Redux ni Context: entre el navegador y la pantalla hay un solo nivel.</p>
 <table class="datos">
@@ -250,9 +319,9 @@
 </ul>
 </section>
 
-<!-- ======================= 8 ======================= -->
+<!-- ======================= 12 ======================= -->
 <section>
-<h2 id="s8"><span class="num">8.</span>Persistencia local y estrategia offline-first</h2>
+<h2 id="s12"><span class="num">12.</span>Persistencia local y estrategia offline-first</h2>
 <p>El servidor es la fuente de verdad, pero la app no depende de él en cada momento. SQLite guarda, separado por cuenta:</p>
 <table class="datos">
   <thead><tr><th style="width:18%">Tabla local</th><th>Qué guarda y cuándo se borra</th></tr></thead>
@@ -284,9 +353,9 @@
 
 </section>
 
-<!-- ======================= 9 ======================= -->
+<!-- ======================= 13 ======================= -->
 <section>
-<h2 id="s9"><span class="num">9.</span>Endpoints propios y pruebas en Postman</h2>
+<h2 id="s13"><span class="num">13.</span>Endpoints propios y pruebas en Postman</h2>
 <p>Base: <code>{{enlaces.api}}/api/v1</code>, salvo <code>/salud</code>. Total: {{derivados.endpointsTotal}} endpoints, todos en la rama <code>main</code> y publicados. Contrato completo con ejemplos: <code>docs/API.md</code> del backend.</p>
 <table class="datos">
   <thead><tr><th class="num">N.º</th><th>Método</th><th>Ruta</th><th>Rol</th><th>Propósito</th></tr></thead>
@@ -298,9 +367,9 @@
 <p class="nota">Salida completa: <code>docs/entrega/evidencias/newman-2026-12-14.txt</code>. No se importó en la aplicación de escritorio de Postman. Una prueba de PHPUnit (<code>PostmanTest</code>) comprueba que la colección cubre las mismas rutas que <code>route:list</code>.</p>
 </section>
 
-<!-- ======================= 10 ======================= -->
+<!-- ======================= 14 ======================= -->
 <section>
-<h2 id="s10"><span class="num">10.</span>API de terceros, capacidades nativas y seguridad</h2>
+<h2 id="s14"><span class="num">14.</span>API de terceros, capacidades nativas y seguridad</h2>
 <h3>API de terceros: Open Food Facts</h3>
 <p>Al escanear un código que no está en el inventario, la app consulta <code>GET world.openfoodfacts.org/api/v3/product/{código}.json</code> (pública, sin clave) y propone nombre y foto; la persona revisa antes de guardar. Es pertinente porque cargar productos a mano es lento y con errores.</p>
 <ul>
@@ -346,9 +415,9 @@
 </ul>
 </section>
 
-<!-- ======================= 11 ======================= -->
+<!-- ======================= 15 ======================= -->
 <section>
-<h2 id="s11"><span class="num">11.</span>Plan de pruebas, resultados, errores y optimizaciones</h2>
+<h2 id="s15"><span class="num">15.</span>Plan de pruebas, resultados, errores y optimizaciones</h2>
 <p>Cinco formas de comprobación: <strong>automática</strong> (Jest, PHPUnit, Newman), <strong>emulador</strong> (el APK en Android 16 contra Laravel y PostgreSQL locales, comprobando cada acción en la base), <strong>servidor publicado</strong> (el APK contra Render), <strong>navegador</strong> (versión web, repetible con <code>scripts/capturas.js</code>) y <strong>celular</strong> (pendiente). Corridas del {{cifras.fechaCorridas}}:</p>
 <table class="datos">
   <thead><tr><th>Conjunto</th><th>Resultado</th></tr></thead>
@@ -462,12 +531,12 @@
 <p class="nota">Emulador x86_64 con GPU por software (SwiftShader) en una PC: las cifras sirven de referencia, no representan un celular. La fluidez de los cuadros no se informa porque con GPU por software no es representativa. Batería y tiempos en un celular físico: sin medir.</p>
 </section>
 
-<!-- ======================= 12 ======================= -->
+<!-- ======================= 16 ======================= -->
 <section>
-<h2 id="s12"><span class="num">12.</span>APK, ícono, versión, permisos y ficha simulada</h2>
+<h2 id="s16"><span class="num">16.</span>APK, ícono, versión, permisos y ficha simulada</h2>
 <div class="recuadro aviso"><p><strong>APK:</strong> {{estado.apk}} Enlace: {{enlaces.apk}}</p></div>
 <table class="datos">
-  <tr><th style="width:30%">Compilación</th><td>Entrega: <code>npx eas-cli@latest build --platform android --profile preview</code> (pendiente). Plan B: perfil <code>demo</code>, que acepta <code>http://</code>. Probado: APK local del perfil <code>demo</code> con Gradle.</td></tr>
+  <tr><th style="width:30%">Compilación</th><td>Entrega: <code>npx eas-cli@latest build --platform android --profile preview</code> (compilado; enlace arriba). Plan B: perfil <code>demo</code>, que acepta <code>http://</code>. Probado: APK local del perfil <code>demo</code> con Gradle.</td></tr>
   <tr><th>APK probado</th><td>{{estado.apkPrueba}}</td></tr>
   <tr><th>Versión</th><td>{{versiones.app}}; código de versión: {{versiones.versionCode}}</td></tr>
   <tr><th>Paquete</th><td><code>{{versiones.paquete}}</code></td></tr>
@@ -492,9 +561,9 @@
 <p class="nota">Descripción larga, justificación de cada permiso y política de privacidad completa: <code>docs/entrega/FICHA_TIENDA.md</code>.</p>
 </section>
 
-<!-- ======================= 13 ======================= -->
+<!-- ======================= 17 ======================= -->
 <section>
-<h2 id="s13"><span class="num">13.</span>Repositorios e instrucciones de ejecución</h2>
+<h2 id="s17"><span class="num">17.</span>Repositorios e instrucciones de ejecución</h2>
 <table class="datos">
   <tr><th style="width:30%">App (Expo)</th><td>{{enlaces.repoApp}}</td></tr>
   <tr><th>Backend (Laravel)</th><td>{{enlaces.repoBackend}}</td></tr>
@@ -526,9 +595,17 @@ npx eas-cli@latest build \
 <p class="nota">En el celular, <code>localhost</code> es el propio celular: se usa la IP de la PC (en el emulador, <code>10.0.2.2</code>). Expo Go no sirve, porque la app usa módulos nativos: hace falta una development build o el APK. Para el plan B con el backend en una PC con Windows, el README del backend indica tres ajustes probados: <code>curl.cainfo</code> y <code>openssl.cafile</code> para que salgan las push, opcache para que cada petición no tarde 2,5 s, y <code>ADMIN_CORREO</code>, <code>ADMIN_CLAVE</code> y <code>DEMO_CLAVE</code> como variables al sembrar.</p>
 </section>
 
-<!-- ======================= 14 ======================= -->
+<!-- ======================= 18 ======================= -->
 <section>
-<h2 id="s14"><span class="num">14.</span>Conclusiones</h2>
+<h2 id="s18"><span class="num">18.</span>Evidencias de validación con el usuario</h2>
+<p>La validación con el beneficiario se registra en un acta que el equipo debe completar con el dueño de la tienda, Alonzo Vinces Joustin Joshue, después de mostrarle la app instalada desde el APK de EAS. El acta está en <code>docs/entrega/VALIDACION_BENEFICIARIO.md</code> (y su PDF) e incluye los datos de la sesión, la lista de funciones mostradas, su valoración y las firmas.</p>
+<div class="recuadro aviso"><p><strong>Pendiente del equipo.</strong> Al cerrar este informe el acta está en blanco: no hay en el repositorio una validación firmada, fotos ni observaciones del beneficiario, y este informe no las inventa. La entrevista de levantamiento (sección 5) también debe ser revisada y firmada por él.</p></div>
+<p>Lo que sí está verificado es el comportamiento de la app frente a los requisitos del dueño: los casos de prueba de la sección 15 cubren las necesidades de la tabla de trazabilidad en el emulador y en las pruebas automáticas. El mismo documento propone las mejoras para una versión 2.</p>
+</section>
+
+<!-- ======================= 19 ======================= -->
+<section>
+<h2 id="s19"><span class="num">19.</span>Conclusiones y recomendaciones</h2>
 <h3>Aprendizajes</h3>
 <ul>
   <li>La red móvil no es confiable: un pedido debe guardarse antes de enviarse y poder repetirse sin duplicarse. La clave de idempotencia, con un índice único en PostgreSQL, resolvió lo que ninguna comprobación en la app podía garantizar.</li>
@@ -545,19 +622,40 @@ npx eas-cli@latest build \
 </ul>
 <h3>Limitaciones</h3>
 <ul>
-  <li>El APK de EAS no existe al cerrar este informe: la app se probó con APK locales en un emulador, también contra el servidor publicado, pero no en un celular físico. Sin eso el criterio del APK queda incompleto.</li>
+  <li>El APK de EAS está compilado, pero la app se probó con APK locales en un emulador, también contra el servidor publicado, y no en un celular físico. Sin eso el criterio del APK queda incompleto.</li>
   <li>El plan gratuito de Render se duerme tras 15 minutos y el login tarda unos 4 s en frío: la app explica la espera.</li>
   <li>Salir sin red deja el token válido en el servidor hasta que la app vuelve a tener conexión, o hasta que vence (7 días) si no se vuelve a abrir.</li>
   <li>Con la app cerrada no se envía la cola; se envía al abrirla.</li>
   <li>No hay recuperación de clave ni borrado de la cuenta desde la app.</li>
   </ul>
-<h3>Mejoras futuras</h3>
+<h3>Recomendaciones</h3>
 <ul>
-  <li>Código QR de retiro, hora de retiro elegida por el cliente y separar en el gráfico lo cobrado de lo fiado.</li>
+  <li>Probar el APK de EAS en al menos un celular físico de gama media antes de entregarlo a la tienda, y completar el acta de validación con el dueño.</li>
+  <li>Pasar el servidor a un plan que no se duerma, o en una región más cercana, antes del uso diario.</li>
+  <li>Versión 2: código QR de retiro, hora de retiro elegida por el cliente (la API ya la acepta), separar en el gráfico lo cobrado de lo fiado y lotes con distinta fecha de vencimiento.</li>
   <li>Envío de la cola en segundo plano y recordatorios de deuda.</li>
   <li>Recuperación de clave, borrado de la cuenta y más de un empleado por tienda.</li>
 </ul>
 <p>{{equipo.conclusionPropia}}</p>
+</section>
+
+<!-- ======================= 20 ======================= -->
+<section>
+<h2 id="s20"><span class="num">20.</span>Referencias</h2>
+<ul class="referencias">
+  <li>Expo. <em>Expo Documentation</em>. https://docs.expo.dev</li>
+  <li>Expo. <em>EAS Build</em>. https://docs.expo.dev/build/introduction/</li>
+  <li>Expo. <em>Push notifications overview</em>. https://docs.expo.dev/push-notifications/overview/</li>
+  <li>Meta. <em>React Native</em>. https://reactnative.dev/docs/getting-started</li>
+  <li>Laravel. <em>Laravel Documentation</em>. https://laravel.com/docs</li>
+  <li>Laravel. <em>Laravel Sanctum</em>. https://laravel.com/docs/sanctum</li>
+  <li>The PostgreSQL Global Development Group. <em>PostgreSQL Documentation</em>. https://www.postgresql.org/docs/</li>
+  <li>Google. <em>Firebase Cloud Messaging</em>. https://firebase.google.com/docs/cloud-messaging</li>
+  <li>Open Food Facts. <em>Open Food Facts API</em>. https://openfoodfacts.github.io/openfoodfacts-server/api/</li>
+  <li>Render. <em>Render Documentation</em>. https://render.com/docs</li>
+  <li>Neon. <em>Neon Documentation</em>. https://neon.com/docs</li>
+  <li><code>docs/LOGICA_DE_NEGOCIO.md</code> del repositorio de la app: necesidad, reglas y decisiones del negocio.</li>
+</ul>
 </section>
 
 <!-- ======================= ANEXOS ======================= -->
@@ -577,6 +675,21 @@ npx eas-cli@latest build \
   {{tabla:aportes}}
 </table>
 <p>Se usó un asistente de programación con IA (Claude Code) para buena parte del código del backend y de la app, las pruebas, las revisiones y esta documentación. Controles aplicados: planes escritos antes de programar, pruebas que fallaban antes de cada corrección crítica, revisión independiente de cada tarea, una revisión final del conjunto y verificación con ejecución real. Lo que no se pudo comprobar se declara como pendiente. Detalle y lo que debe revisar el equipo: <code>docs/entrega/DISENO_UI.md</code>, sección 7.</p>
+</section>
+
+<section>
+<h2 id="a3"><span class="num">C.</span>Documentos que acompañan al informe</h2>
+<p>Todos están en la carpeta <code>docs/entrega</code> del repositorio de la app, en Markdown y en PDF.</p>
+<table class="datos compacta">
+  <thead><tr><th style="width:36%">Documento</th><th>Contenido</th></tr></thead>
+  <tr><td><code>MANUAL_USUARIO</code></td><td>Instalación del APK, acceso y uso de la app por rol, mensajes y preguntas frecuentes</td></tr>
+  <tr><td><code>MANUAL_IMPLEMENTACION</code></td><td>Requisitos, variables de entorno, base de datos, Firebase, publicación en Render y Neon, y compilación con EAS</td></tr>
+  <tr><td><code>MANUAL_PROGRAMADOR</code></td><td>Arquitectura, estructura de carpetas, endpoints, modelo de datos, seguridad y cómo extender la app</td></tr>
+  <tr><td><code>EVIDENCIAS_PROCESO</code></td><td>Línea de tiempo, pull requests, avances por unidad, entrevista de levantamiento y trazabilidad</td></tr>
+  <tr><td><code>VALIDACION_BENEFICIARIO</code></td><td>Acta de validación para completar con el dueño y mejoras para la versión 2</td></tr>
+  <tr><td><code>Presentacion_Mano_Poderosa</code></td><td>Diapositivas de la sustentación (PowerPoint y PDF)</td></tr>
+  <tr><td><code>PLAN_DE_PRUEBAS</code>, <code>INCIDENCIAS</code>, <code>FICHA_TIENDA</code>, <code>DISENO_UI</code>, <code>GUION_SUSTENTACION</code></td><td>Pruebas y resultados, fallos encontrados, ficha de la tienda, diseño de la interfaz y guion de la demostración (solo Markdown)</td></tr>
+</table>
 </section>
 
 </body>

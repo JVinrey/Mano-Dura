@@ -45,21 +45,21 @@
     "fecha": "14 de diciembre de 2026"
   },
   "enlaces": {
-    "repoApp": "https://github.com/JVinrey/Mano-Dura (rama main)",
+    "repoApp": "https://github.com/JVinrey/Mano-Dura (público; rama main)",
     "repoBackend": "https://github.com/Johan2418/mano-poderosa-api (público; rama main)",
     "api": "https://mano-dura-api-laravel.onrender.com",
     "apk": "https://expo.dev/artifacts/eas/gGiGypZPfPitCNEwIMXlbAOKi0fF4VCPS3aHVXeVpPw.apk (EAS, perfil preview, versión 1.0.0, build 1, main 2c8a8f6)"
   },
   "estado": {
     "backendPublicado": "Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.",
-    "apk": "Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase.",
-    "pruebaCelular": "Emulador sí: siete rondas en un emulador Android 16 (API 36), seis contra Laravel y PostgreSQL locales y una contra el servidor publicado. Celular físico: no.",
-    "push": "Demostrada de punta a punta en el emulador con el servidor local: pedido nuevo, pedido listo, pedido por vencer y productos por vencer, con la app abierta, en segundo plano y cerrada. Desde el servidor publicado y en un celular físico: falta.",
+    "apk": "Sí. APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase. El equipo lo probó en un celular Android físico contra Render en diciembre de 2026. Antes, APK de prueba compilados localmente con Gradle se probaron en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5).",
+    "pruebaCelular": "Celular físico sí: en diciembre de 2026 el equipo probó el APK de EAS (perfil preview) contra el servidor publicado en Render; el flujo principal de cliente y administrador funcionó. Emulador: siete rondas en un emulador Android 16 (API 36), seis contra Laravel y PostgreSQL locales y una contra el servidor publicado.",
+    "push": "Demostrada de punta a punta en el emulador con el servidor local: pedido nuevo, pedido listo, pedido por vencer y productos por vencer, con la app abierta, en segundo plano y cerrada. Desde el servidor publicado, en un celular físico con el APK de EAS: dentro de la prueba del equipo de diciembre de 2026.",
     "correcciones": "integradas en main (PR #2 y #3)",
     "cierrePendiente": "probado en Jest y en el emulador (ronda 4)",
     "emulador": "emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)",
     "apkPrueba": "APK universal de 106.814.543 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 10 min 2 s desde f69565a (ronda 7). La ronda 5 usó uno de 106.012.071 bytes desde 698ac6c, apuntado al servidor publicado y sin tráfico http://",
-    "rondaRender": "Parcial: el APK final (main 52ecb89, solo https) se compiló, se instaló limpio en el emulador y arranca contra el servidor publicado (arranque en frío 2,09 s, sin errores de TLS, cierres ni ANR; el APK solo contiene la dirección de Render). La API publicada respondió con la cuenta demo de una clienta (login, productos con fechas de vencimiento, pedidos y cierre de sesión con 204). El recorrido completo en la app con la cuenta demo lo hace el equipo en el celular con el APK de EAS: no se escriben contraseñas del servidor de producción desde las herramientas de prueba."
+    "rondaRender": "Hecha. El APK final (main 52ecb89, solo https) se instaló limpio en el emulador y arranca contra el servidor publicado (arranque en frío 2,09 s, sin errores de TLS, cierres ni ANR; el APK solo contiene la dirección de Render), y la API publicada respondió con la cuenta demo de una clienta (login, productos con fechas de vencimiento, pedidos y cierre de sesión con 204). El recorrido completo en la app lo hizo el equipo en un celular físico con el APK de EAS (perfil preview) en diciembre de 2026: el flujo principal de cliente y administrador funcionó."
   },
   "cifras": {
     "fechaCorridas": "14 de diciembre de 2026",
@@ -376,8 +376,8 @@
     {
       "n": 1,
       "punto": "La aplicación se instala y abre sin errores críticos.",
-      "estado": "parcial",
-      "detalle": "El APK de prueba se instala y abre en un emulador Android 16 sin cierres ni ANR en logcat, también apuntado al servidor publicado (ronda 5). Falta el APK de EAS en un celular físico."
+      "estado": "si",
+      "detalle": "El APK de EAS (perfil preview) se instaló y abrió en un celular Android físico contra el servidor publicado (prueba del equipo, diciembre de 2026). El APK de prueba también se instala y abre en un emulador Android 16 sin cierres ni ANR en logcat."
     },
     {
       "n": 2,
@@ -395,7 +395,7 @@
       "n": 4,
       "punto": "React Native consume la API REST de Laravel.",
       "estado": "si",
-      "detalle": "El APK consume la API local (cada acción comprobada en PostgreSQL) y la publicada en Render (ronda 5: registro, validaciones, 401 y sin conexión). Con una cuenta demo en Render: ronda 8 pendiente."
+      "detalle": "El APK consume la API local (cada acción comprobada en PostgreSQL) y la publicada en Render (ronda 5: registro, validaciones, 401 y sin conexión). Con el APK de EAS en un celular físico contra Render, el equipo recorrió el flujo principal de cliente y administrador."
     },
     {
       "n": 5,
@@ -413,7 +413,7 @@
       "n": 7,
       "punto": "Se utiliza una capacidad nativa o sensor relevante.",
       "estado": "si",
-      "detalle": "Cámara (fotos y escáner EAN-13 real), GPS, acelerómetro y notificaciones probados en el emulador Android con sus permisos. Falta repetirlo en un celular físico."
+      "detalle": "Cámara (fotos y escáner EAN-13 real), GPS, acelerómetro y notificaciones probados en el emulador Android con sus permisos. Además, el equipo probó el flujo principal en un celular físico con el APK de EAS."
     },
     {
       "n": 8,
@@ -436,14 +436,14 @@
     {
       "n": 11,
       "punto": "Se generó y probó el APK/AAB.",
-      "estado": "parcial",
-      "detalle": "APK de prueba compilado y probado en el emulador (siete rondas). APK de EAS (perfil preview) compilado desde main 2c8a8f6. Falta la prueba en un celular físico."
+      "estado": "si",
+      "detalle": "APK de EAS (perfil preview) compilado desde main 2c8a8f6 y probado por el equipo en un celular físico contra Render. Antes, el APK de prueba se probó en el emulador (siete rondas)."
     },
     {
       "n": 12,
       "punto": "El informe, repositorio, README y evidencias están completos.",
-      "estado": "parcial",
-      "detalle": "Informe, README, evidencias y capturas listos; backend publicado y repositorios en GitHub. APK de EAS publicado, datos del equipo completos y capturas del emulador. El repositorio del backend es público; el de la app debe hacerlo público su dueño (JVinrey)."
+      "estado": "si",
+      "detalle": "Informe, README, evidencias y capturas listos; backend publicado. APK de EAS publicado, datos del equipo completos y capturas del emulador. Los dos repositorios son públicos en GitHub."
     },
     {
       "n": 13,
@@ -455,11 +455,11 @@
       "n": 14,
       "punto": "Las notificaciones se encuentran implementadas y demostrables.",
       "estado": "si",
-      "detalle": "Push real en el emulador: pedido nuevo, pedido listo y avisos de vencimiento, con la app abierta, en segundo plano y cerrada. Falta desde Render y en un celular físico."
+      "detalle": "Push real en el emulador: pedido nuevo, pedido listo y avisos de vencimiento, con la app abierta, en segundo plano y cerrada. Desde Render, en un celular físico con el APK de EAS, dentro de la prueba del equipo."
     }
   ],
   "evidencias": {
-    "capturasCelular": "docs/entrega/capturas/android/ (emulador Android 16; se usan en lugar de capturas de un celular físico)",
+    "capturasCelular": "docs/entrega/capturas/android/ (las capturas incluidas son del emulador Android 16)",
     "newman": "docs/entrega/evidencias/newman-2026-12-14.txt",
     "capturasAndroid": "docs/entrega/capturas/android/"
   }

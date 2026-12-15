@@ -23,7 +23,7 @@ npm run lint       # revisar el estilo del código
 
 **Cuentas:** las valida el servidor (`POST /auth/login`), que devuelve un token de Laravel Sanctum.
 
-**Estado:** el backend está publicado en `https://mano-dura-api-laravel.onrender.com` (Render y Neon). El APK de EAS todavía no existe: APK de prueba compilados localmente se probaron en un emulador Android 16, también contra el servidor publicado ([plan de pruebas](docs/entrega/PLAN_DE_PRUEBAS.md)); falta el celular físico. Instrucciones completas para ejecutar todo desde cero: [README.md](README.md).
+**Estado:** el backend está publicado en `https://mano-dura-api-laravel.onrender.com` (Render y Neon). APK de prueba compilados localmente se probaron en un emulador Android 16, también contra el servidor publicado, y el equipo probó el APK de EAS (perfil preview) en un celular físico contra Render ([plan de pruebas](docs/entrega/PLAN_DE_PRUEBAS.md)). Instrucciones completas para ejecutar todo desde cero: [README.md](README.md).
 
 **Cuentas de demostración:** el administrador se configura en el backend (`ADMIN_CORREO` / `ADMIN_CLAVE`) y los clientes se registran desde la app. Para la demostración, `DemoSeeder` del backend crea cuentas y datos ficticios.
 
@@ -459,7 +459,7 @@ Todos los valores de diseño viven en `src/theme.js` (`COLORES`, `TIPO`, `RADIO`
 
 ## Limitaciones actuales (MVP)
 
-- **APK y celular:** no hay APK de EAS todavía. La app se probó con APK locales en un emulador Android 16, no en un celular físico.
+- **APK y celular:** las pruebas detalladas se hicieron con APK locales en un emulador Android 16; en un celular físico el equipo recorrió el flujo principal con el APK de EAS. No se midieron batería ni tiempos en el celular.
 - **Cerrar sesión sin red:** la app sale y deja pendiente la revocación del token, que envía sola al volver la red, al abrirse o al entrar otra vez. Hasta entonces el token sigue válido en el servidor (como mucho 7 días, cuando vence). Estado: <!--d:estado.cierrePendiente-->probado en Jest y en el emulador (ronda 4)<!--/d-->.
 - **Primera vez con internet:** sin una copia guardada se muestra el error con **Reintentar**. El plan gratuito de Render tarda en despertar.
 - **Segundo plano:** con la app cerrada no se envía la cola; se envía al abrirla.

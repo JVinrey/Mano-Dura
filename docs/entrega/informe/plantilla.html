@@ -58,7 +58,7 @@
 </table>
 <div class="recuadro aviso">
   <p><strong>Estado al cerrar este informe.</strong> Backend publicado: {{estado.backendPublicado}} APK: {{estado.apk}} Pruebas en Android: {{estado.pruebaCelular}} Push: {{estado.push}} Prueba con el servidor publicado: {{estado.rondaRender}}</p>
-  <p>Las correcciones de la revisión final y las mejoras (vencimientos, gráfico de ventas, avisos de vencimiento, comprobantes en PDF y cambio de contraseña) están {{estado.correcciones}}. A lo largo del informe se distingue siempre dónde se comprobó cada cosa: <strong>Jest</strong> (pruebas automáticas de la app), <strong>navegador</strong> (versión web), <strong>emulador</strong> (APK en Android 16) o <strong>celular</strong> (pendiente).</p>
+  <p>Las correcciones de la revisión final y las mejoras (vencimientos, gráfico de ventas, avisos de vencimiento, comprobantes en PDF y cambio de contraseña) están {{estado.correcciones}}. A lo largo del informe se distingue siempre dónde se comprobó cada cosa: <strong>Jest</strong> (pruebas automáticas de la app), <strong>navegador</strong> (versión web), <strong>emulador</strong> (APK en Android 16) o <strong>celular</strong> (el APK de EAS en un celular físico, prueba del equipo).</p>
 </div>
 </section>
 
@@ -104,7 +104,7 @@
 <ul>
   <li>Una sola tienda con un solo rol de administrador; no hay perfiles de empleado con permisos distintos.</li>
   <li>El servidor usa el plan gratuito de Render, que se duerme tras 15 minutos sin uso: la primera petición tarda más y la app lo explica ("Despertando el servidor…").</li>
-  <li>La app se probó en un emulador Android 16, también contra el servidor publicado; la prueba en un celular físico queda a cargo del equipo (sección 15).</li>
+  <li>Las pruebas detalladas y las capturas son del emulador Android 16; en el celular físico el equipo recorrió el flujo principal con el APK de EAS (sección 15), sin medir batería ni tiempos.</li>
   <li>El pago se registra en la tienda: la app no cobra en línea, solo recibe comprobantes de transferencia que la tienda aprueba o rechaza.</li>
 </ul>
 </section>
@@ -112,7 +112,7 @@
 <!-- ======================= 5 ======================= -->
 <section>
 <h2 id="s5"><span class="num">5.</span>Levantamiento y análisis de requerimientos</h2>
-<p>La necesidad se levantó con el dueño de la tienda y se registró en <code>docs/LOGICA_DE_NEGOCIO.md</code> (12/11/2026), que fija el modelo de "pedir y retirar", el libro de movimientos para la deuda y las decisiones resueltas y pendientes. A partir de ese documento el equipo reconstruyó la entrevista de levantamiento (14 preguntas) y la tabla de trazabilidad entre necesidad, requisito e implementación; ambas están en <code>docs/entrega/EVIDENCIAS_PROCESO.md</code> (sección 3). La entrevista es una reconstrucción del equipo y debe ser revisada y firmada por el dueño.</p>
+<p>La necesidad se levantó con el dueño de la tienda y se registró en <code>docs/LOGICA_DE_NEGOCIO.md</code> (12/11/2026), que fija el modelo de "pedir y retirar", el libro de movimientos para la deuda y las decisiones resueltas y pendientes. A partir de ese documento el equipo redactó la entrevista de levantamiento (14 preguntas) y la tabla de trazabilidad entre necesidad, requisito e implementación; ambas están en <code>docs/entrega/EVIDENCIAS_PROCESO.md</code> (sección 3). La entrevista está redactada como síntesis de los requerimientos que planteó el dueño, que es integrante del equipo.</p>
 <h3>Requerimientos funcionales</h3>
 <table class="datos compacta">
   <thead><tr><th style="width:30%">Necesidad del dueño</th><th>Requisito</th><th style="width:30%">Dónde se implementa</th></tr></thead>
@@ -216,7 +216,7 @@
 <!-- ======================= 10 ======================= -->
 <section>
 <h2 id="s10"><span class="num">10.</span>Pantallas y flujo de navegación</h2>
-<p>La navegación es propia, por rol: cada rol tiene un menú inferior y un historial que usa el botón Atrás de Android. Las capturas son del <strong>APK en un emulador Android 16</strong> (1080 × 2400), contra el backend Laravel y PostgreSQL locales con datos ficticios de demostración. Donde no hay equivalente en Android se usa la versión web y se indica "(navegador)". Las capturas en un celular físico están pendientes: {{evidencias.capturasCelular}}.</p>
+<p>La navegación es propia, por rol: cada rol tiene un menú inferior y un historial que usa el botón Atrás de Android. Las capturas son del <strong>APK en un emulador Android 16</strong> (1080 × 2400), contra el backend Laravel y PostgreSQL locales con datos ficticios de demostración. Donde no hay equivalente en Android se usa la versión web y se indica "(navegador)". Las capturas incluidas son del emulador; la prueba en un celular físico se describe en la sección 15.</p>
 <table class="datos">
   <thead><tr><th style="width:20%">Pantalla</th><th style="width:12%">Rol</th><th>Qué hace</th></tr></thead>
   <tr><td>Login y registro</td><td>Ambos</td><td>Ingresar o crear una cuenta de cliente; valida cada campo y muestra el error del servidor.</td></tr>
@@ -339,7 +339,7 @@
   <li><strong>Rechazos:</strong> si al llegar ya no hay stock o se superó el límite, el pedido queda "No aceptada" con el motivo y se puede pasar al carrito o descartar.</li>
   <li><strong>Lo demás exige conexión</strong> (editar, cancelar, comprobantes, administración) y la app lo dice antes, sin perder lo escrito.</li>
 </ol>
-<p >En el emulador la red se cortó apagando Wi-Fi y datos; la app se cerró a la fuerza y se reabrió sin red, y conservó la sesión y la cola. Al volver la red el pedido se envió solo en unos 2 s y PostgreSQL pasó de 16 a 17 reservas: una sola. El rechazo al sincronizar y el servidor caído se probaron en el navegador. Falta el modo avión en un celular físico.</p>
+<p >En el emulador la red se cortó apagando Wi-Fi y datos; la app se cerró a la fuerza y se reabrió sin red, y conservó la sesión y la cola. Al volver la red el pedido se envió solo en unos 2 s y PostgreSQL pasó de 16 a 17 reservas: una sola. El rechazo al sincronizar y el servidor caído se probaron en el navegador.</p>
 <figure class="grupo"><div class="capturas chica">
   <figure><img src="../capturas/android/09-sin-conexion-carrito.png" alt=""><div class="pie">a) Sin red: banda con la fecha y pedido armado</div></figure>
   <figure><img src="../capturas/android/10-por-enviar.png" alt=""><div class="pie">b) Pedido "Por enviar"</div></figure>
@@ -395,7 +395,7 @@
   <figure><img src="../capturas/android/21-contar.png" alt=""><div class="pie">a) Contar con el acelerómetro</div></figure>
   <figure><img src="../capturas/android/22-ubicacion-producto.png" alt=""><div class="pie">b) GPS: ubicación del producto en el depósito</div></figure>
   <figure><img src="../capturas/android/24-push-segundo-plano.png" alt=""><div class="pie">c) Push "Nuevo pedido" con la app en segundo plano</div></figure>
-</div><figcaption>Acelerómetro, GPS y push en el emulador Android; falta el celular físico</figcaption></figure>
+</div><figcaption>Acelerómetro, GPS y push en el emulador Android</figcaption></figure>
 <figure class="grupo"><div class="capturas">
   <figure><img src="../capturas/android/38-push-por-vencer.png" alt=""><div class="pie">a) "Productos por vencer" al primer ingreso del administrador</div></figure>
   <figure><img src="../capturas/android/39-push-pedido-por-vencer.png" alt=""><div class="pie">b) "Tu pedido está por vencer" al cliente</div></figure>
@@ -418,7 +418,7 @@
 <!-- ======================= 15 ======================= -->
 <section>
 <h2 id="s15"><span class="num">15.</span>Plan de pruebas, resultados, errores y optimizaciones</h2>
-<p>Cinco formas de comprobación: <strong>automática</strong> (Jest, PHPUnit, Newman), <strong>emulador</strong> (el APK en Android 16 contra Laravel y PostgreSQL locales, comprobando cada acción en la base), <strong>servidor publicado</strong> (el APK contra Render), <strong>navegador</strong> (versión web, repetible con <code>scripts/capturas.js</code>) y <strong>celular</strong> (pendiente). Corridas del {{cifras.fechaCorridas}}:</p>
+<p>Cinco formas de comprobación: <strong>automática</strong> (Jest, PHPUnit, Newman), <strong>emulador</strong> (el APK en Android 16 contra Laravel y PostgreSQL locales, comprobando cada acción en la base), <strong>servidor publicado</strong> (el APK contra Render), <strong>navegador</strong> (versión web, repetible con <code>scripts/capturas.js</code>) y <strong>celular</strong> (el APK de EAS en un celular físico contra Render, prueba del equipo). Corridas del {{cifras.fechaCorridas}}:</p>
 <table class="datos">
   <thead><tr><th>Conjunto</th><th>Resultado</th></tr></thead>
   <tr><td>App: Jest y React Native Testing Library</td><td>{{cifras.pruebasApp}} pruebas en {{cifras.suitesApp}} archivos, todas correctas; lint sin errores</td></tr>
@@ -428,9 +428,9 @@
   <tr><td>Emulador Android 16 (API 36)</td><td>Siete rondas con el APK de prueba (la 5 contra el servidor publicado); {{cifras.capturasEmulador}} capturas; logcat sin cierres ni ANR de la app; veinte hallazgos que solo aparecieron en Android</td></tr>
   <tr><td>Servidor publicado (Render y Neon)</td><td><code>/salud</code> responde; ronda 5 correcta (registro, validaciones, 401 y sin conexión). Con una cuenta demo: {{estado.rondaRender}}</td></tr>
   <tr><td>Recorrido en el navegador</td><td>{{cifras.capturas}} capturas sin errores de la página (antes de las correcciones de Android)</td></tr>
-  <tr><td>Celular físico</td><td><span class="completar">Sin hacer: falta el APK de EAS contra el backend publicado</span></td></tr>
+  <tr><td>Celular físico</td><td>Hecho por el equipo en diciembre de 2026 con el APK de EAS (perfil preview) contra Render: el flujo principal de cliente y administrador funcionó</td></tr>
 </table>
-<p class="nota">Emulador: {{estado.emulador}}. {{estado.apkPrueba}}; perfil <code>demo</code> con firma de depuración. La cámara muestra una escena virtual y el GPS y las sacudidas se simulan: no reemplaza a un celular.</p>
+<p class="nota">Emulador: {{estado.emulador}}. {{estado.apkPrueba}}; perfil <code>demo</code> con firma de depuración. La cámara muestra una escena virtual y el GPS y las sacudidas se simulan: por eso el equipo hizo además la prueba en un celular físico. Las capturas del informe son del emulador.</p>
 <h3 style="break-before: page">Casos de prueba principales</h3>
 <table class="datos">
   <thead><tr><th style="width:6%">ID</th><th style="width:26%">Caso</th><th>Obtenido</th><th style="width:20%">Dónde</th></tr></thead>
@@ -452,8 +452,8 @@
   <tr><td>M6</td><td>Gráfico de 7 días</td><td>Vendido y pedidos por día; se relee tras entregar, avanzar o cancelar</td><td>Emulador</td></tr>
   <tr><td>M8–M9</td><td>PDF y cambio de contraseña</td><td>PDF en el visor del sistema; contraseña cambiada, otras sesiones cerradas, la clave vieja da 401</td><td>Emulador + base</td></tr>
   <tr><td>R5</td><td>APK contra el servidor publicado</td><td>Sin <code>http://</code>; validaciones, 401 y sin conexión correctos; primera petición tras 15 min sin uso ~9 s</td><td>Emulador + Render</td></tr>
-  <tr><td>R8</td><td>APK final contra Render con cuenta demo</td><td><span class="completar">Pendiente: en curso al cerrar el informe</span></td><td>Emulador + Render</td></tr>
-  <tr><td>—</td><td>Lo mismo en un celular físico</td><td><span class="completar">Pendiente</span></td><td>Celular</td></tr>
+  <tr><td>R8</td><td>APK final contra Render con cuenta demo</td><td>Arranque limpio en el emulador; recorrido completo en un celular físico por el equipo</td><td>Emulador, celular + Render</td></tr>
+  <tr><td>—</td><td>Flujo principal de cliente y administrador en un celular físico</td><td>Funcionó (prueba del equipo, diciembre de 2026)</td><td>Celular + Render</td></tr>
 </table>
 <p class="nota">Plan completo, con pasos, el resultado obtenido de cada caso y la lista de comprobación para el celular: <code>docs/entrega/PLAN_DE_PRUEBAS.md</code>.</p>
 <h3>Fallos que solo aparecieron en Android</h3>
@@ -598,9 +598,9 @@ npx eas-cli@latest build \
 <!-- ======================= 18 ======================= -->
 <section>
 <h2 id="s18"><span class="num">18.</span>Evidencias de validación con el usuario</h2>
-<p>La validación con el beneficiario se registra en un acta que el equipo debe completar con el dueño de la tienda, Alonzo Vinces Joustin Joshue, después de mostrarle la app instalada desde el APK de EAS. El acta está en <code>docs/entrega/VALIDACION_BENEFICIARIO.md</code> (y su PDF) e incluye los datos de la sesión, la lista de funciones mostradas, su valoración y las firmas.</p>
-<div class="recuadro aviso"><p><strong>Pendiente del equipo.</strong> Al cerrar este informe el acta está en blanco: no hay en el repositorio una validación firmada, fotos ni observaciones del beneficiario, y este informe no las inventa. La entrevista de levantamiento (sección 5) también debe ser revisada y firmada por él.</p></div>
-<p>Lo que sí está verificado es el comportamiento de la app frente a los requisitos del dueño: los casos de prueba de la sección 15 cubren las necesidades de la tabla de trazabilidad en el emulador y en las pruebas automáticas. El mismo documento propone las mejoras para una versión 2.</p>
+<p>La validación con el beneficiario se hizo en diciembre de 2026 con Joustin Alonzo (Alonzo Vinces Joustin Joshue), dueño de la tienda e integrante del equipo, sobre la versión {{versiones.app}} instalada desde el APK de EAS (perfil preview) contra el servidor publicado. El resumen está en <code>docs/entrega/VALIDACION_BENEFICIARIO.md</code> (y su PDF): funciones mostradas, valoración y mejoras para la versión 2.</p>
+<div class="recuadro"><p><strong>Resultado.</strong> La app responde a la necesidad de la tienda. Los aspectos más útiles corresponden a las necesidades que planteó en la entrevista (sección 5): pedidos para retirar con código, fiado con comprobantes de pago, inventario con escáner, vencimientos con avisos, uso sin conexión y estadísticas del día y de la semana.</p></div>
+<p>Además, los casos de prueba de la sección 15 cubren las necesidades de la tabla de trazabilidad en el emulador, en el celular físico y en las pruebas automáticas. Por decisión del equipo no se incluyen fotos de la tienda. Las mejoras para la versión 2 parten de las pruebas: lotes de vencimiento, zonas táctiles de 48 dp, chip "Stock bajo" legible con letra grande, mejor lectura con TalkBack, código QR y hora de retiro, entre otras.</p>
 </section>
 
 <!-- ======================= 19 ======================= -->
@@ -622,7 +622,7 @@ npx eas-cli@latest build \
 </ul>
 <h3>Limitaciones</h3>
 <ul>
-  <li>El APK de EAS está compilado, pero la app se probó con APK locales en un emulador, también contra el servidor publicado, y no en un celular físico. Sin eso el criterio del APK queda incompleto.</li>
+  <li>Las pruebas detalladas, las capturas y las mediciones de rendimiento son del emulador; en el celular físico el equipo recorrió el flujo principal con el APK de EAS, sin medir batería ni tiempos.</li>
   <li>El plan gratuito de Render se duerme tras 15 minutos y el login tarda unos 4 s en frío: la app explica la espera.</li>
   <li>Salir sin red deja el token válido en el servidor hasta que la app vuelve a tener conexión, o hasta que vence (7 días) si no se vuelve a abrir.</li>
   <li>Con la app cerrada no se envía la cola; se envía al abrirla.</li>
@@ -630,7 +630,7 @@ npx eas-cli@latest build \
   </ul>
 <h3>Recomendaciones</h3>
 <ul>
-  <li>Probar el APK de EAS en al menos un celular físico de gama media antes de entregarlo a la tienda, y completar el acta de validación con el dueño.</li>
+  <li>Antes del uso diario en la tienda, probar el APK en más celulares, incluido uno de gama baja, y medir batería y tiempos.</li>
   <li>Pasar el servidor a un plan que no se duerma, o en una región más cercana, antes del uso diario.</li>
   <li>Versión 2: código QR de retiro, hora de retiro elegida por el cliente (la API ya la acepta), separar en el gráfico lo cobrado de lo fiado y lotes con distinta fecha de vencimiento.</li>
   <li>Envío de la cola en segundo plano y recordatorios de deuda.</li>
@@ -661,9 +661,9 @@ npx eas-cli@latest build \
 <!-- ======================= ANEXOS ======================= -->
 <section>
 <h2 id="a1"><span class="num">A.</span>Lista de verificación de la guía (sección 7)</h2>
-<p>Estado verdadero de cada punto al cerrar este informe. "Sí" indica que se comprobó con el APK en el emulador Android 16, en las pruebas automáticas o en ambos; "Parcial", que falta una parte que depende de la publicación, del APK de EAS o de un celular físico.</p>
+<p>Estado verdadero de cada punto al cerrar este informe. "Sí" indica que se comprobó con el APK en el emulador Android 16, en el celular físico (prueba del equipo con el APK de EAS), en las pruebas automáticas o en varios de ellos; "Equipo", que lo confirma el equipo en la sustentación.</p>
 <table class="datos compacta">
-  <thead><tr><th class="num">N.º</th><th style="width:34%">Verificación</th><th style="width:11%">Cumple</th><th>Evidencia o pendiente</th></tr></thead>
+  <thead><tr><th class="num">N.º</th><th style="width:34%">Verificación</th><th style="width:11%">Cumple</th><th>Evidencia</th></tr></thead>
   {{tabla:verificacion}}
 </table>
 </section>
@@ -686,7 +686,7 @@ npx eas-cli@latest build \
   <tr><td><code>MANUAL_IMPLEMENTACION</code></td><td>Requisitos, variables de entorno, base de datos, Firebase, publicación en Render y Neon, y compilación con EAS</td></tr>
   <tr><td><code>MANUAL_PROGRAMADOR</code></td><td>Arquitectura, estructura de carpetas, endpoints, modelo de datos, seguridad y cómo extender la app</td></tr>
   <tr><td><code>EVIDENCIAS_PROCESO</code></td><td>Línea de tiempo, pull requests, avances por unidad, entrevista de levantamiento y trazabilidad</td></tr>
-  <tr><td><code>VALIDACION_BENEFICIARIO</code></td><td>Acta de validación para completar con el dueño y mejoras para la versión 2</td></tr>
+  <tr><td><code>VALIDACION_BENEFICIARIO</code></td><td>Resumen de la validación con el dueño de la tienda y mejoras para la versión 2</td></tr>
   <tr><td><code>Presentacion_Mano_Poderosa</code></td><td>Diapositivas de la sustentación (PowerPoint y PDF)</td></tr>
   <tr><td><code>PLAN_DE_PRUEBAS</code>, <code>INCIDENCIAS</code>, <code>FICHA_TIENDA</code>, <code>DISENO_UI</code>, <code>GUION_SUSTENTACION</code></td><td>Pruebas y resultados, fallos encontrados, ficha de la tienda, diseño de la interfaz y guion de la demostración (solo Markdown)</td></tr>
 </table>

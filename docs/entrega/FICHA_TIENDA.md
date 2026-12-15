@@ -17,7 +17,7 @@ Publicación **simulada**: la app no se subió a Google Play ni a ninguna otra t
 | Plataforma | Android. El mismo código corre en iOS y web, pero solo se prepara el APK de Android |
 | Correo de contacto | jhonsuarez1612@gmail.com |
 | Política de privacidad | Sección 5 de este documento; dirección pública: no se publicó; para la entrega queda en este documento del repositorio |
-| APK | <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase.<!--/d--> |
+| APK | <!--d:estado.apk-->Sí. APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase. El equipo lo probó en un celular Android físico contra Render en diciembre de 2026. Antes, APK de prueba compilados localmente con Gradle se probaron en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5).<!--/d--> |
 
 ## 2. Descripción larga
 

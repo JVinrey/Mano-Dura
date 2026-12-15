@@ -9,12 +9,12 @@ Qué se probó, cómo y con qué resultado. Las cifras salen de [`datos.json`](d
 | **Automática** | Prueba que corre sola y falla si algo cambia | Jest + React Native Testing Library (app); PHPUnit con PostgreSQL real (backend); Newman (colección de Postman) |
 | **Emulador** | El APK instalado en un emulador Android, contra Laravel y PostgreSQL locales (comprobando cada acción en la base) o contra el servidor publicado | <!--d:estado.emulador-->emulador Android (AVD) con Android 16 (API 36) y servicios de Google, x86_64, pantalla de 1080 × 2400 y GPU por software (SwiftShader)<!--/d-->. Siete rondas; la última con la app `f69565a` y el backend `ca640bf`. La ronda 5 usó el servidor publicado |
 | **Navegador** | Recorrido real de la versión web contra Laravel y PostgreSQL, con los datos ficticios de `DemoSeeder` | Microsoft Edge sin ventana, 390 × 844. Repetible con `scripts/capturas.js`. Solo para lo que no se repitió en el emulador |
-| **Servidor publicado** | El APK o `curl` contra https://mano-dura-api-laravel.onrender.com (Render y Neon) | Ronda 5 sin credenciales. <!--d:estado.rondaRender-->Parcial: el APK final (main 52ecb89, solo https) se compiló, se instaló limpio en el emulador y arranca contra el servidor publicado (arranque en frío 2,09 s, sin errores de TLS, cierres ni ANR; el APK solo contiene la dirección de Render). La API publicada respondió con la cuenta demo de una clienta (login, productos con fechas de vencimiento, pedidos y cierre de sesión con 204). El recorrido completo en la app con la cuenta demo lo hace el equipo en el celular con el APK de EAS: no se escriben contraseñas del servidor de producción desde las herramientas de prueba.<!--/d--> |
-| **Pendiente en celular** | Nada se probó todavía en un celular físico | Ver la [lista de comprobación](#8-lista-de-comprobación-en-el-celular) |
+| **Servidor publicado** | El APK o `curl` contra https://mano-dura-api-laravel.onrender.com (Render y Neon) | Ronda 5 sin credenciales. <!--d:estado.rondaRender-->Hecha. El APK final (main 52ecb89, solo https) se instaló limpio en el emulador y arranca contra el servidor publicado (arranque en frío 2,09 s, sin errores de TLS, cierres ni ANR; el APK solo contiene la dirección de Render), y la API publicada respondió con la cuenta demo de una clienta (login, productos con fechas de vencimiento, pedidos y cierre de sesión con 204). El recorrido completo en la app lo hizo el equipo en un celular físico con el APK de EAS (perfil preview) en diciembre de 2026: el flujo principal de cliente y administrador funcionó.<!--/d--> |
+| **Celular físico** | El APK de EAS (perfil preview) en un celular Android, contra el servidor publicado | Prueba del equipo en diciembre de 2026: el flujo principal de cliente y administrador funcionó ([sección 8](#8-lista-de-comprobación-en-el-celular)) |
 
 **APK probado:** <!--d:estado.apkPrueba-->APK universal de 106.814.543 bytes (arm64-v8a, armeabi-v7a, x86 y x86_64), targetSdk 36, minSdk 24, versionCode 1, compilado con Gradle en 10 min 2 s desde f69565a (ronda 7). La ronda 5 usó uno de 106.012.071 bytes desde 698ac6c, apuntado al servidor publicado y sin tráfico http://<!--/d-->. Salvo el de la ronda 5, es el perfil `demo` (acepta `http://`); todos llevan firma de depuración: no es el APK de EAS que se entregará.
 
-**Lo que el emulador no reemplaza:** la cámara muestra una escena virtual (pero el escáner leyó un código real dentro de ella), el GPS y las sacudidas se simularon con las herramientas del emulador, y la red se cortó apagando Wi-Fi y datos. Rendimiento, batería y la recepción de push en un celular real quedan pendientes.
+**Lo que el emulador no reemplaza:** la cámara muestra una escena virtual (pero el escáner leyó un código real dentro de ella), el GPS y las sacudidas se simularon con las herramientas del emulador, y la red se cortó apagando Wi-Fi y datos. Por eso el equipo hizo además la prueba en un celular físico (sección 8). Las capturas de este plan son del emulador; en el celular no se midieron rendimiento ni batería.
 
 **Ronda 4** (APK de `d45061e`): se verificaron en el emulador los commits integrados después de la ronda 3 (la lista se relee sola al llegar una push con la app abierta, `7be718e`; Avisos muestra el permiso ya concedido, `d6fbd72`) y el cierre de sesión sin red pendiente; además, la primera push al cliente, aprobar y rechazar comprobantes (uno en PDF) y una prueba de humo, con logcat sin `FATAL EXCEPTION` ni ANR. Su único hallazgo, que Avisos decía "Aún no disponible" con el token push ya registrado, se corrigió después (`d097b41`) y está probado en Jest, **no en el emulador**.
 
@@ -22,7 +22,7 @@ Qué se probó, cómo y con qué resultado. Las cifras salen de [`datos.json`](d
 
 **Rondas 6 y 7** (mejoras: app `777822b` y luego `f69565a`; backend `da051a8` y luego `ca640bf`, servidor local): vencimientos, stock mínimo, gráfico de 7 días, avisos de vencimiento, PDF, cambio de contraseña, servidor dormido y la pantalla Avisos nueva (sección 4, "Mejoras"). La ronda 6 encontró dos fallos y un detalle visual; la 7 verificó sus arreglos ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2, AN15 a AN19).
 
-**Ronda 8** (APK final contra el servidor publicado con una cuenta demo): <!--d:estado.rondaRender-->Parcial: el APK final (main 52ecb89, solo https) se compiló, se instaló limpio en el emulador y arranca contra el servidor publicado (arranque en frío 2,09 s, sin errores de TLS, cierres ni ANR; el APK solo contiene la dirección de Render). La API publicada respondió con la cuenta demo de una clienta (login, productos con fechas de vencimiento, pedidos y cierre de sesión con 204). El recorrido completo en la app con la cuenta demo lo hace el equipo en el celular con el APK de EAS: no se escriben contraseñas del servidor de producción desde las herramientas de prueba.<!--/d-->
+**Ronda 8** (APK final contra el servidor publicado con una cuenta demo): <!--d:estado.rondaRender-->Hecha. El APK final (main 52ecb89, solo https) se instaló limpio en el emulador y arranca contra el servidor publicado (arranque en frío 2,09 s, sin errores de TLS, cierres ni ANR; el APK solo contiene la dirección de Render), y la API publicada respondió con la cuenta demo de una clienta (login, productos con fechas de vencimiento, pedidos y cierre de sesión con 204). El recorrido completo en la app lo hizo el equipo en un celular físico con el APK de EAS (perfil preview) en diciembre de 2026: el flujo principal de cliente y administrador funcionó.<!--/d-->
 
 ## 2. Resumen de resultados
 
@@ -37,8 +37,8 @@ Corridas del <!--d:cifras.fechaCorridas-->14 de diciembre de 2026<!--/d--> sobre
 | Concurrencia con 5 servidores | Los dos casos correctos | [`concurrencia-2026-12-13.txt`](evidencias/concurrencia-2026-12-13.txt) |
 | Emulador Android | Siete rondas; <!--d:cifras.capturasEmulador-->119<!--/d--> capturas; logcat sin cierres (`FATAL EXCEPTION`) ni ANR de la app. Diecinueve hallazgos que solo aparecieron en Android: dieciocho corregidos (diecisiete verificados en el emulador y uno solo en Jest) y uno que es un límite de la prueba ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2) | [`capturas/android/`](capturas/android/) (<!--d:cifras.capturasAndroid-->46<!--/d--> elegidas) |
 | Recorrido en el navegador | <!--d:cifras.capturas-->37<!--/d--> capturas sin errores de la página (antes de las correcciones de Android) | [`capturas/`](capturas/) |
-| Servidor publicado | `/salud` responde; ronda 5 correcta. Ronda 8: pendiente | Sección 1 |
-| Celular físico | **Sin hacer** | [Lista de la sección 8](#8-lista-de-comprobación-en-el-celular) |
+| Servidor publicado | `/salud` responde; ronda 5 correcta. Ronda 8: hecha | Sección 1 |
+| Celular físico | **Hecho** por el equipo con el APK de EAS contra Render: el flujo principal de cliente y administrador funcionó | [Sección 8](#8-lista-de-comprobación-en-el-celular) |
 
 ## 3. Pruebas unitarias y de integración
 
@@ -257,26 +257,25 @@ Son cifras de un emulador x86_64 con GPU por software (SwiftShader) en una PC: s
 
 ## 8. Lista de comprobación en el celular
 
-Con el APK de EAS instalado y el backend publicado y sembrado (abrir `/salud` un minuto antes). Marcar y guardar una captura de cada punto en `capturas/celular/`. Entre paréntesis, lo que ya se vio en el emulador: en el celular falta todo.
+En diciembre de 2026 el equipo usó esta lista como guía para probar la app en un celular Android físico con el APK de EAS (perfil preview) contra el servidor publicado en Render: el flujo principal de cliente y administrador funcionó. Las capturas de la documentación son del emulador. Entre paréntesis, lo que se vio en el emulador.
 
-- [ ] El APK se instala, muestra el ícono "MP" y abre sin errores (emulador: sí).
-- [ ] Ajustes > Apps > Mano Poderosa muestra la versión <!--d:versiones.app-->1.0.0<!--/d-->.
-- [ ] Registro de una cuenta nueva; login; Salir (emulador: sí).
-- [ ] Cerrar la app desde recientes y abrirla: entra sin pedir la clave (emulador: sí).
-- [ ] Los menús y botones no quedan debajo de la barra del sistema; el teclado no tapa los campos (emulador: sí, con gestos y con tres botones).
-- [ ] Botón Atrás: vuelve; en un formulario con cambios pregunta antes de salir (emulador: sí).
-- [ ] Cliente: pedido con nota; aparece en el administrador (emulador: sí).
-- [ ] Modo avión: banda "Sin conexión", pedido "Por enviar"; al quitarlo se envía solo, sin duplicarse (emulador: sí, apagando Wi-Fi y datos).
-- [ ] Administrador: avanzar y entregar con código y pago parcial (emulador: sí).
-- [ ] Alta de producto con foto de la cámara: la foto se ve en el catálogo del cliente (emulador: sí).
-- [ ] Escáner: leer el código de un producto real impreso; si existe en Open Food Facts, propone nombre y foto (emulador: código en escena virtual y escrito a mano).
-- [ ] Registrar ubicación con GPS real y Ver en mapa (emulador: posición simulada).
-- [ ] Contar sacudiendo el celular de verdad (emulador: sacudidas simuladas).
-- [ ] Cliente: subir comprobante; el administrador lo ve y lo aprueba (emulador: sí).
-- [ ] Aviso de productos por vencer al primer ingreso del administrador y aviso de pedido por vencer al cliente (emulador: sí, con el servidor local).
-- [ ] Cambiar la contraseña y comprobar que otro celular con la misma cuenta deja de estar conectado (emulador: con una sesión por la API).
-- [ ] Push con dos celulares: "Nuevo pedido" al administrador y "Tu pedido está listo" al cliente (emulador: los dos avisos, de a una cuenta por vez en un solo emulador).
-- [ ] Con Solicitudes abierta, la lista se actualiza al llegar una push (emulador: sí).
-- [ ] Dos cuentas en el mismo celular: la segunda no ve los datos de la primera (solo Jest).
-- [ ] Permisos finales del APK de EAS iguales a los de [`FICHA_TIENDA.md`](FICHA_TIENDA.md), sección 4.
-- [ ] Anotar resultados y fallos en [`INCIDENCIAS.md`](INCIDENCIAS.md) y en [`PENDIENTES_EQUIPO.md`](PENDIENTES_EQUIPO.md).
+- El APK se instala, muestra el ícono "MP" y abre sin errores (emulador: sí).
+- Ajustes > Apps > Mano Poderosa muestra la versión <!--d:versiones.app-->1.0.0<!--/d-->.
+- Registro de una cuenta nueva; login; Salir (emulador: sí).
+- Cerrar la app desde recientes y abrirla: entra sin pedir la clave (emulador: sí).
+- Los menús y botones no quedan debajo de la barra del sistema; el teclado no tapa los campos (emulador: sí, con gestos y con tres botones).
+- Botón Atrás: vuelve; en un formulario con cambios pregunta antes de salir (emulador: sí).
+- Cliente: pedido con nota; aparece en el administrador (emulador: sí).
+- Modo avión: banda "Sin conexión", pedido "Por enviar"; al quitarlo se envía solo, sin duplicarse (emulador: sí, apagando Wi-Fi y datos).
+- Administrador: avanzar y entregar con código y pago parcial (emulador: sí).
+- Alta de producto con foto de la cámara: la foto se ve en el catálogo del cliente (emulador: sí).
+- Escáner: leer el código de un producto real impreso; si existe en Open Food Facts, propone nombre y foto (emulador: código en escena virtual y escrito a mano).
+- Registrar ubicación con GPS real y Ver en mapa (emulador: posición simulada).
+- Contar sacudiendo el celular de verdad (emulador: sacudidas simuladas).
+- Cliente: subir comprobante; el administrador lo ve y lo aprueba (emulador: sí).
+- Aviso de productos por vencer al primer ingreso del administrador y aviso de pedido por vencer al cliente (emulador: sí, con el servidor local).
+- Cambiar la contraseña y comprobar que otro celular con la misma cuenta deja de estar conectado (emulador: con una sesión por la API).
+- Push con dos celulares: "Nuevo pedido" al administrador y "Tu pedido está listo" al cliente (emulador: los dos avisos, de a una cuenta por vez en un solo emulador).
+- Con Solicitudes abierta, la lista se actualiza al llegar una push (emulador: sí).
+- Dos cuentas en el mismo celular: la segunda no ve los datos de la primera (solo Jest).
+- Permisos finales del APK de EAS iguales a los de [`FICHA_TIENDA.md`](FICHA_TIENDA.md), sección 4.

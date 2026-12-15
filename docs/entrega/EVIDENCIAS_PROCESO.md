@@ -2,7 +2,7 @@
 
 Evidencias del desarrollo por unidad y del levantamiento de la necesidad. Todo lo que se afirma aquí se puede comprobar en el historial de Git de los dos repositorios, en sus pull requests y en los documentos citados.
 
-> **Cómo se armó este documento.** Las fechas, autores y mensajes salen de `git log` de la app (<!--d:enlaces.repoApp-->https://github.com/JVinrey/Mano-Dura (rama main)<!--/d-->) y del backend (<!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (público; rama main)<!--/d-->) y de la lista de pull requests de GitHub. El repositorio no guarda el calendario de la asignatura ni las observaciones escritas del docente: la correspondencia entre commits y unidades es una **reconstrucción** del equipo, y los campos de observaciones del docente quedan para completar.
+> **Cómo se armó este documento.** Las fechas, autores y mensajes salen de `git log` de la app (<!--d:enlaces.repoApp-->https://github.com/JVinrey/Mano-Dura (público; rama main)<!--/d-->) y del backend (<!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (público; rama main)<!--/d-->) y de la lista de pull requests de GitHub. El repositorio no guarda el calendario de la asignatura: la correspondencia entre commits y unidades es una **reconstrucción** del equipo. En las revisiones de avance no se registraron observaciones del docente.
 
 ## 1. Línea de tiempo
 
@@ -43,7 +43,6 @@ Cuentas de GitHub que aparecen en el historial: `JVinrey` (Vinces Reyes Josué A
 | **Qué se entregó** | Una primera app de tienda ("Mano Dura") con catálogo, inventario, reservas, sensores y notificaciones push, y el documento de lógica de negocio con el problema (pedidos por llamada, stock a ojo, fiado en un cuaderno), la propuesta (pedir y retirar en el local con código; fiado como libro de movimientos; dos roles) y la decisión de usar un backend propio. |
 | **Commits y archivos** | `74f769a` (25/10, app inicial con push), `bf51122` (09/11, `.env` fuera de Git), `6196fa1` (12/11, `docs/LOGICA_DE_NEGOCIO.md` v2), `119c8e1` (12/11, `docs/TALLER_NOTIFICACIONES.md` y material de estudio). Autor: `JVinrey`. |
 | **Decisiones registradas** | En `docs/LOGICA_DE_NEGOCIO.md`, sección 3.6: la deuda se genera **al entregar**, no al reservar (resuelta el 26/10/2026); backend propio con Laravel y PostgreSQL. Solo retiro en el local, sin delivery. |
-| **Observaciones del docente** | _Para completar por el equipo._ |
 
 ### Unidad 2 — Primera versión funcional
 
@@ -53,7 +52,6 @@ Cuentas de GitHub que aparecen en el historial: `JVinrey` (Vinces Reyes Josué A
 | **Qué se entregó** | Roles de administrador y cliente con carrito y almacenamiento SQLite; pantalla de consumo de una API pública con estados de carga, éxito y error (práctica 3.3); informe de configuración de Expo con Firebase; perfil local, autenticación con token de laboratorio y lectura de sensores (PR #1). |
 | **Commits y archivos** | `6effec8` (roles, carrito y `src/services/baseDatos.js`), `b215b1c` (`docs/practica-3.3/` con cuatro capturas y `explicacion.md`), `c44c68f` (`docs/practica-expo-firebase/Practica_Expo_Firebase.docx`), `7d47ad1` y PR #1 (`7152c01`), `bd10850` (integración con una API y pruebas). |
 | **Observaciones incorporadas** | La app de un solo rol pasó a dos roles con datos persistentes, como pedía la lógica de negocio v2. |
-| **Observaciones del docente** | _Para completar por el equipo._ |
 
 ### Unidad 3 — App conectada con la lógica de negocio
 
@@ -63,7 +61,6 @@ Cuentas de GitHub que aparecen en el historial: `JVinrey` (Vinces Reyes Josué A
 | **Qué se entregó** | App conectada a un backend propio: login real con roles, productos y solicitudes del servidor, pantallas v2 (deuda, comprobantes, clientes). Backend definitivo en Laravel 13 y PostgreSQL con 38 y luego 40 endpoints, reservas transaccionales, entrega con forma de pago, comprobantes, fiado como libro de movimientos, push desde el servidor, idempotencia, límite de intentos y despliegue con Docker. En la app: hooks por tema, modo sin conexión con cola, CRUD de productos, escáner y Open Food Facts, y siete rondas de prueba con el APK en un emulador Android 16. |
 | **Commits y archivos** | App: `c0042e8` (conectar la app al backend), `3ddba31` (pantallas v2), `2d27736` (token push en el servidor), `9ae9e66` (hooks y navegadores), `23102b5` (sin conexión), `ad6f563` (CRUD y escáner), PR #2 (`3d34de8`). Backend: `269221f` (base Laravel), `23a4261` (ciclo de vida de las reservas), `7591417` (comprobantes), `a423897` (Docker en Render), `2b8a842` (idempotencia), `5be38e7` (DemoSeeder). Primera versión del backend en Node.js: mencionada en `docs/LOGICA_DE_NEGOCIO.md` (decisión B); su repositorio no forma parte de la entrega. |
 | **Observaciones incorporadas** | Revisión final independiente del 13/12/2026 (`docs/entrega/INCIDENCIAS.md`, sección 5): C1 backend sin publicar, C2 sin APK, I1 contenido bajo las barras del sistema, I2 teclado que tapaba campos, I3 sin plan B `http://`, I5 cierre de sesión sin revocar el token, I8 límite de intentos para un aula. Todas corregidas o con estado declarado; integradas en PR #2 y #3. Veinte fallos que solo aparecieron en Android (AN1 a AN20) se corrigieron y se volvieron a probar. |
-| **Observaciones del docente** | _Para completar por el equipo._ |
 
 ### Unidad 4 — Producto final
 
@@ -74,7 +71,6 @@ Cuentas de GitHub que aparecen en el historial: `JVinrey` (Vinces Reyes Josué A
 | **Commits y archivos** | App: `ca31f74`, `32e9582`, `a1dad29`, `f720163`, `68d4950`, PR #3 (`52ecb89`), PR #4 a #8. Backend: `bd92a91` (vencimiento y stock mínimo), `89f5312` (aviso diario), `c255312` (estadísticas), `d11143a` (cambio de contraseña), `ca640bf` (versión publicada). Enlace del APK: <!--d:enlaces.apk-->https://expo.dev/artifacts/eas/gGiGypZPfPitCNEwIMXlbAOKi0fF4VCPS3aHVXeVpPw.apk (EAS, perfil preview, versión 1.0.0, build 1, main 2c8a8f6)<!--/d-->. |
 | **Evidencia de pruebas** | `docs/entrega/evidencias/`: `jest-2026-12-14.txt` (<!--d:cifras.pruebasApp-->496<!--/d--> pruebas), `phpunit-2026-12-14.txt` (<!--d:cifras.pruebasBackend-->691<!--/d--> pruebas), `newman-2026-12-14.txt` (<!--d:cifras.newmanPeticiones-->57<!--/d--> peticiones, <!--d:cifras.newmanFallas-->0<!--/d--> fallas) y `concurrencia-2026-12-13.txt`. <!--d:cifras.capturasAndroid-->46<!--/d--> capturas del emulador en `docs/entrega/capturas/android/`. |
 | **Observaciones incorporadas** | Rondas 5 a 7 en el emulador: AN15 y AN16 (el primer aviso de vencimiento se perdía si aún no había token registrado), AN17 (el gráfico no se releía tras entregar), AN18 ("Ventas" pasó a "Vendido"), AN19 y AN20. Prueba con TalkBack y letra grande (14/12/2026, `docs/entrega/DISENO_UI.md`). |
-| **Observaciones del docente** | _Para completar por el equipo._ |
 
 ## 3. Levantamiento de la necesidad
 
@@ -91,15 +87,14 @@ Cuentas de GitHub que aparecen en el historial: `JVinrey` (Vinces Reyes Josué A
 
 ### 3.2 Entrevista de levantamiento
 
-<div class="plantilla-titulo">Entrevista reconstruida por el equipo a partir de los requerimientos que planteó el dueño de la tienda; debe ser revisada y firmada por él.</div>
+_Entrevista con el dueño de la tienda (integrante del equipo), redactada como síntesis de los requerimientos que planteó._
 
 | | |
 |---|---|
 | **Beneficiario** | Alonzo Vinces Joustin Joshue, dueño de la tienda e integrante del Grupo 7 |
 | **Negocio** | Tienda de barrio del integrante Joustin Alonzo |
 | **Entrevistadores** | Equipo del Grupo 7 |
-| **Base de la reconstrucción** | `docs/LOGICA_DE_NEGOCIO.md` y las funciones implementadas en la versión <!--d:versiones.app-->1.0.0<!--/d--> |
-| **Fecha y lugar** | _Para completar_ |
+| **Base de la síntesis** | `docs/LOGICA_DE_NEGOCIO.md` y las funciones implementadas en la versión <!--d:versiones.app-->1.0.0<!--/d--> |
 
 **1. ¿Cómo le llegan hoy los pedidos de sus clientes?**
 
@@ -157,11 +152,6 @@ Un resumen del día: pedidos en preparación, listos y entregados, lo vendido en
 
 Yo como administrador y mis clientes, cada uno con su cuenta. Cada cliente solo debe ver sus pedidos y su deuda.
 
-<div class="firmas">
-<div>Alonzo Vinces Joustin Joshue<br>Dueño de la tienda (beneficiario)</div>
-<div>Fecha de revisión</div>
-</div>
-
 ### 3.3 Trazabilidad: necesidad, requisito e implementación
 
 | Necesidad (entrevista) | Requisito | Dónde se implementa |
@@ -179,6 +169,6 @@ Yo como administrador y mis clientes, cada uno con su cuenta. Cada cliente solo 
 | Resumen (13) | Inicio con contadores y gráfico de 7 días | Inicio; `GET /estadisticas` |
 | Roles (14) | Autenticación y autorización en el servidor | Sanctum; `rol:admin`, `rol:cliente` |
 
-### 3.4 Lo que no hay en el repositorio
+### 3.4 Fotos de la tienda
 
-No hay fotos de la tienda, grabaciones ni actas firmadas del levantamiento. Este documento no las inventa: la entrevista anterior es una reconstrucción que el beneficiario debe revisar y firmar.
+Por decisión del equipo, no se incluyen fotos de la tienda.

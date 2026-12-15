@@ -8,7 +8,7 @@ Cómo preparar el entorno, configurar los servicios, ejecutar el sistema en loca
 
 | Componente | Tecnología | Repositorio o servicio |
 |---|---|---|
-| App móvil | React Native <!--d:versiones.reactNative-->0.86.3<!--/d--> con Expo SDK <!--d:versiones.expo-->57.0.34<!--/d--> (JavaScript) | <!--d:enlaces.repoApp-->https://github.com/JVinrey/Mano-Dura (rama main)<!--/d--> |
+| App móvil | React Native <!--d:versiones.reactNative-->0.86.3<!--/d--> con Expo SDK <!--d:versiones.expo-->57.0.34<!--/d--> (JavaScript) | <!--d:enlaces.repoApp-->https://github.com/JVinrey/Mano-Dura (público; rama main)<!--/d--> |
 | API REST | PHP <!--d:versiones.php-->8.4<!--/d-->, Laravel <!--d:versiones.laravel-->13.46.0<!--/d-->, Sanctum <!--d:versiones.sanctum-->4.5.0<!--/d--> | <!--d:enlaces.repoBackend-->https://github.com/Johan2418/mano-poderosa-api (público; rama main)<!--/d--> |
 | Base de datos | PostgreSQL <!--d:versiones.postgresql-->17<!--/d--> | Local en desarrollo; Neon en producción |
 | Hospedaje de la API | Contenedor Docker (Apache + PHP 8.4) | Render, plan gratuito |

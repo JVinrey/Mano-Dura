@@ -141,12 +141,12 @@ El asistente trabajó sobre esa base: migró la app al backend Laravel y escribi
 - **Pruebas antes del código** en las partes críticas (base local, cola, sesión, código de barras, idempotencia): primero fallaban y después pasaban.
 - **Revisión independiente** de cada tarea del backend y una revisión final de app y backend, con hallazgos registrados en [`INCIDENCIAS.md`](INCIDENCIAS.md).
 - **Verificación con ejecución real**, no solo lectura: suites completas, Newman, concurrencia con varios procesos, recorridos en el navegador y cuatro rondas con el APK en un emulador Android, comprobando cada acción en PostgreSQL. Esas rondas encontraron fallos que las pruebas automáticas no veían ([`INCIDENCIAS.md`](INCIDENCIAS.md), sección 2).
-- **Honestidad en la documentación:** lo que no se probó (celular físico, publicación en Google Play) se dice así, y los datos del equipo se tomaron del historial de commits y de lo que el equipo informó.
+- **Honestidad en la documentación:** lo que no se probó o no se midió (publicación en Google Play, batería y tiempos en un celular físico) se dice así, y los datos del equipo se tomaron del historial de commits y de lo que el equipo informó.
 
 ### Lo que debe revisar el equipo
 
 - **Entender cada parte antes de la sustentación.** La guía permite ajustar la nota de quien no pueda explicar su aporte. El [guion](GUION_SUSTENTACION.md) tiene preguntas probables con su respuesta y el archivo donde mirar.
-- **Probar en un celular** la [lista del plan de pruebas](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular): el asistente solo tuvo un emulador, que simula el GPS, las sacudidas y la escena de la cámara.
+- **Prueba en un celular:** el asistente solo tuvo un emulador, que simula el GPS, las sacudidas y la escena de la cámara; el equipo hizo la prueba en un celular físico con el APK de EAS ([plan de pruebas](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular)).
 - **Revisar los textos de la interfaz** con usuarios reales de la tienda.
 - **Licencias:** los datos y fotos de Open Food Facts exigen atribución (ya está en la app); `LICENSE` es la plantilla de Expo y conviene reemplazarla por la licencia que el equipo elija.
 - **Datos ficticios:** las personas, teléfonos y comprobantes de la demostración son inventados y así deben presentarse.

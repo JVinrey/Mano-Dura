@@ -35,7 +35,7 @@ DOCUMENTOS = {
     "MANUAL_IMPLEMENTACION": ("Manual de implementación", "Instalación, configuración y despliegue"),
     "MANUAL_PROGRAMADOR": ("Manual del programador", "Arquitectura, código y mantenimiento"),
     "EVIDENCIAS_PROCESO": ("Evidencias del proceso", "Revisiones de avance y levantamiento de la necesidad"),
-    "VALIDACION_BENEFICIARIO": ("Validación con el beneficiario", "Acta de validación y mejoras para la versión 2"),
+    "VALIDACION_BENEFICIARIO": ("Validación con el beneficiario", "Resumen de la validación y mejoras para la versión 2"),
 }
 MARCA_DATO = re.compile(r"<!--/?d(:[\w.]+)?-->")
 

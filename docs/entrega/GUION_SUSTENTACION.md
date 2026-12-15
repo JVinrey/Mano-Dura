@@ -7,10 +7,10 @@ Preparación, demostración paso a paso, plan B y preguntas probables. La demost
 ### Una semana antes
 
 - [x] Backend publicado en Render con su base en Neon (pasos en el README del backend). Hoy: <!--d:estado.backendPublicado-->Sí. https://mano-dura-api-laravel.onrender.com (Render, plan gratuito, región Oregón) con PostgreSQL 17 en Neon (región us-east-2), desplegado desde main ca640bf. /salud responde y los datos de demostración se sembraron el 14/12/2026. El plan gratuito se duerme tras 15 minutos sin uso.<!--/d-->
-- [ ] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Parcial. APK de prueba compilados localmente con Gradle y probados en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5). APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase.<!--/d-->
+- [x] APK compilado con `--profile preview`, con `EXPO_PUBLIC_API_URL` apuntando al backend publicado y la variable `GOOGLE_SERVICES_JSON` cargada en EAS. Hoy: <!--d:estado.apk-->Sí. APK de EAS (perfil preview) compilado el 14/12/2026 desde main 2c8a8f6: apunta solo al servidor publicado e incluye la configuración de Firebase. El equipo lo probó en un celular Android físico contra Render en diciembre de 2026. Antes, APK de prueba compilados localmente con Gradle se probaron en un emulador Android 16: contra el servidor local (rondas 1 a 4, 6 y 7) y contra el servidor publicado (ronda 5).<!--/d-->
 - [ ] APK instalado en **dos celulares**: uno con la cuenta del administrador y otro con una cuenta de cliente (para mostrar las push).
 - [ ] Dejar listo el **respaldo en el emulador** (sección 3): el APK del perfil `demo` instalado en un emulador Android 16 de la PC, con el backend local sembrado. Ya se probó así en seis rondas.
-- [ ] Recorrer completa la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) y guardar las capturas.
+- [x] Probar en un celular físico con la [lista del celular](PLAN_DE_PRUEBAS.md#8-lista-de-comprobación-en-el-celular) como guía (hecho por el equipo en diciembre de 2026).
 - [ ] Repartir las partes entre los integrantes (sección 5) y ensayar una vez con reloj.
 
 ### Dos o tres días antes: sembrar la demostración
@@ -213,7 +213,7 @@ App: <!--d:cifras.pruebasApp-->496<!--/d--> pruebas en Jest, incluidas pruebas d
 Veinte hallazgos que ni Jest ni el navegador mostraban ([INCIDENCIAS.md](INCIDENCIAS.md), sección 2). El más grave: el administrador no veía ninguna captura de comprobante porque `Image` de React Native 0.86 en Android ignora los encabezados si la fuente no es una lista; la imagen se pedía sin token y el servidor respondía 404. Otro: el GPS fallaba si se rechazaba la precisión de Google. Por eso la prueba en un dispositivo es imprescindible.
 
 **¿Probaron en un celular?**
-En un emulador Android 16 con el APK, no en un celular físico: falta. Lo que el emulador simula (GPS, sacudidas, escena de la cámara) se dice así en el plan de pruebas.
+Sí. Las rondas detalladas se hicieron en un emulador Android 16 y, en diciembre de 2026, el equipo probó el APK de EAS (perfil preview) en un celular físico contra Render: el flujo principal de cliente y administrador funcionó. Las capturas de la documentación son del emulador.
 
 **¿Cómo funcionan los avisos de vencimiento?**
 Cada producto puede tener fecha de vencimiento y stock mínimo. Una vez por día el servidor avisa al administrador de lo que vence pronto o ya venció; se dispara al consultar productos y con una tarea programada. Si no hay ningún celular registrado no marca el día: el aviso sale cuando el celular se registra (era el fallo AN15, visto en el emulador). Al cliente le avisa una sola vez antes de que venza su pedido. Lo comprueban `AvisoProductosPorVencerTest`, `AvisoReservaPorVencerTest` y una prueba con dos conexiones a la vez.
